@@ -3,6 +3,11 @@
 **Plak deze prompt na de [TestFlight-prompt](volgende-build-testflight.md).** De volgorde is niet verplicht voor
 de server, maar de app-kant merk je pas met de nieuwe build.
 
+**Stand 28 december 2026.** Een eerste ronde zette de nieuwe versie op de testserver en stopte in de browserproef
+bij punt 3, de volgende aflevering: de server liet haar toe, maar de proef zelf keek niet goed naar het wisselen
+van de speler. Je echte server is niet gewijzigd. Punt 3 van de proef is daarna herschreven; plak de prompt
+daarom opnieuw, in deze versie.
+
 Wat erin zit, alles wat sinds bundel 3 aan serverwerk op `main` kwam:
 
 - de grens voor streams telt toestellen die tegelijk kijken, en een plaats komt vanzelf vrij (#897, jouw besluit
@@ -203,8 +208,32 @@ standaard; dat is de echte server. Gebruik ze niet zoals ze zijn.
    voor streams).
 2. **Twee tabbladen, één browser.** Start in het eerste tabblad een aflevering van een serie met meer
    afleveringen. Start in een tweede tabblad een andere titel. Verwacht: beide spelen; een browser is één toestel.
-3. **De volgende aflevering.** Laat in het eerste tabblad de volgende aflevering beginnen (spoel naar het eind of
-   kies Volgende). Verwacht: ze start, zonder melding over de grens.
+3. **De volgende aflevering.** Verwacht: in het eerste tabblad start de volgende aflevering, zonder melding over
+   de grens, en het tweede tabblad speelt door. Zo werkt Pleya Web hier, lees het na in
+   `pleya_web/src/routes/items/[id]/play/+page.svelte` en `pleya_web/src/lib/player/Player.svelte`: het adres
+   wisselt meteen naar `/items/<id van de volgende>/play`, maar de oude speler met zijn `video` blijft staan tot
+   het nieuwe item is opgehaald. Pas daarna maakt de pagina een nieuwe speler met een nieuw `video`-element (het
+   blok met de sleutel van item en versie), en de kijkstand wordt pas geschreven bij `playing` van die nieuwe
+   video. Het adres alleen bewijst dus niets, en een meting vlak na de klik kan nog de oude video raken. Doe het
+   daarom in deze volgorde:
+   1. Leg vóór je iets aanklikt in het eerste tabblad het huidige `video`-element vast als vaste verwijzing (een
+      handle op die ene node, geen zoekopdracht die je later opnieuw uitvoert) en noteer het adres.
+   2. Laat de volgende aflevering beginnen (spoel naar het eind of kies Volgende).
+   3. Wacht op drie dingen samen: het adres is dat van de volgende aflevering, de oude node hangt niet meer in de
+      pagina (`isConnected` is onwaar), en er is een `video`-element dat een andere node is dan de oude. Leg dat
+      nieuwe element vast als nieuwe handle.
+   4. Wacht op `playing` van die nieuwe handle.
+   5. Neem daarna twee metingen met een paar seconden ertussen, allebei van diezelfde nieuwe handle, en
+      controleer bij elk dat hij nog in de pagina hangt. Meet nooit via een nieuwe zoekopdracht en nooit van de
+      oude node.
+   6. Bewaak het tweede tabblad apart, op dezelfde manier: een eigen handle, twee metingen in dezelfde tijd.
+   7. Schrijf per tabblad met naam op: `klok_delta` (verschil in `currentTime`), `frame_delta` (verschil in het
+      frameaantal, geteld zoals in punt 2), of het `video`-element zichtbaar was, en of er een melding in beeld
+      stond en zo ja welke soort (de grens bereikt, of iets anders), zonder titel. Geslaagd is: beide delta's
+      groter dan nul in beide tabbladen, video zichtbaar, geen melding over de grens.
+   8. Wijkt iets af, of komt een van de wachtstappen niet binnen een minuut: maak eerst een lokaal beeld van de
+      speler in beide tabbladen en schrijf op welke wachtstap of welke meting als eerste afweek. Pas daarna ruim
+      je op. Probeer het niet opnieuw in dezelfde ronde.
 4. **Een tweede toestel.** Open een tweede browser met een eigen, lege context en de tweede sessie (het andere
    `device_id`), terwijl de eerste nog speelt. Start daar een titel. Verwacht: hij start niet en Pleya Web
    toont de melding dat de grens bereikt is.

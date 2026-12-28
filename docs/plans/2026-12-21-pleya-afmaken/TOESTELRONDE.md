@@ -1,9 +1,10 @@
 # Toestelronde voor Michel
 
-Je doet deze ronde één keer, met één build. Hier staat alleen wat een test niet kan zien; wat al
+Je doet deze ronde één keer, met één build: **build 474**, die sinds 28 december 2026 in TestFlight staat voor
+iPhone en iPad, Apple TV en Mac. Niemand heeft hem nog op een toestel gezien. Hier staat alleen wat een test niet kan zien; wat al
 automatisch bewezen is staat in de [dekkingskaart](../../qa/2026-12-25-dekkingskaart-platforms.md).
 
-**Wanneer:** zodra een sessie zegt dat de build klaarstaat. Bundel 2 en 3 staan al op je echte server. Alleen stap A1 mag je nu al doen; die zegt ons
+**Wanneer:** nu; build 474 staat klaar. Alleen deel I wacht op de build daarna. Bundel 2 en 3 staan al op je echte server. Alleen stap A1 mag je nu al doen; die zegt ons
 of er nog werk aan de speler nodig is. Android staat los en kan zodra P2 klaar is.
 
 | Deel | Duur, geschat |
@@ -17,8 +18,9 @@ of er nog werk aan de speler nodig is. Android staat los en kan zodra P2 klaar i
 | F. Android-telefoon | 17 min |
 | G. Pleya Web op het beginscherm, pas na een nieuwe serveruitrol | 14 min |
 | H. Proeven van 27 december | 45 min |
+| I. Bronnenschermen, pas met de build na 474 | 5 min |
 
-Samen ruim vierenhalf uur, plus het klaarzetten; deel G en deel H staan los en tellen daar niet in mee. Verdelen over een paar dagen mag. Per toestel staat het belangrijkste bovenaan,
+Samen ruim vierenhalf uur, plus het klaarzetten; deel G, deel H en deel I staan los en tellen daar niet in mee. Verdelen over een paar dagen mag. Per toestel staat het belangrijkste bovenaan,
 dus stoppen halverwege is niet erg.
 
 **Zo geef je het door:** het nummer en "goed" of "fout", bijvoorbeeld "A1 goed, A3 fout: geen geluid".
@@ -149,7 +151,7 @@ https-adres van je server voor nodig en een iPhone; G1 en G2 doe je ook een keer
 
 ## H. Proeven van 27 december (45 min)
 
-Voor wat je op 27 december meldde. Doe dit met de nieuwe build, op al je toestellen bijgewerkt: de taalkeuze per
+Voor wat je op 27 december meldde. Doe dit met build 474, op al je toestellen bijgewerkt: de taalkeuze per
 serie gaat via iCloud mee, en een toestel op de oude build kan haar weer weggooien. Laat de grens voor
 streamsessies in Pleya Web op 8 staan.
 
@@ -161,6 +163,16 @@ streamsessies in Pleya Web op 8 staan.
 | H4 | **Beeld-in-beeld op de iPhone: niet opnieuw melden.** De fout die je meldde is in deze build nog niet hersteld. Het herstel komt in de build daarna | Niets te doen. Zie je het weer, dan is dat bekend |
 | H5 | **Een serie in Taal en ondertitels, 5 min.** Open op je Apple TV en op je iPhone Instellingen, Taal en ondertitels. Zoek de serie van H1, die op je beide servers staat. Hiervan is nog geen schermbeeld gemaakt; wat jij ziet is het eerste echte beeld | De serie staat er één keer, als een rij met haar titel. Koos je op Plex later iets anders dan op Pleya Server, dan kunnen er twee rijen staan; dat is een bekende grens. Zeg erbij wat je zag |
 | H6 | **De keuze wissen, 5 min.** Wis die rij; staan er twee, wis ze allebei. Speel daarna een aflevering van die serie vanaf je ene server en een vanaf je andere | De gewiste keuze komt niet terug: beide afleveringen beginnen met de taal van je profiel. Komt ze wel terug: noteer vanaf welke server en stuur het logboek |
+
+## I. Bronnenschermen, pas met de build na 474 (5 min)
+
+**Niet met build 474.** Je meldde op 28 december een dubbele rand op het scherm Plex-servers beheren. Het
+herstel (#908) is gemerged ná de bron van build 474 en zit er dus niet in; in 474 zie je de dubbele rand nog.
+Doe dit pas met de build die daarna komt.
+
+| # | Wat je doet | Wat je hoort te zien |
+| --- | --- | --- |
+| I1 | **Bronnen beheren, 5 min.** Open op je iPhone en op je Apple TV Instellingen en daar Plex-servers beheren. Open daarna de andere bronnenschermen (Jellyfin, Emby, Pleya Server, bronnen op dit toestel). Kijk bij een bron die je hebt en, als dat kan, bij een soort bron waarvan je er geen hebt | Met een bron: om de lijst staat één rand, niet twee in elkaar. Zonder bron: de uitleg staat los op de pagina, zonder rand eromheen. Dit is nog op geen toestel bekeken; wat jij ziet is het eerste echte beeld. Zie je toch twee randen: zeg op welk scherm en welk toestel |
 
 ## Voor de sessie die dit verwerkt
 

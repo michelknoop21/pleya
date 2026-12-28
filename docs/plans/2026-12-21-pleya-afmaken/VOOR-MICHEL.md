@@ -29,9 +29,9 @@ Je start een sessie op je Mac, plakt de prompt en hoeft er niet bij te blijven.
 | P2 | Nu, in een eigen sessie | [Android, fase 4](prompts/android-fase-4-zonder-michel.md) | De sessie bouwt de Android-app, proeft hem op een nagebootste telefoon en tv en zet hem klaar naast de versie die er nu staat. Niemand krijgt een melding en de downloadknop verandert niet |
 | P4 | Wanneer het uitkomt | De controleprompt uit PR #721 | Rapport over de instellingen voor agents op je Mac; stuur dat terug |
 | P5 | Later, je krijgt de prompt | Metingen op de NAS voor thuis rechtstreeks kijken (C-07, fase 0) | Daarna kun je V21 beantwoorden |
-| P6 | Nu, zodra #903 gemerged is. In een eigen sessie | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | De sessie draait eerst drie proeven op een nagebootste Apple TV. Gaan die goed, dan maakt ze één build voor iPhone, iPad, Apple TV en Mac met alles van na build 473, zet hem met testtips in TestFlight en noemt je het buildnummer. Faalt de app in een proef, dan komt er geen build en krijg je een verslag. Na het uploaden doet ze ook de voorcontrole P7. Hierop wachten de toestelronde, de site en het openzetten van de nieuwe Android-versie |
-| P7 | Niet apart plakken: zit in P6 (stap 6a) | Voorcontrole op de Mac voor #899 (beeld-in-beeld op iPhone en iPad) | De sessie telt in log `jrn82` de meldingen -12903 en -17694 per reeks als ze dat log kan vinden, draait de RunnerTests (die moeten slagen) en draait ze nog eens zonder het herstel (dan moet de eerste falen). De uitslag staat in het verslag van P6. Daarna kan #899 gemerged worden; het herstel komt dan in de build na deze |
-| P8 | Na P6, zodra #903 gemerged is | [Kijken op meer toestellen, op je server](prompts/server-afspeelsessie.md) | De sessie zet de nieuwe versie van Pleya Server op de testserver, doet daar de ketencontroles en een proef in een echte browser, en stopt dan. Naar je echte server gaat ze alleen met [jouw eigen regel na de prompt](#ja-voor-de-echte-server); dan gebruikt ze de back-up die je server 's nachts zelf maakte, met een hersteltest op de testserver. De grens voor streamsessies verandert ze niet |
+| P6 | **Gedaan** op 28 december | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | Build 474 staat in TestFlight voor iPhone en iPad, Apple TV en Mac. De drie proeven op een nagebootste Apple TV slaagden. Niemand heeft de build nog op een toestel gezien; dat is de [toestelronde](TOESTELRONDE.md). Verslag in #907. Niet opnieuw plakken |
+| P7 | **Gedaan**, zat in P6 | Voorcontrole op de Mac voor #899 (beeld-in-beeld op iPhone en iPad) | De RunnerTests slaagden (13 van 13) en zonder het herstel faalden ze, zoals het hoort. Het log `jrn82` vond de sessie niet, dus de telling van de meldingen ontbreekt. #899 is in beoordeling; het oordeel volgt. Je hoeft niets te doen |
+| P8 | **Opnieuw**, zodra de herschreven prompt gemerged is. In een eigen sessie | [Kijken op meer toestellen, op je server](prompts/server-afspeelsessie.md) | Een eerste ronde op 28 december zette de nieuwe versie op je testserver en stopte in de proef in de browser (zie hieronder). Je echte server is niet gewijzigd. De proef is hersteld; plak de prompt opnieuw. De sessie doet de proef op de testserver en stopt dan. Naar je echte server gaat ze alleen met [jouw eigen regel na de prompt](#ja-voor-de-echte-server); dan gebruikt ze de back-up die je server 's nachts zelf maakte, met een hersteltest op de testserver. De grens voor streamsessies verandert ze niet |
 
 P1 en P3 zijn klaar: bundel 2 en 3 staan sinds 26 december op je echte server
 ([verslag bundel 2](../../qa/2026-12-24-bundel-2.md), [verslag bundel 3](../../qa/2026-12-26-bundel-3.md)).
@@ -61,26 +61,25 @@ kopie van je database op de testserver. Klopt er iets niet, dan rolt ze niet uit
 **Goed om te weten bij P2.** Je weet niet of je de sleutel van de vorige versie nog hebt. De sessie kijkt
 dat na op de vaste plek in de projectmap en stopt als hij er niet is of niet past. Dan hoor je wat er kan.
 
-**Goed om te weten bij P6.** Je plakte P6 op 26 december. De sessie stopte bij de eerste van de drie proeven op
-de nagebootste Apple TV, die over profielbeheer. Er kwam geen build; in TestFlight staat nog 473. De fout zat in
+**P6 is gedaan: build 474 staat in TestFlight** (28 december, iPhone en iPad, Apple TV en Mac; verslag in #907).
+In de build zitten: downloads bij een trage of weggevallen server (#888, #895), het filter Beschikbaar in de
+kijklijst (#890), een foutpagina van Plex (#891), de app-kant van de streamsessie per toestel (#898) en de
+audiotaal per serie (#900, #901, #902 en #904). **Niet in build 474:** het herstel voor beeld-in-beeld (#899) en
+het herstel voor de dubbele rand op de bronnenschermen (#908, gemerged na de bron van deze build). Niemand heeft
+build 474 op een toestel gezien; de proeven liepen op een nagebootste Apple TV. **Werk al je toestellen bij** en
+doe dan de [toestelronde](TOESTELRONDE.md): een toestel op de oude build kan je taalkeuzes via iCloud weer
+weggooien.
+
+**Eerder bij P6.** Je plakte P6 op 26 december. De sessie stopte bij de eerste van de drie proeven op
+de nagebootste Apple TV, die over profielbeheer. Er kwam toen geen build. De fout zat in
 de meting en niet in de app, en is hersteld (#882). Ook de tweede proef, over een server die niet antwoordt, liep
 eerst vast op de meting; dat is hersteld (#885, #886, #887). Daarna zijn alle drie de proeven geslaagd op een
-nagebootste Apple TV bij GitHub. De sessie draait de proeven zelf nog een keer op je Mac. Faalt de app daar, dan
-komt er geen build. Klopt bij een van de laatste twee proeven aantoonbaar het scenario niet en doet de app het
-goede, dan gaat de sessie door en staat er "niet bewezen" in het verslag. Het verslag van de eerste ronde staat in
+nagebootste Apple TV bij GitHub, en op 28 december ook op je Mac. Het verslag van de eerste ronde staat in
 #883 (V42).
 
-**Je kunt P6 plakken** zodra #903 (deze prompts) gemerged is. Je vroeg om één prompt voor alles; dit is hem. In de build
-zitten: downloads bij een trage of weggevallen server (#888, #895), het filter Beschikbaar in de kijklijst (#890),
-een foutpagina van Plex (#891), de app-kant van de streamsessie per toestel (#898) en de audiotaal per serie
-(#900, #901, #902 en #904, alle vier gemerged; met #904 staat een serie één keer in Taal en ondertitels en wist
-wissen alles). **Niet in deze build:** het herstel voor beeld-in-beeld (#899). Dat wacht op de
-voorcontrole, en die doet de sessie van P6 zelf, na het uploaden. **Werk daarna al je toestellen bij:** een
-toestel op de oude build kan je taalkeuzes via iCloud weer weggooien.
-
 De sessie zet bij elke build die uitgaat een tag op de broncode. De knop Broncode in de app
-wijst dan altijd naar iets wat te vinden blijft. De teksten op de
-site lopen voor op build 473. De volgorde is: eerst deze build naar TestFlight, dan de site, dan pas de nieuwe
+wijst dan altijd naar iets wat te vinden blijft; build 474 heeft de tag `build-474`. De teksten op de
+site liepen voor op build 473. De volgorde is: eerst de build naar TestFlight (gedaan), dan de site, dan pas de nieuwe
 Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De voorwaarde staat in rij E-04 van
 [de roadmap](../../ROADMAP.md).
 
@@ -94,22 +93,30 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
 
 **Nieuw op 26 en 27 december**
 
-- **Build.** In TestFlight staat nog build 473. Alles wat daarna is gemerged zit er nog niet in; dat komt met P6.
+- **Build.** In TestFlight staat build 474 (28 december). Wat na de bron van die build is gemerged, zoals #908,
+  zit er niet in.
 - **Kijken op meer toestellen (streamsessie per toestel).** Je zei op 27 december ja op het plan en koos tien
   minuten voor een film op pauze ([besluit](../../DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen)). Server,
-  Pleya Web en app zijn gebouwd, nagekeken en gemerged (#894, #897, #898). Het staat nog niet op de testserver en
-  niet op je echte server, en het is nog niet gemeten in een echte browser. Dat doet P8, na P6. **Tip tot die tijd:** laat
+  Pleya Web en app zijn gebouwd, nagekeken en gemerged (#894, #897, #898). Op 28 december is het op je
+  testserver gezet; die draait de nieuwe versie gezond. In een echte browser is daar gezien dat twee tabbladen
+  tegelijk spelen bij een grens van 1. De volgende aflevering liet de server toe (geen weigering), maar de proef
+  in de browser kon niet aantonen dat ze ook speelde: de proef zelf keek niet goed naar het wisselen van de
+  speler. Een fout in Pleya is daarbij niet aangetoond. De sessie stopte daar, dus een tweede toestel weigeren,
+  een plaats vrijgeven en de terugweg zijn nog niet bewezen. Je echte server is niet gewijzigd. De proef is
+  hersteld; P8 moet opnieuw (verslag in #906). **Tip tot die tijd:** laat
   de grens voor streamsessies in Pleya Web op 8 staan.
 - **Beeld-in-beeld op iPhone en iPad.** Je log laat na terugkeer uit beeld-in-beeld fouten van de decoder zien.
-  Het herstel staat in #899 en is nagekeken. Het wacht alleen nog op de voorcontrole P7, die in P6 zit. Het zit
-  dus nog niet in de komende build.
+  Het herstel staat in #899 en is nagekeken. De voorcontrole op de Mac is op 28 december gedaan: de tests
+  slaagden (13 van 13) en zonder het herstel faalden ze. De telling in je log ontbreekt, omdat de sessie het log
+  niet vond. #899 is in beoordeling; het zit niet in build 474. Zie je de fout weer, dan hoef je hem niet
+  opnieuw te melden.
 - **Audiotaal per serie.** Je meldde dat de volgende aflevering weer in het Engels begon. Het herstel staat in
-  #900, #901, #902 en #904 (alle vier gemerged); ze gaan mee in P6. Er horen drie vragen
+  #900, #901, #902 en #904; ze zitten in build 474. Er horen drie vragen
   bij: V41, V43 en V44.
 
   <a id="audiotaal-bijvangsten"></a>Je zei "Ook gelijk bouwen" over drie bijvangsten. Eén daarvan is gebouwd, twee
   niet:
-  - **Gebouwd:** Jellyfin onthoudt een taalwissel via de bronlijst (#901, gaat mee in P6).
+  - **Gebouwd:** Jellyfin onthoudt een taalwissel via de bronlijst (#901, zit in build 474).
   - **Niet gebouwd: Pleya Server bij direct afspelen.** De vraag is of de speler daar maar één audiospoor ziet. Dat
     is in een test niet na te bootsen en vraagt eerst een meting op het toestel. Een keuze via de server zou
     bovendien een wijziging van de server of het protocol vragen. Dit blijft dus open en komt bij je terug na die
@@ -142,6 +149,7 @@ Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij
 | V42 | **Het verslag van de Mac-ronde van 26 december (#883).** Mag het gemerged worden? | Ja | Het is alleen een verslag; er verandert niets aan de app. Bij nee blijft de PR open staan |
 | V43 | **Audiotaal: een serie altijd direct als één rij.** In Taal en ondertitels staat een serie die op twee servers staat één keer. Kies je op de ene kopie later iets anders dan op de andere, dan kunnen er twee rijen staan. Wil je dat het altijd één rij is? | Geen advies; het is een productkeuze | Bij ja komt er een vaste koppeling per serie die via iCloud meegaat. Een toestel op een oudere build gooit die weer weg, dus dan moeten al je toestellen bijgewerkt zijn. Bij nee, en zolang je niet antwoordt, bouwen we dit niet en blijft het zoals het is: je wist dan beide rijen |
 | V44 | **Audiotaal: zeggen dat de lijst vol is.** Pleya onthoudt een begrensd aantal taalkeuzes; bij heel veel series vallen de oudste weg, zonder melding. Mag er onder de lijst in Taal en ondertitels een rustige regel komen zodra die grens bereikt is? | Geen advies; het is een productkeuze | Bij ja zie je dat oudere keuzes kunnen wegvallen. Bij nee, en zolang je niet antwoordt, bouwen we dit niet en blijft het zonder melding |
+| V45 | **Externe spelers: tussenkoppen buiten de kaart?** Op het scherm voor externe spelers staan de tussenkoppen nu als rij ín de kaart. Op de bronnenschermen is de opbouw op 28 december rechtgezet (#908: één kaart om de lijst, niet twee). Mogen we het scherm voor externe spelers op dezelfde manier nalopen, zodat de koppen boven de kaart staan? Er is daar geen dubbele rand; het gaat om gelijke opbouw | Geen advies; het is een keuze over het uiterlijk | Bij ja lopen we dat scherm na en zie je het in een volgende build. Bij nee, en zolang je niet antwoordt, blijft het zoals het is |
 | V2 | **Opnames met een geleende Plex-verbinding (K5).** Een profiel kan de Plex-verbinding van iemand anders lenen. Mag zo'n profiel dan ook opnames van live tv maken, wijzigen, wissen en annuleren? | Nee, alleen kijken | Bij nee bouwen we die grens. Zolang je niet antwoordt blijft opnames beheren zoals het is. Wie zelf toegang heeft tot een Plex-server van een ander, beheert zijn eigen opnames; dat verandert niet |
 | V2b | **De andere vijf keuzes over profielen (A-02).** Akkoord met de aanbevelingen bij [K3, K4, K6, K7 en K8](../2026-12-22-a-02-rechten/PLAN.md#keuzes-voor-michel)? Ze gaan over: het kinderprofiel uitzetten, "profiel kiezen bij openen" uitzetten, een cijfer geven op andermans server, of een lokaal profiel op Plex als de geleende persoon telt, en de startrijen bij een geleende Plex-verbinding | Akkoord met alle vijf (bij K7 is dat: nee, zo laten). Noem de K's die je anders wilt | Vervolgpunten van A-02; ze houden niets anders op. Met K6 geef je een cijfer niet meer door aan kopieën op andermans server; dat herroept DEC-075 op dat punt |
 | V29 | **Wachten op een server die niet antwoordt.** Je drukt op Afspelen en Pleya wacht nog op de server. Open je intussen een andere pagina, mag het starten dan vervallen? | Ja | Bij ja begint er niet ineens een film terwijl je ergens anders kijkt. Bij nee blijft het zoals nu: antwoordt de server alsnog, dan start de film ook als je al op een andere pagina bent |
