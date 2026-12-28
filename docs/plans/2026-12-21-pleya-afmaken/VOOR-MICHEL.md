@@ -70,7 +70,10 @@ gaat niet meer naar kopieën op de server van een ander (V2b, K6). Terug te draa
 5. **V36:** geplande scans aanzetten op je server (advies: elke 6 uur).
 6. **V22:** waar de back-up buiten huis heen gaat en waar je de sleutel bewaart.
 7. **V21:** thuis rechtstreeks kijken, na de metingen van P5.
-8. **De jurist** benaderen (R5). Het dossier met de tien vragen zetten wij klaar.
+8. **De jurist** benaderen (R5). Het dossier met de tien vragen zetten wij klaar. Het ligt klaar:
+   [`JURIST-DOSSIER.md`](../2026-12-28-alles-open/JURIST-DOSSIER.md). Het telt 22 vragen, niet tien. Je stuurt het zelf door.
+   Open: over de privacyverklaring en voorwaarden staan er nog geen vragen in; het dossier vraagt de jurist
+   mee te kijken. Wil je er zelf vragen bij, dan zet je ze erbij voor je verstuurt.
 9. **Privacylabels en indienen** bij Apple (R6). Je krijgt een invullijst.
 10. **R1 en R2:** de controle bij je netwerkdienst en je eigen monitor.
 11. **De proef met je echte Plex-account** voor A-02; daar krijg je een eigen opdracht voor.
@@ -351,7 +354,7 @@ daar krijg je een eigen opdracht voor.
 | R5 | **Juridische toets** (E-02, E-05) | Voor de publieke release | Dossier ligt klaar bij Michel. Licenties, voorwaarden en privacy. De tien vragen voor de jurist staan in de [licentiefeiten](../../reports/2026-12-26-licentiefeiten.md#vragen-aan-de-jurist), met een aanvulling in de [inventaris](../../reports/2026-12-22-licentie-inventaris.md). Advies: laat ze beantwoorden vóór je over Free en Pro beslist (E-01, V20) en vóór we aankopen bouwen (E-03); vraag 10 gaat precies daarover |
 | R6 | **App Review en de privacylabels** in App Store Connect | Aan het eind, na de acceptatieronde | Indienen bij Apple |
 
-**Na 28 december.** R5: de jurist benader je zelf; wij zetten het dossier klaar ([App 3](../2026-12-28-alles-open/ANTWOORDEN.md#app-36)). R6: je vult de labels zelf in en dient zelf in; je krijgt een invullijst ([App 10](../2026-12-28-alles-open/ANTWOORDEN.md#app-36)). R1 gaat mee in de P7-ronde. Uit R2 vervalt Simkl als het na de release geschrapt wordt ([App 24](../2026-12-28-alles-open/ANTWOORDEN.md#app-36)).
+**Na 28 december.** R5: de jurist benader je zelf; wij zetten het dossier klaar ([App 3](../2026-12-28-alles-open/ANTWOORDEN.md#app-36)). Het ligt klaar in [`JURIST-DOSSIER.md`](../2026-12-28-alles-open/JURIST-DOSSIER.md); vragen over privacy en voorwaarden staan er nog niet in, die beslis je zelf. R6: je vult de labels zelf in en dient zelf in; je krijgt een invullijst ([App 10](../2026-12-28-alles-open/ANTWOORDEN.md#app-36)). R1 gaat mee in de P7-ronde. Uit R2 vervalt Simkl als het na de release geschrapt wordt ([App 24](../2026-12-28-alles-open/ANTWOORDEN.md#app-36)).
 
 **Beveiligingsmeldingen van GitHub.** Die stonden nog nergens ingepland. Ze worden uitgezocht; je hoeft
 er nu niets voor te doen.
