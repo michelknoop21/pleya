@@ -15,6 +15,20 @@ class PrivacyPageTest < Minitest::Test
     assert_includes page, "Trakt, if you connect your Trakt account and allow Pleya to send your watching"
   end
 
+  # De app kan een Emby-server toevoegen (DEC-141): de pagina noemt Emby dan als
+  # mediaserver, en zegt niet meer dan de app doet (App 35). Emby heeft geen
+  # Quick Connect, en de app gebruikt Emby Connect niet.
+  def test_page_names_emby_as_the_app_uses_it
+    page = File.read(PAGE)
+    assert_includes page, "<h3>Emby</h3>"
+    assert_includes page, "<li>Emby: server URL, access token, username, and user ID</li>"
+    assert_includes page, "You sign in directly on your Emby server with your username and password"
+    assert_includes page, "Your own Emby server, when signing in with Emby"
+    emby = page[/<h3>Emby<\/h3>.*?<\/div>/m]
+    refute_includes emby, "Quick Connect"
+    refute_match(/Plex (and|or) Jellyfin\b(?!,)/, page)
+  end
+
   # De link in Over (about_screen.dart) en de canonical van de pagina zijn één adres.
   def test_the_about_link_is_the_page_address
     default = File.read(ABOUT)[/'PRIVACY_POLICY_URL',\s*defaultValue: '([^']+)'/, 1]
