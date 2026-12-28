@@ -19,8 +19,15 @@ Werknotities. De tekst om door te sturen begint onder de streep, bij "De situati
 - **Open: privacy en voorwaarden.** Die horen bij de toets (R5 op je lijst; Emby op de privacypagina
   gaat volgens App 35 mee), maar er staan nog geen vragen over op papier. Het dossier zegt dat en vraagt
   de jurist mee te kijken. Wil je er zelf vragen bij, zet ze erbij voor je verstuurt.
-- Twee feiten in de tekst moet je zelf bevestigen: dat je Google Play nu niet gebruikt (situatie,
-  punt 5) en dat je de beelden en de stem van Big P zelf hebt gemaakt (punt 8, uit DEC-181).
+- **Bevestig dit zelf voor je het verstuurt.** De repo toont deze punten niet aan; ze komen van jou.
+  Ze staan in de verzendtekst met "eigen opgave" erbij. Klopt er een niet, pas de zin dan aan.
+  - Google Play gebruik je nu niet (situatie, punt 5). De roadmap noemt alleen je eigen downloadpagina;
+    nergens staat dat Google Play geen kanaal is.
+  - Naam, figuur, beelden en stem van Big P heb je zelf bedacht en gemaakt (punt 8). De enige bron is je
+    eigen besluit DEC-181. Welke tools je gebruikte staat niet in de repo; vraag 15 gaat daarover.
+    Schrap de halve zin over externe tools als je er geen gebruikte.
+  - De repo is openbaar (punt 1). Dat is in deze ronde niet gecontroleerd.
+  - De eerste release is gratis (punt 4). Dat is een werkaanname tot jij hem bevestigt.
 - De tekst tutoyeert de jurist. Pas dat aan als je dat anders wilt.
 
 ---
@@ -42,7 +49,8 @@ Leeswijzer:
 
 1. **Waar Pleya vandaan komt.** De code van Pleya is begonnen als kopie (fork) van Plezy, een
    opensourceproject dat onder GPL-3.0 staat. Ik breng Pleya uit onder GPL-3.0. De broncode staat in een
-   openbare repo. [nagekeken: `LICENSE`, `NOTICE` regel 4 tot en met 7]
+   openbare repo. [nagekeken: `LICENSE`, `NOTICE` regel 4 tot en met 7; dat de repo openbaar is: eigen
+   opgave]
 2. **Wat er van mij bij kwam.** Veel eigen code in de app, en drie losse programma's die niet uit Plezy
    komen: Pleya Server, Pleya Web en een kleine deelserver. [gelezen: de inventaris van 22 december]
 3. **Wat er van anderen in zit.** De speler is gebouwd op mpv en FFmpeg, in een GPL-variant. Daarnaast
@@ -55,14 +63,16 @@ Leeswijzer:
 5. **Hoe het bij mensen komt.** Via de App Store en TestFlight voor Apple. Voor Android via een eigen
    downloadpagina op mijn site, nu als testversie. Google Play gebruik ik nu niet. Windows komt na de
    eerste release.
-   [nagekeken: `website/src/routes/install/+page.svelte`; gelezen: ANTWOORDEN, App 31]
+   [nagekeken: `website/src/routes/install/+page.svelte`; gelezen: ANTWOORDEN, App 31; dat ik Google
+   Play niet gebruik: eigen opgave]
 6. **De server.** Pleya Server is een programma dat iemand zelf thuis draait, in een container. Er zit
    een FFmpeg uit Debian in. [nagekeken: `pleya_server/Dockerfile`]
 7. **Diensten van anderen.** De app praat met Plex, Jellyfin en Emby, en met diensten als Trakt en
    TMDB. Pleya is van geen van die partijen en belooft niets namens hen. `NOTICE` zegt dat voor de
    merken die het noemt. [nagekeken: `NOTICE` regel 9 tot en met 12]
-8. **Big P.** De mascotte van Pleya. Naam, figuur, beelden en stem heb ik zelf bedacht en gemaakt. Ik
-   wil ze buiten de GPL houden. De beelden en de stem staan sinds oktober 2026 in de openbare repo, en
+8. **Big P.** De mascotte van Pleya. Naam, figuur, beelden en stem heb ik zelf bedacht en gemaakt; bij
+   een deel heb ik mogelijk externe tools gebruikt (zie vraag 15). Dat is mijn eigen opgave; de repo
+   toont het niet aan. Ik wil ze buiten de GPL houden. De beelden en de stem staan sinds oktober 2026 in de openbare repo, en
    in de geschiedenis daarvan. Volgens mijn eigen besluit blijven kopieën die al onder de GPL zijn
    verspreid onder de GPL. [gelezen: DEC-181 in `docs/DECISIONS.md` en E-05 in `docs/ROADMAP.md`;
    nagekeken: `assets/branding/bigp`, `assets/audio/bigp`, `website/src/lib/assets/bigp`,
@@ -314,7 +324,7 @@ Hardcover en Audible, en wat verandert daaraan als de app betaald wordt?
 
 ### Vraag N3: eerst gratis, later betaald
 
-De eerste release is gratis. Wat betekent het voor een app onder GPL-3.0 als ik hem later betaald maak?
+De eerste release is gratis, als werkaanname. Wat betekent het voor een app onder GPL-3.0 als ik hem later betaald maak?
 Wat verandert er dan voor de bibliotheken en gegevensbronnen uit N1 en N2, en voor de mensen die de
 gratis versie al hebben?
 
@@ -368,8 +378,6 @@ Alle paden zijn paden in de openbare repo.
 10. De privacypagina: `website/src/routes/privacy/+page.svelte`.
 
 ## Verzonden
-
-Naam, datum en aanhef vul ik zelf aan bij het verzenden.
 
 | | |
 | --- | --- |
