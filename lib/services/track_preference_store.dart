@@ -172,6 +172,75 @@ class TrackPreferenceStore {
       a.subtitlesOff == b.subtitlesOff &&
       a.subtitleForced == b.subtitleForced;
 
+  /// True when [part] holds nothing [whole] does not: a server that keeps the
+  /// choice itself stores only the fields the viewer chose there.
+  static bool _partOf(TrackLanguageChoice part, TrackLanguageChoice whole) =>
+      (!part.hasAudio || part.audioLanguage == whole.audioLanguage) &&
+      (!part.hasSubtitle ||
+          (part.subtitleLanguage == whole.subtitleLanguage &&
+              part.subtitlesOff == whole.subtitlesOff &&
+              part.subtitleForced == whole.subtitleForced));
+
+  /// Two entries of one series' choice: the same write, or one that holds
+  /// part of it under the same stamp.
+  static bool _sameChoice(TrackLanguageChoice a, TrackLanguageChoice b) =>
+      a.updatedAt > 0 && a.updatedAt == b.updatedAt && a.fromServer == b.fromServer && (_partOf(a, b) || _partOf(b, a));
+
+  /// The keys of every live entry of [scope] that belongs to the choice of
+  /// [seed]: its copies, the entries under the show's numbers and the parts
+  /// of it. What the management page shows as one row and clears as one.
+  static Set<String> _choiceKeys(Map<String, TrackLanguageChoice> stored, String scope, TrackLanguageChoice seed) {
+    final keys = <String>{};
+    final open = [seed];
+    while (open.isNotEmpty) {
+      final at = open.removeLast();
+      for (final entry in stored.entries) {
+        if (!entry.key.startsWith('$scope|') || entry.value.isEmpty || entry.value.fromServer) continue;
+        if (_sameChoice(entry.value, at) && keys.add(entry.key)) open.add(entry.value);
+      }
+    }
+    return keys;
+  }
+
+  /// Moves the copies of [replaced] along with [by], the write that replaces
+  /// it under the show's numbers: each keeps the fields [by] still agrees
+  /// with, under the new stamp, so it stays part of that choice and its
+  /// server still reads it before the numbers are known. A copy [by] leaves
+  /// nothing of goes.
+  static void _carryOver(
+    Map<String, TrackLanguageChoice> next,
+    Map<String, TrackLanguageChoice> stored,
+    String scope,
+    TrackLanguageChoice replaced,
+    TrackLanguageChoice by,
+    int now,
+  ) {
+    for (final entry in stored.entries) {
+      final copy = entry.value;
+      if (!entry.key.startsWith('$scope|') || copy.isEmpty || copy.fromServer || !_sameWrite(copy, replaced)) continue;
+      final audio = copy.hasAudio && copy.audioLanguage == by.audioLanguage;
+      final subtitle =
+          copy.hasSubtitle &&
+          copy.subtitleLanguage == by.subtitleLanguage &&
+          copy.subtitlesOff == by.subtitlesOff &&
+          copy.subtitleForced == by.subtitleForced;
+      if (!audio && !subtitle) {
+        _remove(next, entry.key, now);
+        continue;
+      }
+      next[entry.key] = TrackLanguageChoice(
+        audioLanguage: audio ? copy.audioLanguage : null,
+        audioTitle: audio ? copy.audioTitle : null,
+        subtitleLanguage: subtitle ? copy.subtitleLanguage : null,
+        subtitleTitle: subtitle ? copy.subtitleTitle : null,
+        subtitleForced: subtitle && copy.subtitleForced,
+        subtitlesOff: subtitle && copy.subtitlesOff,
+        provenance: copy.provenance,
+        updatedAt: by.updatedAt,
+      );
+    }
+  }
+
   /// Removes every live entry of [scope] that holds the choice [write], so a
   /// series is one choice however many keys carry it.
   static void _removeWrite(
@@ -278,6 +347,17 @@ class TrackPreferenceStore {
       updatedAt: newer.updatedAt + 1,
     );
   }
+
+  static TrackLanguageChoice _restamped(TrackLanguageChoice choice, int updatedAt) => TrackLanguageChoice(
+    audioLanguage: choice.audioLanguage,
+    audioTitle: choice.audioTitle,
+    subtitleLanguage: choice.subtitleLanguage,
+    subtitleTitle: choice.subtitleTitle,
+    subtitleForced: choice.subtitleForced,
+    subtitlesOff: choice.subtitlesOff,
+    provenance: choice.provenance,
+    updatedAt: updatedAt,
+  );
 
   /// The entry as it stands under a number: the choice, its stamp and which
   /// server and account wrote it. The row in the management page comes from a
@@ -596,6 +676,11 @@ class TrackPreferenceStore {
           }
           next[ownKey] = taken;
         }
+        // Nothing taken, and the numbers get more than this server chose:
+        // its entry moves to the same stamp, so it stays part of that choice.
+        if (taken == null && own != null && !sharedLeads && behind.isNotEmpty && merged.updatedAt != own.updatedAt) {
+          _carryOver(next, stored, scope, own, merged, now);
+        }
         for (final key in behind) {
           next[key] = _forNumber(merged);
         }
@@ -636,7 +721,10 @@ class TrackPreferenceStore {
           _remove(next, '$scope|$key', now);
           // The copy on another server is the same choice. Left behind, it
           // would be shared again the next time that server plays.
-          if (!entry.fromServer) _removeWrite(next, stored, scope, entry, now);
+          if (entry.fromServer) continue;
+          for (final member in _choiceKeys(stored, scope, entry)) {
+            _remove(next, member, now);
+          }
         }
         if (!removed) return;
         await settings.write(SettingsService.trackLanguagePreferences, _capped(next));
@@ -671,7 +759,11 @@ class TrackPreferenceStore {
         // The row stands for every entry of this choice: the shared ones and
         // the copy on another server. Left behind, one would be read back on
         // the next episode and the removal would have done nothing.
-        if (!target.fromServer) _removeWrite(next, stored, scope, target, now);
+        if (!target.fromServer) {
+          for (final member in _choiceKeys(stored, scope, target)) {
+            _remove(next, member, now);
+          }
+        }
         await settings.write(SettingsService.trackLanguagePreferences, _capped(next));
       } catch (e) {
         appLogger.w('Failed to clear a remembered track language', error: e);
@@ -691,8 +783,9 @@ class TrackPreferenceStore {
           if (entry.key.startsWith(prefix) && !entry.value.isEmpty)
             (key: entry.key.substring(prefix.length), choice: entry.value),
       ];
-      // One row a series: the shared entries and the copy on another server
-      // hold the same choice. A server's own entry is the one listed.
+      // One row a series: the shared entries, the copy on another server and
+      // the part a server keeps of it hold one choice. A server's own entry
+      // names the row; the row shows the whole choice.
       bool leads(({String key, TrackLanguageChoice choice}) a, ({String key, TrackLanguageChoice choice}) b) {
         final aShared = _isSharedKey(a.key);
         if (aShared != _isSharedKey(b.key)) return !aShared;
@@ -701,22 +794,69 @@ class TrackPreferenceStore {
         return a.key.compareTo(b.key) < 0;
       }
 
-      final entries = [
-        for (final entry in all)
-          if (entry.choice.fromServer ||
-              !all.any(
-                (other) =>
-                    other.key != entry.key &&
-                    !other.choice.fromServer &&
-                    _sameWrite(other.choice, entry.choice) &&
-                    leads(other, entry),
-              ))
-            entry,
-      ];
+      int fields(TrackLanguageChoice choice) => (choice.hasAudio ? 1 : 0) + (choice.hasSubtitle ? 1 : 0);
+      final stored = settings.read(SettingsService.trackLanguagePreferences);
+      final listed = <String>{};
+      final entries = <({String key, TrackLanguageChoice choice})>[];
+      for (final entry in all) {
+        if (entry.choice.fromServer) {
+          entries.add(entry);
+          continue;
+        }
+        if (listed.contains(entry.key)) continue;
+        final keys = _choiceKeys(stored, scope, entry.choice);
+        listed.addAll(keys.map((key) => key.substring(prefix.length)));
+        final members = [
+          for (final other in all)
+            if (keys.contains('$prefix${other.key}')) other,
+        ];
+        var lead = entry;
+        var whole = entry.choice;
+        for (final member in members) {
+          if (leads(member, lead)) lead = member;
+          if (fields(member.choice) > fields(whole)) whole = member.choice;
+        }
+        entries.add((
+          key: lead.key,
+          choice: identical(whole, lead.choice)
+              ? whole
+              : TrackLanguageChoice(
+                  audioLanguage: whole.audioLanguage,
+                  audioTitle: whole.audioTitle,
+                  subtitleLanguage: whole.subtitleLanguage,
+                  subtitleTitle: whole.subtitleTitle,
+                  subtitleForced: whole.subtitleForced,
+                  subtitlesOff: whole.subtitlesOff,
+                  provenance: lead.choice.provenance,
+                  updatedAt: whole.updatedAt,
+                ),
+        ));
+      }
       entries.sort((a, b) => b.choice.updatedAt.compareTo(a.choice.updatedAt));
       return entries;
     } catch (e) {
       appLogger.w('Failed to read the remembered track languages', error: e);
+      return const [];
+    }
+  }
+
+  /// The servers' own entries behind the row of [seriesKey], that row's own
+  /// included: clearing a row also clears what each of those servers keeps.
+  static Future<List<({String key, TrackLanguageChoice choice})>> readGroup(String seriesKey) async {
+    try {
+      final settings = await SettingsService.getInstance();
+      final scope = await _scope();
+      final stored = settings.read(SettingsService.trackLanguagePreferences);
+      final target = stored['$scope|$seriesKey'];
+      if (target == null || target.isEmpty) return const [];
+      final keys = target.fromServer ? {'$scope|$seriesKey'} : _choiceKeys(stored, scope, target);
+      return [
+        for (final key in keys)
+          if (!_isSharedKey(key.substring(scope.length + 1)))
+            (key: key.substring(scope.length + 1), choice: stored[key]!),
+      ];
+    } catch (e) {
+      appLogger.w('Failed to read the entries of a remembered track language', error: e);
       return const [];
     }
   }
@@ -798,8 +938,20 @@ class TrackPreferenceStore {
         // with [ownOnly] it started from this server's entry alone, and the
         // field the viewer did not choose here is still the other copy's.
         final forNumbers = updated.isEmpty ? updated : _filled(updated, found.shared);
+        // The entry it replaces there may be another copy's: that copy keeps
+        // what still holds, as part of the new choice.
+        final replaced = found.shared;
+        if (shared.isNotEmpty &&
+            !forNumbers.isEmpty &&
+            replaced != null &&
+            !(current != null && _sameWrite(replaced, current))) {
+          _carryOver(next, stored, scope, replaced, forNumbers, now);
+        }
+        // One stamp for the own entry and the numbers, so the two read as one
+        // choice when the numbers hold more.
+        final mine = forNumbers.updatedAt == updated.updatedAt ? updated : _restamped(updated, forNumbers.updatedAt);
         for (final target in [key, for (final number in shared) '$scope|$number']) {
-          final value = target == key ? updated : forNumbers;
+          final value = target == key ? mine : forNumbers;
           if (value.isEmpty) {
             _remove(next, target, now);
           } else {

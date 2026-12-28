@@ -24,6 +24,7 @@ import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/services/storage_service.dart';
 import 'package:pleya/services/track_preference_store.dart';
 import 'package:pleya/theme/mono_theme.dart';
+import 'package:pleya/utils/external_ids.dart';
 
 import '../../test_helpers/prefs.dart';
 
@@ -162,6 +163,43 @@ void main() {
     expect(find.text('Audio: English · Subtitles: English'), findsOneWidget);
     expect(find.textContaining('S2E4'), findsOneWidget);
     expect(find.textContaining('Apple TV'), findsOneWidget);
+  });
+
+  // ────────────────────────────────────────────────────────────────
+  // CONTROL T — een serie op twee servers staat er een keer, met titel
+  // ────────────────────────────────────────────────────────────────
+  //
+  // Bevinding 28 december 2026: Plex had de audiotaal, op Pleya Server koos de
+  // kijker alleen een ondertitel, en de pagina toonde drie rijen waarvan een
+  // zonder titel.
+  testWidgets('CONTROL T — een serie op twee servers is een rij met titel en de hele keuze', (tester) async {
+    const numbers = ExternalIds(tmdb: 95396, tvdb: 371980);
+    await tester.runAsync(() async {
+      await TrackPreferenceStore.saveAudio(_episode(), language: 'nl', seriesIds: numbers);
+      await Future<void>.delayed(const Duration(milliseconds: 3));
+      await TrackPreferenceStore.saveSubtitle(
+        MediaItem(
+          id: 'ep-uuid',
+          backend: MediaBackend.pleyaServer,
+          kind: MediaKind.episode,
+          grandparentId: 'show-uuid',
+          grandparentTitle: 'Severance',
+          serverId: 'pleya',
+          parentIndex: 2,
+          index: 5,
+        ),
+        language: 'en',
+        serverAccountId: 'acct',
+        seriesIds: numbers,
+        ownOnly: true,
+      );
+    });
+
+    await _pumpPage(tester);
+
+    expect(find.text('Severance'), findsOneWidget);
+    expect(find.text('Audio: Dutch · Subtitles: English'), findsOneWidget);
+    expect(find.textContaining('Audio:'), findsOneWidget, reason: 'geen tweede of titelloze rij');
   });
 
   // ────────────────────────────────────────────────────────────────
