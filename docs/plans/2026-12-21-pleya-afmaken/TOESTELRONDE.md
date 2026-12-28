@@ -18,7 +18,7 @@ of er nog werk aan de speler nodig is. Android staat los en kan zodra P2 klaar i
 | F. Android-telefoon | 17 min |
 | G. Pleya Web op het beginscherm, pas na een nieuwe serveruitrol | 14 min |
 | H. Proeven van 27 december | 45 min |
-| I. Bronnenschermen, pas met de build na 474 | 5 min |
+| I. Proeven voor de build na 474 | 25 min |
 
 Samen ruim vierenhalf uur, plus het klaarzetten; deel G, deel H en deel I staan los en tellen daar niet in mee. Verdelen over een paar dagen mag. Per toestel staat het belangrijkste bovenaan,
 dus stoppen halverwege is niet erg.
@@ -160,19 +160,27 @@ streamsessies in Pleya Web op 8 staan.
 | H1 | **Audiotaal op de Apple TV, 10 min.** Neem een Nederlandse serie die op je beide servers staat. Start een aflevering vanuit Verder kijken en zet het geluid op Nederlands. Stop, en start de volgende aflevering weer vanuit Verder kijken. Laat daarna een aflevering aflopen, zodat de volgende vanzelf begint | Beide keren Nederlands. Heel kort Engels in de eerste seconde kan. Gaat het mis: open Info in de speler, noteer de bron, en stuur het logboek meteen |
 | H2 | **Lang kijken, 20 min.** Kijk op een toestel naar keuze langer dan een kwartier achter elkaar naar een aflevering van je Pleya Server en laat de volgende aflevering beginnen | Het beeld blijft lopen, ook na een kwartier, en de volgende aflevering start. Valt het weg: noteer na hoeveel minuten en stuur het logboek |
 | H3 | **Downloads en het filter Beschikbaar, 5 min.** Zet op je iPhone twee downloads klaar en kijk of ze allebei binnenkomen. Open daarna je kijklijst en zet het filter Beschikbaar aan | Beide downloads komen binnen. Het filter toont alleen titels die op een van je servers staan |
-| H4 | **Beeld-in-beeld op de iPhone: niet opnieuw melden.** De fout die je meldde is in deze build nog niet hersteld. Het herstel komt in de build daarna | Niets te doen. Zie je het weer, dan is dat bekend |
+| H4 | **Beeld-in-beeld op de iPhone: niet opnieuw melden.** De fout die je meldde is in deze build nog niet hersteld. Het herstel komt in de build daarna; de proef daarvoor is I2 | Niets te doen. Zie je het weer, dan is dat bekend |
 | H5 | **Een serie in Taal en ondertitels, 5 min.** Open op je Apple TV en op je iPhone Instellingen, Taal en ondertitels. Zoek de serie van H1, die op je beide servers staat. Hiervan is nog geen schermbeeld gemaakt; wat jij ziet is het eerste echte beeld | De serie staat er één keer, als een rij met haar titel. Koos je op Plex later iets anders dan op Pleya Server, dan kunnen er twee rijen staan; dat is een bekende grens. Zeg erbij wat je zag |
 | H6 | **De keuze wissen, 5 min.** Wis die rij; staan er twee, wis ze allebei. Speel daarna een aflevering van die serie vanaf je ene server en een vanaf je andere | De gewiste keuze komt niet terug: beide afleveringen beginnen met de taal van je profiel. Komt ze wel terug: noteer vanaf welke server en stuur het logboek |
 
-## I. Bronnenschermen, pas met de build na 474 (5 min)
+## I. Proeven voor de build na 474 (25 min)
 
 **Niet met build 474.** Je meldde op 28 december een dubbele rand op het scherm Plex-servers beheren. Het
 herstel (#908) is gemerged ná de bron van build 474 en zit er dus niet in; in 474 zie je de dubbele rand nog.
-Doe dit pas met de build die daarna komt.
+Ook het herstel voor beeld-in-beeld op de iPhone (#899) is voor de build na 474. Doe dit deel pas met die build.
 
 | # | Wat je doet | Wat je hoort te zien |
 | --- | --- | --- |
 | I1 | **Bronnen beheren, 5 min.** Open op je iPhone en op je Apple TV Instellingen en daar Plex-servers beheren. Open daarna de andere bronnenschermen (Jellyfin, Emby, Pleya Server, bronnen op dit toestel). Kijk bij een bron die je hebt en, als dat kan, bij een soort bron waarvan je er geen hebt | Met een bron: om de lijst staat één rand, niet twee in elkaar. Zonder bron: de uitleg staat los op de pagina, zonder rand eromheen. Dit is nog op geen toestel bekeken; wat jij ziet is het eerste echte beeld. Zie je toch twee randen: zeg op welk scherm en welk toestel |
+| I2 | **Beeld-in-beeld op de iPhone, 20 min. Verplicht voor het herstel #899.** Zet in Instellingen Debuglogging aan en laat Hardwaredecodering aan staan. Neem dezelfde 4K-aflevering als waarbij je de fout meldde. (a) Doe vijf keer achter elkaar: start het afspelen, ga naar beeld-in-beeld, sluit het kleine venster met het kruisje, wacht een minuut, open de app en laat 30 seconden doorspelen. (b) Doe daarna elk één keer: uit beeld-in-beeld terug naar de app terwijl het speelt; de iPhone vergrendelen en ontgrendelen; naar een andere app wisselen en terug; en hetzelfde bij live tv. Upload daarna meteen het logboek | Elke keer hetzelfde beeld op dezelfde plek in de aflevering, zonder zwart beeld, blokken of haperen. Zie je iets anders: zeg bij welke keer en welke handeling. De rest leest een sessie in je logboek |
+
+**Wat de sessie in het logboek van I2 controleert.** `hwdec-current` is vóór en na elke keer `videotoolbox`, de
+melding -12903 komt niet voor, en beeld en positie zijn gelijk gebleven. **Terugvalregel:** staat er
+"software decoding stays" bij een bestand dat eerst hardware gebruikte, of komt -12903 opnieuw voor, dan wordt
+#899 teruggedraaid. Zonder een geslaagde I2 gaat het herstel niet breder uit dan TestFlight en wordt het niet
+als opgelost gemeld. De tests bij #899 bewijzen alleen dat de herstelroute wordt aangeroepen, niet dat ze op een
+echt toestel werkt.
 
 ## Voor de sessie die dit verwerkt
 

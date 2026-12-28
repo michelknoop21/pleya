@@ -4,11 +4,11 @@
 
 Bijgewerkte uitgangsstand voor het [plan Pleya afmaken](docs/plans/2026-12-21-pleya-afmaken/PLAN.md);
 de volgorde staat in `docs/ROADMAP.md`, de detailstatus in de registers. Deze stand is opgemaakt
-tegen `origin/main` `7268bcfa3` (merge van #908, 28 december) en vervangt die van 26 december.
+tegen `origin/main` `a92fc7759` (na de merges van #906 en #907, 28 december) en vervangt die van 26 december.
 
 - **Builds.** Laatste build: 2.8.1 (474) van 28 december voor iOS, tvOS en Mac, bron `1fb227087`, tag
-  `build-474`; geüpload, verwerkt en met testtips in TestFlight. Het verslag en het record in `docs/RELEASES.md`
-  staan in #907, nog open. Niemand zag de build op een toestel. Wat na die bron is gemerged (#908) zit er niet
+  `build-474`; geüpload, verwerkt en met testtips in TestFlight. Het
+  [verslag](docs/qa/2026-12-28-testflight-474.md) en het record in `docs/RELEASES.md` zijn gemerged (#907). Niemand zag de build op een toestel. Wat na die bron is gemerged (#908) zit er niet
   in. De build daarvoor was 2.8.1 (473) van 24 december, broncommit `45867a77a`. De Mac-ronde voor een nieuwe build
   stopte op 26 december op de eerste van drie proeven op een nagebootste Apple TV (`tvos.profile.manage-gate`).
   De fout zat in de meting, niet in de app, en is hersteld (#882); het verslag staat in #883, nog open. Er is
@@ -18,8 +18,8 @@ tegen `origin/main` `7268bcfa3` (merge van #908, 28 december) en vervangt die va
   ook, nog zonder #887). Op 28 december slaagden de drie proeven ook op de Mac. De
   [prompt voor de build](docs/plans/2026-12-21-pleya-afmaken/prompts/volgende-build-testflight.md) is op
   28 december vrijgegeven (PR #903) en uitgevoerd: hij rekende op #900, #901, #902 en #904, en die zitten in build 474. #899 ging niet
-  mee; de voorcontrole gaf RunnerTests 13 van 13 groen en de tegenproef rood, de telling in het log ontbreekt, en
-  #899 is in beoordeling. Geen publieke
+  mee; de voorcontrole gaf RunnerTests 13 van 13 groen en de tegenproef rood, de telling in het log ontbreekt. #899 is
+  daarna akkoord bevonden en wacht op groene controles; het is voor de build na 474. Geen publieke
   release. `docs/RELEASES.md` heeft nog geen record voor 469 en 470 (REG-03).
 - **Gemerged sinds 21 december.** App: van A-02 stap 0, 1, 2, 3 en 5 (#760, #835, #762; #829, #838, #844 en #855; #851) en delen van
   stap 4 en 6 (#839, #851), het scherm Pleya Server toevoegen (#847, #852), de rij Recent toegevoegde series op
@@ -58,7 +58,7 @@ tegen `origin/main` `7268bcfa3` (merge van #908, 28 december) en vervangt die va
   de ketencontroles waren groen. In een echte browser is daar gezien dat twee tabbladen tegelijk spelen bij een
   grens van 1. De volgende aflevering liet de server toe, maar de browserproef toonde het afspelen niet aan door
   een fout in de proef zelf; de ronde stopte daar. Niet bewezen: een tweede toestel weigeren, een plaats
-  vrijgeven en de terugweg. De echte server is niet gewijzigd en draait bundel 3 (verslag in #906, open). De
+  vrijgeven en de terugweg. De echte server is niet gewijzigd en draait bundel 3 ([verslag](docs/qa/2026-12-28-server-afspeelsessie.md), #906). De
   proefstap is herschreven; de serverronde moet opnieuw. Masterlijst: 184 taken, 93 gereed,
   50 bezig, 41 open. De restlijst van 21 december staat in `docs/qa/2026-12-21-server-restlijst.md`.
 - **Blokkers.** P7 (PS-5-hardwareronde) is nog altijd OVERDUE sinds 25 september en blokkeert de
@@ -76,8 +76,7 @@ tegen `origin/main` `7268bcfa3` (merge van #908, 28 december) en vervangt die va
 - **Open PR's.** Het aantal staat op GitHub en niet hier. Zeven zijn voor pakketten.
   #833 (server) wacht op de proef op de testserver en op Michels ja op V10. #878 (Pleya Web als app) en de
   opvolging #889 zijn gemerged en staan sinds 28 december op de testserver, nog niet op de echte server. Nog niet gemerged op 28 december: #899 (iPhone en
-  iPad: de decoder vernieuwen na beeld-in-beeld; nagekeken; de voorcontrole op de Mac gaf RunnerTests 13 van 13 groen en de tegenproef rood, de telling in
-  het log ontbreekt; in beoordeling; zit niet in build 474) en #896 (niet akkoord bevonden en in de wacht; voor #899 niet nodig). #883 is het
+  iPad: de decoder vernieuwen na beeld-in-beeld; nagekeken en akkoord na de voorcontrole (tests 13 van 13 groen, tegenproef rood; de telling in het log is niet gedaan en is als voorwaarde vervallen); op 28 december nog niet gemerged, wacht op groene controles; bedoeld voor de build na 474; pas opgelost na de iPhone-proef I2 van de toestelronde en #896 (niet akkoord bevonden en in de wacht; voor #899 niet nodig). #883 is het
   verslag van de gestopte Mac-ronde en wacht op Michels ja. #715 is gemerged; een echte Plex en een toestel staan nog open. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
   oudere is werk voor REG-02.
 
