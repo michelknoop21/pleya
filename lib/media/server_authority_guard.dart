@@ -46,4 +46,18 @@ mixin ServerAuthorityGuard {
       throw const MediaServerAuthException('Only a server administrator can do this', statusCode: 403);
     }
   }
+
+  /// Recordings on the server's DVR: making a rule, changing or deleting one,
+  /// having the rules evaluated, cancelling a recording. Not the owner rule: a
+  /// viewer the server is shared with manages his own recordings, as far as
+  /// the server lets him. A borrowed connection is for watching only (owner
+  /// decision, 28 December 2026), so it never gets this. Wired and evaluated
+  /// like [canManageServerMetadata]; unwired refuses.
+  bool Function()? canManageRecordings;
+
+  void assertCanManageRecordings() {
+    if (canManageRecordings?.call() != true) {
+      throw const MediaServerAuthException('A borrowed connection cannot manage recordings', statusCode: 403);
+    }
+  }
 }

@@ -1570,6 +1570,7 @@ class _TranslationsLiveTvNl extends TranslationsLiveTvEn {
 	@override String get recordingScheduled => 'Opname gepland';
 	@override String get alreadyScheduled => 'Dit programma is al gepland';
 	@override String get dvrAdminRequired => 'DVR-instellingen vereisen een beheerdersaccount';
+	@override String get recordingsReadOnly => 'Dit is een geleende verbinding: opnames kun je bekijken, niet wijzigen.';
 	@override String get recordingFailed => 'Kon opname niet plannen';
 	@override String get recordingTargetMissing => 'Kon opnamebibliotheek niet bepalen';
 	@override String get recordNotAvailable => 'Opname niet beschikbaar voor dit programma';
@@ -4273,6 +4274,8 @@ class _TranslationsAssistantSettingsNl extends TranslationsAssistantSettingsEn {
 	@override String get kidsProfile => 'Kinderprofiel';
 	@override String get kidsProfileNote => 'Big P toont alleen titels die bij de leeftijd van de kinderen passen. Alleen voor dit profiel, alleen op dit toestel.';
 	@override String get kidsProfileLocked => 'Plex markeert dit account als beperkt, dus dit staat altijd aan.';
+	@override String get kidsProfileNoPin => 'Geen profiel op dit toestel heeft een pincode, dus iedereen kan dit uitzetten.';
+	@override String get kidsProfilePinTitle => 'Uitzetten met de pincode van';
 }
 
 // Path: assistant.tasks
@@ -6074,6 +6077,7 @@ extension on TranslationsNl {
 			'liveTv.recordingScheduled' => 'Opname gepland',
 			'liveTv.alreadyScheduled' => 'Dit programma is al gepland',
 			'liveTv.dvrAdminRequired' => 'DVR-instellingen vereisen een beheerdersaccount',
+			'liveTv.recordingsReadOnly' => 'Dit is een geleende verbinding: opnames kun je bekijken, niet wijzigen.',
 			'liveTv.recordingFailed' => 'Kon opname niet plannen',
 			'liveTv.recordingTargetMissing' => 'Kon opnamebibliotheek niet bepalen',
 			'liveTv.recordNotAvailable' => 'Opname niet beschikbaar voor dit programma',
@@ -6382,9 +6386,9 @@ extension on TranslationsNl {
 			'videoSettings.audioNormalization' => 'Volume normaliseren',
 			'videoSettings.audioNormalizationSuspended' => 'Dolby-doorvoer loopt, dus audioverwerking staat uit. Je receiver bepaalt het niveau.',
 			'videoSettings.audioPriorityTitle' => 'Prioriteit audiospoor',
-			'videoSettings.audioPriorities.evenVolume' => 'Gelijkmatig volume',
 			_ => null,
 		} ?? switch (path) {
+			'videoSettings.audioPriorities.evenVolume' => 'Gelijkmatig volume',
 			'videoSettings.audioPriorities.originalDolby' => 'Originele Dolby Atmos',
 			'videoSettings.audioLevelVolume' => 'Audio normaliseren',
 			'videoSettings.audioLevelVolumeDescription' => 'Brengt elke titel op hetzelfde niveau als de rest van je tv',
@@ -6896,9 +6900,9 @@ extension on TranslationsNl {
 			'seerr.cockpit.ageDays' => ({required Object n}) => '${n} d',
 			'seerr.cockpit.ageHours' => ({required Object n}) => '${n} u',
 			'seerr.cockpit.ageMinutes' => ({required Object n}) => '${n} m',
-			'seerr.cockpit.factSeasons' => 'Seizoenen',
 			_ => null,
 		} ?? switch (path) {
+			'seerr.cockpit.factSeasons' => 'Seizoenen',
 			'seerr.cockpit.factQuality' => 'Kwaliteit',
 			'seerr.cockpit.factRequested' => 'Aangevraagd',
 			'seerr.cockpit.factInPleya' => 'Al in Pleya',
@@ -7410,9 +7414,9 @@ extension on TranslationsNl {
 			'assistant.memory.screen.list.and' => 'en',
 			'assistant.memory.screen.list.add' => 'Herinnering toevoegen',
 			'assistant.memory.screen.sources.userExplicit' => 'Door jou gevraagd',
-			'assistant.memory.screen.sources.assistantConfirmed' => 'Voorgesteld door Big P, door jou bevestigd',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.screen.sources.assistantConfirmed' => 'Voorgesteld door Big P, door jou bevestigd',
 			'assistant.memory.screen.sources.settingsManual' => 'Zelf toegevoegd',
 			'assistant.memory.screen.sheet.title' => 'Herinnering',
 			'assistant.memory.screen.sheet.addTitle' => 'Herinnering toevoegen',
@@ -7738,6 +7742,8 @@ extension on TranslationsNl {
 			'assistant.settings.kidsProfile' => 'Kinderprofiel',
 			'assistant.settings.kidsProfileNote' => 'Big P toont alleen titels die bij de leeftijd van de kinderen passen. Alleen voor dit profiel, alleen op dit toestel.',
 			'assistant.settings.kidsProfileLocked' => 'Plex markeert dit account als beperkt, dus dit staat altijd aan.',
+			'assistant.settings.kidsProfileNoPin' => 'Geen profiel op dit toestel heeft een pincode, dus iedereen kan dit uitzetten.',
+			'assistant.settings.kidsProfilePinTitle' => 'Uitzetten met de pincode van',
 			'assistant.tasks.working' => ({required Object count, required Object done}) => 'Bezig met ${count} taken · ${done} klaar',
 			'assistant.tasks.allDone' => ({required Object count}) => '${count} taken zijn klaar.',
 			'assistant.tasks.someDone' => ({required Object done, required Object count}) => '${done} van ${count} taken klaar.',
@@ -7922,11 +7928,11 @@ extension on TranslationsNl {
 			'settingsStudio.oledMode' => 'OLED-modus',
 			'settingsStudio.systemMode' => 'Systeemmodus',
 			'settingsStudio.posterView' => 'Posterweergave',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.listView' => 'Lijstweergave',
 			'settingsStudio.libraries' => 'Bibliotheken',
 			'settingsStudio.serversAndSources' => 'Servers en bronnen',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.contentAndWindow' => 'Inhoud en venster',
 			'settingsStudio.quality' => 'Kwaliteit',
 			'settingsStudio.maintenance' => 'Onderhoud',

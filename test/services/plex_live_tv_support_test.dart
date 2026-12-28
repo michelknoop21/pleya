@@ -43,7 +43,9 @@ void main() {
       serverId: ServerId('machine-1'),
       httpClient: MockClient(handler),
       epgProviders: epgProviders,
-    );
+      // A connection of the profile's own; the refusal on a borrowed one is in
+      // server_authority_guard_test.
+    )..canManageRecordings = () => true;
   }
 
   http.Response jsonResponse(Map<String, dynamic> body, {Map<String, String>? headers}) {

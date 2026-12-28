@@ -104,7 +104,7 @@ class _LiveTvShowScheduleScreenState extends State<LiveTvShowScheduleScreen>
   /// lookup is needed.
   bool get _canRecord {
     final client = context.read<MultiServerProvider>().getClientForServer(ServerId(widget.serverId));
-    return client != null && client.capabilities.liveTvDvr;
+    return client != null && client.capabilities.liveTvDvr && client.liveTvDvr?.canManageRecordings == true;
   }
 
   Future<void> _onRecordShow() async {

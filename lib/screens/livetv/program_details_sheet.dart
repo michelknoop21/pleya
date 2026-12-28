@@ -95,7 +95,7 @@ class _ProgramDetailsSheetContentState extends State<_ProgramDetailsSheetContent
   bool get _canRecord {
     final client = widget.client;
     if (client == null) return false;
-    if (!client.capabilities.liveTvDvr) return false;
+    if (!client.capabilities.liveTvDvr || client.liveTvDvr?.canManageRecordings != true) return false;
     final guid = widget.program.guid;
     return guid != null && guid.isNotEmpty;
   }

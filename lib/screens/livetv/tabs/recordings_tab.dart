@@ -17,6 +17,7 @@ import '../../../theme/mono_tokens.dart';
 import '../../../utils/app_logger.dart';
 import '../../../utils/dialogs.dart';
 import '../../../utils/formatters.dart';
+import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/overlay_sheet.dart';
 import '../livetv_recording_actions.dart';
@@ -182,12 +183,28 @@ class RecordingsTabState extends State<RecordingsTab> {
     return entries;
   }
 
+  /// Whether the recordings of [client] are this profile's to manage. Says so
+  /// when they are not: the tiles stay, to be read. A client that is no
+  /// longer the connected one says nothing about the connection, so the list
+  /// is loaded again instead.
+  bool _mayManage(MediaServerClient client) {
+    if (client.liveTvDvr?.canManageRecordings == true) return true;
+    if (identical(context.read<MultiServerProvider>().getClientForServer(client.serverId), client)) {
+      showSnackBar(context, t.liveTv.recordingsReadOnly);
+    } else {
+      unawaited(_load());
+    }
+    return false;
+  }
+
   Future<void> _onCancelGrab(_GrabEntry entry) async {
+    if (!_mayManage(entry.server.client)) return;
     final cancelled = await confirmCancelGrab(context, entry.server.client, entry.op);
     if (cancelled) await _load();
   }
 
   Future<void> _onRuleTap(_RuleEntry entry) async {
+    if (!_mayManage(entry.server.client)) return;
     final action = await showOptionPickerDialog<_RuleAction>(
       context,
       title: entry.rule.title ?? '',

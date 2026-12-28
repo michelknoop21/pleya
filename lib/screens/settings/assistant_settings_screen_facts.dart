@@ -105,11 +105,18 @@ extension _AssistantSettingsFacts on _AssistantSettingsScreenState {
   /// then locked; otherwise this profile's own switch on this device.
   Widget _kidsProfileRow() {
     final s = t.assistant.settings;
-    final restricted = context.read<ActiveProfileProvider?>()?.active?.plexRestricted ?? false;
+    final profiles = context.watch<ActiveProfileProvider?>();
+    final restricted = profiles?.active?.plexRestricted ?? false;
+    final anyPin = profiles?.profiles.any((p) => p.isPinProtected) ?? false;
     return FutureBuilder<bool>(
       future: _kidsProfileFuture,
       builder: (context, snapshot) {
         final on = restricted || (snapshot.data ?? false);
+        final note = restricted
+            ? '${s.kidsProfileNote} ${s.kidsProfileLocked}'
+            : on && !anyPin
+            ? '${s.kidsProfileNote} ${s.kidsProfileNoPin}'
+            : s.kidsProfileNote;
         return AutomationNode(
           id: AutomationIds.settingsFormButton,
           instance: 'assistant.kidsProfile',
@@ -121,14 +128,36 @@ extension _AssistantSettingsFacts on _AssistantSettingsScreenState {
             locked: restricted,
             icon: Symbols.child_care_rounded,
             title: s.kidsProfile,
-            subtitle: restricted ? '${s.kidsProfileNote} ${s.kidsProfileLocked}' : s.kidsProfileNote,
+            subtitle: note,
           ),
         );
       },
     );
   }
 
+  /// Switching Kinderprofiel off takes the PIN of a protected profile on this
+  /// device (owner decision, 28 December 2026). Without one there is nobody to
+  /// ask and the switch stays free; the row says so.
+  Future<bool> _mayTurnKidsProfileOff() async {
+    final protected = [
+      for (final p in context.read<ActiveProfileProvider?>()?.profiles ?? const <Profile>[])
+        if (p.isPinProtected) p,
+    ];
+    if (protected.isEmpty) return true;
+    final profile = protected.length == 1
+        ? protected.single
+        : await showOptionPickerDialog<Profile>(
+            context,
+            title: t.assistant.settings.kidsProfilePinTitle,
+            options: [for (final p in protected) (icon: null, label: p.displayName, value: p)],
+          );
+    if (profile == null || !mounted) return false;
+    return await requestProfileManagePass(context, profile) != null;
+  }
+
   Future<void> _setKidsProfile(bool value) async {
+    if (!value && !await _mayTurnKidsProfileOff()) return;
+    if (!mounted) return;
     await _kidsProfile.save(value);
     if (!mounted) return;
     // Trakt scrobble and sync stop at once when the switch goes on.

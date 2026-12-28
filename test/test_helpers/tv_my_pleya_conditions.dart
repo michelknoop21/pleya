@@ -58,6 +58,8 @@ class OnlinePlexClientDouble implements PlexClient {
   /// Set alongside it since DEC-142 (`canAdministerServer`).
   @override
   bool Function()? canAdministerServer;
+  @override
+  bool Function()? canManageRecordings;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

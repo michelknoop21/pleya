@@ -19,6 +19,11 @@ import 'package:pleya/services/pleya_share/pleya_share_uri.dart';
 import 'package:pleya/services/pleya_share/pleya_share_host_service.dart';
 
 import 'package:flutter/services.dart';
+import 'package:pleya/assistant/assistant_kids_profile_store.dart';
+import 'package:pleya/assistant/assistant_provider.dart';
+import 'package:pleya/providers/theme_provider.dart';
+import 'package:pleya/screens/settings/appearance_settings_screen.dart';
+import 'package:pleya/screens/settings/assistant_settings_screen.dart';
 import 'package:pleya/automation/automation_registry.dart';
 import 'package:pleya/automation/pleya_verify.dart';
 import 'package:pleya/screens/tv/tv_profile_gate.dart';
@@ -1808,6 +1813,178 @@ void main() {
     });
   });
 
+  // Owner decision, 28 December 2026: two switches that a profile could flip
+  // for itself take a PIN to switch off.
+  group('choosing a profile on open', () {
+    Future<bool> setting(WidgetTester tester) async => (await tester.runAsync(
+      () async => (await SettingsService.getInstance()).read(SettingsService.requireProfileSelectionOnOpen),
+    ))!;
+
+    Future<_World> openAppearance(WidgetTester tester, {required Profile active, required bool on}) async {
+      tester.view.physicalSize = const Size(900, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: active.id);
+      await tester.runAsync(
+        () async => (await SettingsService.getInstance()).write(SettingsService.requireProfileSelectionOnOpen, on),
+      );
+      await w.open(
+        ChangeNotifierProvider<ThemeProvider>(create: (_) => ThemeProvider(), child: const AppearanceSettingsScreen()),
+      );
+      return w;
+    }
+
+    Future<void> flip(_World w) async {
+      await w.tester.ensureVisible(find.text(t.settings.requireProfileSelectionOnOpen));
+      await w.tester.tap(find.text(t.settings.requireProfileSelectionOnOpen));
+      await w.settle();
+    }
+
+    gateTest('a profile with a PIN switches it off only after that PIN', (tester) async {
+      final w = await openAppearance(tester, active: _kid, on: true);
+
+      await flip(w);
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+      expect(await setting(tester), isTrue, reason: 'nothing is written while the question is open');
+
+      await w.enterPin('0000');
+      expect(find.text(t.profiles.incorrectPinTryAgain), findsOneWidget);
+      expect(await setting(tester), isTrue);
+
+      await w.enterPin('1234');
+      expect(find.byType(PinEntryDialog), findsNothing);
+      expect(await setting(tester), isFalse);
+    });
+
+    gateTest('backing out of the PIN leaves it on', (tester) async {
+      final w = await openAppearance(tester, active: _kid, on: true);
+      await flip(w);
+      await tester.tap(find.text(t.common.cancel));
+      await w.settle();
+      expect(find.byType(PinEntryDialog), findsNothing);
+      expect(await setting(tester), isTrue);
+    });
+
+    gateTest('switching it on asks nothing', (tester) async {
+      final w = await openAppearance(tester, active: _kid, on: false);
+      await flip(w);
+      expect(find.byType(PinEntryDialog), findsNothing);
+      expect(await setting(tester), isTrue);
+    });
+
+    gateTest('a profile without a PIN switches it off as before', (tester) async {
+      final w = await openAppearance(tester, active: _owner, on: true);
+      await flip(w);
+      expect(find.byType(PinEntryDialog), findsNothing);
+      expect(await setting(tester), isFalse);
+    });
+  });
+
+  group('Kinderprofiel', () {
+    final s = t.assistant.settings;
+    Finder row() => find.widgetWithText(SwitchListTile, s.kidsProfile);
+    Future<bool> stored(WidgetTester tester) async => (await tester.runAsync(() => KidsProfileStore().read()))!;
+
+    Future<_World> openBigP(WidgetTester tester, List<Profile> profiles, {required bool on}) async {
+      tester.view.physicalSize = const Size(900, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      // The first one is the child at the device.
+      final w = await _World.pump(tester, profiles: profiles, active: profiles.first.id);
+      await tester.runAsync(() => KidsProfileStore().save(on));
+      await w.open(
+        AssistantSettingsScreen(
+          store: _AssistantStore(),
+          listModels: (_) async => const [],
+          autoLoadDelay: Duration.zero,
+        ),
+      );
+      expect(tester.widget<SwitchListTile>(row()).value, on);
+      return w;
+    }
+
+    Future<void> flip(_World w) async {
+      await w.tester.ensureVisible(row());
+      await w.tester.tap(row());
+      await w.settle();
+    }
+
+    final child = Profile.local(id: 'local-child', displayName: 'Child', createdAt: DateTime(2026));
+    final parent = Profile.local(
+      id: 'local-parent',
+      displayName: 'Parent',
+      pinHash: computePinHash('4321'),
+      createdAt: DateTime(2026, 3),
+    );
+
+    gateTest('goes off only after the PIN of the protected profile on the device', (tester) async {
+      final w = await openBigP(tester, [child, _kid], on: true);
+      expect(find.textContaining(s.kidsProfileNoPin), findsNothing);
+
+      await flip(w);
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+      expect(await stored(tester), isTrue);
+
+      await w.enterPin('0000');
+      expect(await stored(tester), isTrue);
+
+      await w.enterPin('1234');
+      expect(find.byType(PinEntryDialog), findsNothing);
+      expect(await stored(tester), isFalse);
+      expect(tester.widget<SwitchListTile>(row()).value, isFalse);
+    });
+
+    gateTest('backing out of the PIN leaves it on', (tester) async {
+      final w = await openBigP(tester, [child, _kid], on: true);
+      await flip(w);
+      await tester.tap(find.text(t.common.cancel));
+      await w.settle();
+      expect(await stored(tester), isTrue);
+      expect(tester.widget<SwitchListTile>(row()).value, isTrue);
+    });
+
+    gateTest('with two protected profiles it asks whose PIN, and takes only that one', (tester) async {
+      final w = await openBigP(tester, [child, _kid, parent], on: true);
+
+      await flip(w);
+      expect(find.text(s.kidsProfilePinTitle), findsOneWidget);
+      expect(find.byType(PinEntryDialog), findsNothing);
+      await tester.tap(find.text('Parent'));
+      await w.settle();
+
+      await w.enterPin('1234');
+      expect(await stored(tester), isTrue, reason: 'the PIN of the other profile is not the one asked');
+      await w.enterPin('4321');
+      expect(await stored(tester), isFalse);
+    });
+
+    gateTest('backing out of that choice leaves it on', (tester) async {
+      final w = await openBigP(tester, [child, _kid, parent], on: true);
+      await flip(w);
+      w.navigator.pop();
+      await w.settle();
+      expect(find.byType(PinEntryDialog), findsNothing);
+      expect(await stored(tester), isTrue);
+    });
+
+    gateTest('switching it on asks nothing', (tester) async {
+      final w = await openBigP(tester, [child, _kid], on: false);
+      await flip(w);
+      expect(find.byType(PinEntryDialog), findsNothing);
+      expect(await stored(tester), isTrue);
+    });
+
+    gateTest('without any PIN on the device the switch stays free and the row says so', (tester) async {
+      final w = await openBigP(tester, [child, _owner], on: true);
+      expect(find.textContaining(s.kidsProfileNoPin), findsOneWidget);
+
+      await flip(w);
+      expect(find.byType(PinEntryDialog), findsNothing);
+      expect(await stored(tester), isFalse);
+      expect(find.textContaining(s.kidsProfileNoPin), findsNothing, reason: 'only said while it is on');
+    });
+  });
+
   group('who may go around the flows above', () {
     List<String> filesWith(Pattern pattern) => [
       for (final file in Directory('lib').listSync(recursive: true).whereType<File>())
@@ -1884,6 +2061,21 @@ void main() {
       expect(filesWith('requireSelection: true'), ['lib/screens/profile/profile_switch_screen.dart']);
     });
   });
+}
+
+class _AssistantStore implements AssistantProviderStore {
+  @override
+  Future<AssistantProviderConfig?> load() async => const AssistantProviderConfig(
+    kind: AssistantProviderKind.ollamaServer,
+    baseUrl: 'http://nas.lan:11434',
+    model: 'llama3.1',
+  );
+
+  @override
+  Future<void> save(AssistantProviderConfig config, {bool replaceUnreadable = false}) async {}
+
+  @override
+  Future<void> clear() async {}
 }
 
 final _plexAccount = PlexAccountConnection(

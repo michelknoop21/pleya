@@ -131,6 +131,12 @@ class MultiServerManager {
   /// per-server `accessToken` may be a Home member's `/switch` token.
   final Map<String, PlexAccountConnection> _plexAccountByServer = {};
 
+  /// Every Plex account connection that has claimed a server since its client
+  /// was last removed. [_plexAccountByServer] only knows who claimed it last,
+  /// which need not be whose token the client carries; [canManageRecordings]
+  /// asks all of them.
+  final Map<String, Set<String>> _plexConnectionsByServer = {};
+
   /// Shared plex.tv client for [plexSharingFor]; closed in [dispose].
   MediaServerHttpClient? _plexTvHttp;
 
@@ -258,6 +264,7 @@ class MultiServerManager {
     client.canManageServerMetadata = () => identical(_clients[serverId], client) && canManageServerMetadata(serverId);
     client.canManageCollections = () => identical(_clients[serverId], client) && canManageCollections(serverId);
     client.canAdministerServer = () => identical(_clients[serverId], client) && canAdministerServer(serverId);
+    client.canManageRecordings = () => identical(_clients[serverId], client) && canManageRecordings(serverId);
   }
 
   @visibleForTesting
@@ -300,6 +307,7 @@ class MultiServerManager {
       final id = server.clientIdentifier;
       _clientIdByServer[id] = connection.clientIdentifier;
       _plexAccountByServer[id] = connection;
+      (_plexConnectionsByServer[id] ??= {}).add(connection.id);
       _plexServers[id] = server;
       _serverStatus[id] = false;
       _authErrorServers.add(id);
@@ -351,20 +359,38 @@ class MultiServerManager {
   Set<String> _restrictedPlexAccounts = const {};
   Set<String> _restrictedServerIds = const {};
 
+  /// Ids of the Plex account connections the active profile holds through a
+  /// join row: borrowed, so for watching only. Keyed on the connection, not
+  /// on its `clientIdentifier`: that one is the installation's and the same
+  /// for every Plex account on the device. A Home member on his own account
+  /// is restricted and not in here.
+  Set<String> _borrowedPlexConnections = const {};
+
+  ///
+  /// [borrowedPlexConnectionIds] decide [canManageRecordings] only; the
+  /// binder lists the same accounts in [plexAccountClientIds] for the owner
+  /// rule.
   ///
   /// [keepExisting] adds to the current set instead of replacing it. The
   /// binder uses it while a profile switch is in flight, when clients of the
   /// previous profile are still registered.
   void setServerAuthorityRestrictions({
     Set<String> plexAccountClientIds = const {},
+    Set<String> borrowedPlexConnectionIds = const {},
     Set<String> serverIds = const {},
     bool keepExisting = false,
   }) {
+    final borrowed = {if (keepExisting) ..._borrowedPlexConnections, ...borrowedPlexConnectionIds};
     final plex = {if (keepExisting) ..._restrictedPlexAccounts, ...plexAccountClientIds};
     final servers = {if (keepExisting) ..._restrictedServerIds, ...serverIds};
-    if (setEquals(plex, _restrictedPlexAccounts) && setEquals(servers, _restrictedServerIds)) return;
+    if (setEquals(plex, _restrictedPlexAccounts) &&
+        setEquals(servers, _restrictedServerIds) &&
+        setEquals(borrowed, _borrowedPlexConnections)) {
+      return;
+    }
     _restrictedPlexAccounts = Set.unmodifiable(plex);
     _restrictedServerIds = Set.unmodifiable(servers);
+    _borrowedPlexConnections = Set.unmodifiable(borrowed);
     // Rights changed: let owner-gated UI rebuild (MultiServerProvider
     // notifies on every status event).
     if (!_statusController.isClosed) _statusController.add(Map.from(_serverStatus));
@@ -440,6 +466,32 @@ class MultiServerManager {
     final client = _clients[serverId];
     if (client is PleyaServerClient) return client.connection.isServerAdministrator;
     return canManageServerMetadata(serverId);
+  }
+
+  /// May the active profile manage recordings on [serverId]'s DVR: make a
+  /// rule, change or delete one, have the rules evaluated, cancel a recording?
+  ///
+  ///   - A connection of the profile's own, owner or not: `true`. What a
+  ///     shared viewer may record is the server's call.
+  ///   - A borrowed connection (any backend): `false`. Borrowing is for
+  ///     watching.
+  ///   - A Plex server that an own and a borrowed account both reach:
+  ///     `false`, whichever bound last.
+  ///   - Unknown server, or a Plex server whose account is not known:
+  ///     `false`.
+  ///
+  /// Only Plex has a DVR today; the rule is written for every backend.
+  bool canManageRecordings(ServerId serverId) {
+    if (_restrictedServerIds.contains(serverId)) return false;
+    final client = _clients[serverId];
+    if (client == null) return false;
+    if (client is PlexClient) {
+      // No known account is no proof the connection is the profile's own,
+      // and one borrowed account among them is enough to refuse.
+      final claimed = _plexConnectionsByServer[serverId];
+      return claimed != null && claimed.isNotEmpty && !claimed.any(_borrowedPlexConnections.contains);
+    }
+    return true;
   }
 
   /// Whether [serverId] is known not to be this viewer's own. Viewing data stays
@@ -699,6 +751,7 @@ class MultiServerManager {
     }
     _plexServers.remove(serverId);
     _plexAccountByServer.remove(serverId);
+    _plexConnectionsByServer.remove(serverId);
     _serverStatus.remove(serverId);
     _authErrorServers.remove(serverId);
     _offlineAddRetry.remove(serverId)?.cancel();
@@ -747,6 +800,7 @@ class MultiServerManager {
       final serverId = server.clientIdentifier;
       _clientIdByServer[serverId] = connection.clientIdentifier;
       _plexAccountByServer[serverId] = connection;
+      (_plexConnectionsByServer[serverId] ??= {}).add(connection.id);
       _plexServers[serverId] = server;
       try {
         final client = await _createClientForServer(
@@ -803,6 +857,7 @@ class MultiServerManager {
       final serverId = server.clientIdentifier;
       _clientIdByServer[serverId] = connection.clientIdentifier;
       _plexAccountByServer[serverId] = connection;
+      (_plexConnectionsByServer[serverId] ??= {}).add(connection.id);
       _plexServers[serverId] = server;
       final existing = _clients[serverId];
       if (existing is PlexClient && ((_serverStatus[serverId] ?? false) || _authErrorServers.contains(serverId))) {
@@ -857,6 +912,7 @@ class MultiServerManager {
       _authErrorServers.remove(id);
       _clientIdByServer.remove(id);
       _plexAccountByServer.remove(id);
+      _plexConnectionsByServer.remove(id);
       _unreachableSince.remove(id);
       _reconnectBackoff.succeeded(id);
       _releaseGeneration(ServerId(id));
@@ -2029,6 +2085,7 @@ class MultiServerManager {
     _serverGenerations.clear();
     _clientIdByServer.clear();
     _plexAccountByServer.clear();
+    _plexConnectionsByServer.clear();
     _activeOptimizations.clear();
     _sharePollTimer?.cancel();
     _sharePollTimer = null;

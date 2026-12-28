@@ -1349,6 +1349,7 @@
     "recordingScheduled": "Recording scheduled",
     "alreadyScheduled": "This program is already scheduled",
     "dvrAdminRequired": "DVR settings require an admin account",
+    "recordingsReadOnly": "This is a borrowed connection: recordings can be viewed, not changed.",
     "recordingFailed": "Couldn't schedule recording",
     "recordingTargetMissing": "Couldn't determine recording library",
     "recordNotAvailable": "Recording not available for this program",
@@ -3246,7 +3247,9 @@
       "kidsAgesValue": "${ages} years",
       "kidsProfile": "Children's profile",
       "kidsProfileNote": "Big P only shows titles that suit the children's ages. Only for this profile, only on this device.",
-      "kidsProfileLocked": "Plex marks this account as restricted, so this is always on."
+      "kidsProfileLocked": "Plex marks this account as restricted, so this is always on.",
+      "kidsProfileNoPin": "No profile on this device has a PIN, so anyone can turn this off.",
+      "kidsProfilePinTitle": "Turn off with the PIN of"
     },
     "tasks": {
       "working": "Working on ${count} tasks · ${done} done",

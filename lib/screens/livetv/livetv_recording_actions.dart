@@ -14,7 +14,7 @@ import 'record_options_sheet.dart';
 /// Outcome of an attempted recording rule create or edit. Returned by
 /// [RecordOptionsSheet.push] / [RecordOptionsSheet.pushEdit] so callers can
 /// show the right user feedback.
-enum RecordOutcome { scheduled, updated, alreadyScheduled, adminRequired, targetMissing, failed, cancelled }
+enum RecordOutcome { scheduled, updated, alreadyScheduled, adminRequired, readOnly, targetMissing, failed, cancelled }
 
 /// Fetch the recording template for [program] and push the options sheet so
 /// the user can review prefs and create a recording rule.
@@ -66,6 +66,8 @@ Future<RecordOutcome?> recordProgram(BuildContext context, MediaServerClient cli
       showSnackBar(context, t.liveTv.alreadyScheduled);
     case RecordOutcome.adminRequired:
       showSnackBar(context, t.liveTv.dvrAdminRequired, type: SnackBarType.error);
+    case RecordOutcome.readOnly:
+      showSnackBar(context, t.liveTv.recordingsReadOnly);
     case RecordOutcome.targetMissing:
       showSnackBar(context, t.liveTv.recordingTargetMissing, type: SnackBarType.error);
     case RecordOutcome.failed:
@@ -89,6 +91,8 @@ Future<RecordOutcome?> editRecordingRule(BuildContext context, MediaServerClient
       showSnackBar(context, t.liveTv.recordingRuleUpdated, type: SnackBarType.success);
     case RecordOutcome.adminRequired:
       showSnackBar(context, t.liveTv.dvrAdminRequired, type: SnackBarType.error);
+    case RecordOutcome.readOnly:
+      showSnackBar(context, t.liveTv.recordingsReadOnly);
     case RecordOutcome.failed:
       showSnackBar(context, t.liveTv.recordingFailed, type: SnackBarType.error);
     case RecordOutcome.scheduled:

@@ -22,6 +22,7 @@ import 'package:pleya/providers/tautulli_provider.dart';
 import 'package:pleya/providers/theme_provider.dart';
 import 'package:pleya/providers/trackers_provider.dart';
 import 'package:pleya/providers/trakt_account_provider.dart';
+import 'package:pleya/screens/profile/pin_entry_dialog.dart';
 import 'package:pleya/screens/settings/library_home_settings_screen.dart';
 import 'package:pleya/screens/settings/settings_screen.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
@@ -35,8 +36,10 @@ import 'package:provider/provider.dart';
 import '../../test_helpers/prefs.dart';
 
 class _FakeActiveProfile extends ChangeNotifier implements ActiveProfileProvider {
+  _FakeActiveProfile([this.active]);
+
   @override
-  Profile? get active => null;
+  final Profile? active;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -46,12 +49,13 @@ void main() {
   late AppDatabase db;
   setUpAll(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
 
-  Future<void> pump(WidgetTester tester, {Widget home = const SettingsScreen()}) async {
+  Future<void> pump(WidgetTester tester, {Widget home = const SettingsScreen(), Profile? active}) async {
     tester.view.physicalSize = const Size(393, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     resetSharedPreferencesForTest();
     await tester.runAsync(() => SettingsService.getInstance());
+    if (active != null) await tester.runAsync(() => ProfileRegistry(db).upsert(active));
     final manager = MultiServerManager();
     addTearDown(manager.dispose);
     final servers = MultiServerProvider(manager, DataAggregationService(manager));
@@ -69,7 +73,7 @@ void main() {
             ChangeNotifierProvider<TautulliProvider>(create: (_) => TautulliProvider()),
             ChangeNotifierProvider<MultiServerProvider>.value(value: servers),
             Provider<ProfileRegistry>.value(value: ProfileRegistry(db)),
-            ChangeNotifierProvider<ActiveProfileProvider>(create: (_) => _FakeActiveProfile()),
+            ChangeNotifierProvider<ActiveProfileProvider>(create: (_) => _FakeActiveProfile(active)),
           ],
           child: MaterialApp(theme: monoTheme(dark: true), home: home),
         ),
@@ -172,6 +176,69 @@ void main() {
     await tester.tap(find.text(t.settings.crashReporting));
     await tester.pump();
     expect(SettingsService.instance.read(SettingsService.crashReporting), !crashBefore, reason: 'the switch writes');
+  });
+
+  // Both can switch "choose a profile on open" off, so while it is on they take
+  // the PIN of the active profile first, like the switch itself.
+  group('resetting and importing while a profile is chosen on open', () {
+    final withPin = Profile.local(
+      id: 'local-pin',
+      displayName: 'Pin',
+      pinHash: computePinHash('1234'),
+      createdAt: DateTime(2026),
+    );
+    final withoutPin = Profile.local(id: 'local-free', displayName: 'Free', createdAt: DateTime(2026));
+    final routes = [
+      (
+        page: () => t.settings.advanced,
+        row: () => t.settings.resetSettings,
+        question: () => t.settings.resetSettingsDescription,
+      ),
+      (
+        page: () => t.settings.backup,
+        row: () => t.settings.importSettings,
+        question: () => t.settings.importSettingsConfirm,
+      ),
+    ];
+
+    Future<void> tapRow(WidgetTester tester, Profile active, {required bool chooseOnOpen, required int route}) async {
+      await pump(tester, active: active);
+      await tester.runAsync(
+        () => SettingsService.instance.write(SettingsService.requireProfileSelectionOnOpen, chooseOnOpen),
+      );
+      await open(tester, routes[route].page());
+      await tester.tap(find.text(routes[route].row()));
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    for (final (i, name) in ['resetting', 'importing'].indexed) {
+      testWidgets('$name asks the PIN of the active profile before anything else', (tester) async {
+        await tapRow(tester, withPin, chooseOnOpen: true, route: i);
+        expect(find.byType(PinEntryDialog), findsOneWidget);
+        expect(find.text(routes[i].question()), findsNothing, reason: 'no confirmation to accept yet');
+
+        await tester.tap(find.text(t.common.cancel));
+        await tester.pumpAndSettle();
+        expect(find.byType(PinEntryDialog), findsNothing);
+        expect(find.text(routes[i].question()), findsNothing);
+        expect(SettingsService.instance.read(SettingsService.requireProfileSelectionOnOpen), isTrue);
+      });
+
+      testWidgets('$name asks no PIN when the setting is off or the profile has none', (tester) async {
+        await tapRow(tester, withPin, chooseOnOpen: false, route: i);
+        expect(find.byType(PinEntryDialog), findsNothing);
+        expect(find.text(routes[i].question()), findsOneWidget);
+        await tester.tap(find.text(t.common.cancel));
+        await tester.pumpAndSettle();
+
+        await tapRow(tester, withoutPin, chooseOnOpen: true, route: i);
+        expect(find.byType(PinEntryDialog), findsNothing);
+        expect(find.text(routes[i].question()), findsOneWidget);
+      });
+    }
   });
 
   testWidgets('Back-up holds export, import and the iCloud switch; import asks first', (tester) async {

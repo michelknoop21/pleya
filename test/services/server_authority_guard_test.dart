@@ -143,6 +143,40 @@ void main() {
       expect(requests.single.url.path, '/livetv/dvrs/dvr-1/reloadGuide');
     });
 
+    // Recordings on a borrowed connection: reading stays, changing is refused
+    // before anything is sent.
+    final recordingWrites = <String, Future<Object?> Function(LiveTvDvrSupport dvr)>{
+      'recording': (d) => d.createRecordingRule(
+        const MediaSubscriptionCreateRequest(targetLibrarySectionID: 1, targetSectionLocationID: 1, type: 4),
+      ),
+      'editing a rule': (d) => d.updateRecordingRule('18', const {'startOffsetMinutes': 5}),
+      'deleting a rule': (d) => d.deleteRecordingRule('18'),
+      'evaluating the rules': (d) => d.processRecordingRules(),
+      'cancelling a recording': (d) => d.cancelGrab('grab-1'),
+    };
+
+    for (final MapEntry(key: name, value: call) in recordingWrites.entries) {
+      test('$name is refused on a borrowed connection and sends nothing', () async {
+        client.canManageRecordings = () => false;
+        expect(client.liveTvDvr!.canManageRecordings, isFalse);
+        await expectLater(call(client.liveTvDvr!), _refused);
+        expect(requests, isEmpty);
+      });
+
+      test('$name is refused on an unwired client too (fail closed)', () async {
+        client.canManageRecordings = null;
+        await expectLater(call(client.liveTvDvr!), _refused);
+        expect(requests, isEmpty);
+      });
+    }
+
+    test('a borrowed connection still reads the rules and the schedule', () async {
+      client.canManageRecordings = () => false;
+      await client.liveTvDvr!.fetchRecordingRules();
+      await client.liveTvDvr!.fetchScheduledRecordings();
+      expect(requests, hasLength(2));
+    });
+
     // A shared viewer manages their own recordings, as far as Plex allows it.
     final viewerDvrCalls = <String, Future<Object?> Function(LiveTvDvrSupport dvr)>{
       'reading the recording template': (d) => d.getSubscriptionTemplate('plex://episode/1'),
@@ -161,6 +195,7 @@ void main() {
       test('$name is left to Plex for a viewer who is not the owner', () async {
         client.canManageServerMetadata = () => false;
         client.canAdministerServer = () => false;
+        client.canManageRecordings = () => true;
         await call(client.liveTvDvr!);
         expect(requests, hasLength(1));
       });

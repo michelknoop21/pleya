@@ -16,6 +16,7 @@ import 'package:pleya/database/app_database.dart';
 import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/ids.dart';
+import 'package:pleya/media/live_tv_dvr_support.dart';
 import 'package:pleya/media/live_tv_support.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_server_client.dart';
@@ -52,6 +53,15 @@ class _ScheduleSupport extends NoopLiveTvSupport {
   Future<List<LiveTvProgram>> fetchSchedule({DateTime? from, DateTime? to}) async => programs;
 }
 
+/// The DVR of a connection of the profile's own.
+class _OwnDvr implements LiveTvDvrSupport {
+  @override
+  bool get canManageRecordings => true;
+
+  @override
+  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _ScheduleClient implements MediaServerClient {
   _ScheduleClient(this.programs);
 
@@ -68,6 +78,9 @@ class _ScheduleClient implements MediaServerClient {
 
   @override
   LiveTvSupport get liveTv => _ScheduleSupport(programs);
+
+  @override
+  LiveTvDvrSupport get liveTvDvr => _OwnDvr();
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

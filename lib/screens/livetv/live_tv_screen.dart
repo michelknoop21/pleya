@@ -296,12 +296,19 @@ class _LiveTvScreenState extends State<LiveTvScreen>
     }
   }
 
+  /// Whether the active profile may manage the recordings of [server]: a DVR
+  /// on a connection of its own.
+  bool _canManageRecordings(MultiServerProvider multiServer, LiveTvServerInfo server) {
+    final client = multiServer.getClientForServer(ServerId(server.serverId));
+    return client != null && client.capabilities.liveTvDvr && client.liveTvDvr?.canManageRecordings == true;
+  }
+
   Future<void> _processRecordingRules() async {
     final multiServer = context.read<MultiServerProvider>();
     final futures = <Future<void>>[];
     for (final serverInfo in multiServer.liveTvServers) {
       final client = multiServer.getClientForServer(ServerId(serverInfo.serverId));
-      if (client == null || !client.capabilities.liveTvDvr) continue;
+      if (client == null || !_canManageRecordings(multiServer, serverInfo)) continue;
       futures.add(_processRulesSafe(client));
     }
     if (futures.isEmpty) return;
@@ -922,7 +929,8 @@ class _LiveTvScreenState extends State<LiveTvScreen>
         tooltip: t.liveTv.reorderFavorites,
         onPressed: _showReorderFavorites,
       ),
-    if (isRecordings)
+    if (isRecordings &&
+        context.select((MultiServerProvider p) => p.liveTvServers.any((s) => _canManageRecordings(p, s))))
       FocusableAction(
         icon: Symbols.bolt_rounded,
         tooltip: t.liveTv.processRecordingRules,

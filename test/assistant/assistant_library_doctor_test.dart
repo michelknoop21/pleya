@@ -159,6 +159,8 @@ class _StrictServer extends _Server implements JellyfinClient {
   @override
   bool Function()? canAdministerServer;
   @override
+  bool Function()? canManageRecordings;
+  @override
   Future<LibraryPage<MediaItem>> fetchLibraryContent(
     String libraryId,
     LibraryQuery query, {
