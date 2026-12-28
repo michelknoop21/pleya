@@ -21,6 +21,40 @@ under `Notes`.
 Nothing user-facing since the last published build.
 <!-- END GENERATED -->
 
+<!-- Everything below stays under Unreleased when a build is cut: it is about Pleya Server or
+     about something that is not switched on in a build. -->
+
+### New
+
+- **Big P can use your Trakt history and watchlist.** With Trakt connected, Big P counts what
+  you marked as watched there as seen and can tell you which watchlist titles are in your
+  libraries. The code is in the builds from 355 on, but Trakt sign-in is not switched on in any
+  build yet.
+- **A Pleya Server can now be shared by a household.** The owner adds an account per person and
+  decides which libraries each of them sees. A library somebody has no access to does not show
+  up in their list, in their search results, or when they open a link straight to it. Watch
+  position, resume and Continue Watching are per person, so two people watching the same film
+  keep their own place in it.
+- **Four roles, and one rung of access per library.** The owner and administrators see every
+  library. A member sees the libraries they were given. A restricted account is a member with
+  three differences: it cannot be given management rights, only an owner or administrator sets
+  its password, and it sees no one but itself in the account list. The owner adds accounts and
+  sets their libraries in Pleya Web.
+- **Signing in registers the device, not just the account.** Each device gets its own session,
+  which means signing out on a phone that was lost leaves the television logged in. The owner
+  can see and end anyone's sessions; everyone else sees and ends their own.
+### Improved
+
+- **Ending a session takes effect while a film is playing.** A revoked session stops the stream
+  it was feeding rather than letting it run to the end of the file. Measured at under half a
+  second on the test rig, against a documented ceiling of two seconds.
+
+## 2.8.1 · build 474 · 28 December 2026 · iPhone, iPad, Apple TV and Mac
+
+<!-- commit: 1fb227087baaed627cd1f70a192ac8b1edf1e71d -->
+
+Available to internal TestFlight testers on iPhone, iPad, Apple TV and Mac.
+
 ### New
 
 - **Apple TV shows a short code next to the Plex QR code.** Four characters for `plex.tv/link`, for when scanning is
@@ -55,18 +89,26 @@ Nothing user-facing since the last published build.
 - **Profiles with a PIN.** Changing or deleting one, and changing its connections, asks for the PIN first. After one
   correct entry online, a Plex profile with a PIN also opens without internet. If Plex wants you to sign in again, you
   can do that from the profile picker.
-- **After you delete the active profile, or sign out of its account, the profile picker opens.**
-- **Reload guide in Live TV is there for the owner of the Plex server.** Everyone else gets Refresh, which loads the
+- **Deleting or signing out of the active profile opens the picker.**
+- **Plex owners can reload the Live TV guide.** Everyone else gets Refresh, which loads the
   channels again. Managing recordings has not changed.
 - **A collection on Apple TV makes room for its titles.** The header folds away once you move into them, so names and
   years are in view.
-- **A series with a new season or episode moves to the front of Recently added series** on the Series tab, with one
+- **New seasons and episodes move a series to the front of Recently added series** on the Series tab, with one
   card per series. On a Pleya Server this row used to stay empty. On Jellyfin 10.10 a series keeps its place,
   because that version does not pass the change on.
 - **Adding a Pleya Server speaks the language of the app.** Messages on that screen are in English or Dutch; other
   languages show English. If the server already has an owner, the screen says so and signs you in with the details
   you just entered. An address typed with `HTTP://` or `HTTPS://` in capitals works.
 - **Pleya keeps responding while it waits for iCloud** at startup on iPhone, iPad and Mac.
+
+- **Audio and subtitle choices follow a series across matching servers.** Plex, Jellyfin, Emby and Pleya Server
+  share choices within a profile when the series has a matching TMDB or TVDB identifier, not just a matching title.
+  Local folders and Pleya Share do not share these choices. Pleya Server keeps its own existing preferences where set.
+- **Language and subtitles shows one series entry; clearing it removes the choice.** If the other copy
+  is changed after choosing on Pleya Server, a separate entry can remain until that server plays the series again.
+- **Updated Pleya Server: stopping frees a place; the device limit is explained.** If the device limit is reached, playback
+  does not start and a message explains why. This needs a Pleya Server updated to support the new behaviour.
 
 ### Fixed
 
@@ -77,23 +119,23 @@ Nothing user-facing since the last published build.
 - **The selection stays put in Continue Watching on Apple TV** when a title leaves the row or moves to another group.
 - **Titles are readable in the light theme** on Home (iPhone, and iPad held upright) and on the detail page of iPad and
   Mac. The text is dark now, on a lighter part of the picture.
-- **Genre labels on the detail page of iPad and Mac are no longer cut off**, also with larger text.
+- **iPad and Mac genre labels no longer get cut off**, also with larger text.
 - **Adding a Pleya Server works by touch and by mouse.** Continue and Sign In did nothing when tapped. The screen now
   stays busy until the server has been added.
 - **Recently added series are back on Jellyfin 10.11 and Emby.** Jellyfin showed a single series, and Emby none when a
   library was hidden.
-- **The library list loads again by itself after a failed first try.** If it keeps failing you see an error with a way
+- **Libraries retry after a failed first load.** If it keeps failing you see an error with a way
   to try again, instead of an empty list.
 - **Switching profiles and signing out start clean.** Home and the row on the Apple TV Home Screen fill up again with
   what the next profile loads. If signing out fails, the screen stays as it was.
-- **Continue Watching on Jellyfin 10.10 no longer lists series you have not started.** It showed the first episode of
+- **Jellyfin 10.10 Continue Watching excludes unstarted series.** It showed the first episode of
   every series to someone who had not watched any.
 - **Home and Libraries load after a slow profile switch.** When connecting took longer than fifteen seconds they
   stayed empty.
 - **A watchlist title that is on Plex opens straight away.** It could show as not on your servers for up to six
   hours, with Request first. A title that was marked that way before you updated can still show Request for up to
   six hours.
-- **A network with a sign-in page, such as in a hotel, no longer confuses Pleya.** A title is not marked as missing
+- **Networks with a sign-in page no longer confuse Pleya.** A title is not marked as missing
   from your servers because of it, and a downloaded film keeps its details and stays in Downloads.
 - **Adding a Pleya Server asks for the address again** when the address you typed cannot be right.
 - **A waiting download continues when its server comes online later** or comes back.
@@ -101,51 +143,39 @@ Nothing user-facing since the last published build.
   when a server is added or comes back, and on the others when one is removed.
 - **A list of episodes that fails to load shows an error** instead of an empty list. Episodes that were already
   loaded stay.
-- **Choosing two titles shortly after each other on a slow server opens one player**, with the last title you chose.
+- **Choosing two titles on a slow server opens one player**, with the last title you chose.
 - **Cancelling a recording that fails says so**, instead of saying that scheduling failed.
 - **Source code, Privacy and Plezy in About work on Apple TV.** They show the address with a QR code. A long licence
   text scrolls with the remote.
 
+- **Slow downloads or offline servers no longer block the rest.** If the server itself stops answering,
+  only its downloads wait. A slow individual request can still take time to finish.
+- **Downloads wait per rejected account; three errors stop only that server.** Other accounts and servers keep going; three actual
+  errors in a row stop only the affected server's downloads.
+- **When Plex reports a title unavailable, Pleya no longer plays or downloads its cached file.** This includes
+  an error page instead of an ordinary response. Offline cache behaviour is unchanged.
+- **Watchlist Available keeps titles still on another server**, including after adding or
+  removing a server. It updates when the new lookup finishes.
+- **Jellyfin and Emby remember audio changes via the source list.**
+
 ### Worth checking
 
-- Apple TV: press a film in Continue Watching once, then hold the button on it and choose More info.
-- Apple TV: open a collection, move down to the titles and hold the button on one.
-- iPhone: swipe through the featured titles on Home, in the light and the dark theme.
-- iPhone: open Companion Remote from My Pleya and control the Apple TV or the Mac.
-- With more than one profile: switch, and see that Home only shows what belongs to the new one.
+- Apple TV: press a Continue Watching film, then hold it for More info.
+- Apple TV: open a collection, move down and hold a title.
+- iPhone: swipe Home features in light and dark themes.
+- iPhone: use Companion Remote in My Pleya to control TV or Mac.
+- Switch profiles; check Home only shows the new profile.
+
+- Choose audio and subtitles on a series with matching TMDB/TVDB IDs, then play the other server copy. Clear the
+  series choice in Settings. Local folders and Pleya Share are excluded.
+- Queue downloads on two servers; check a slow or offline server does not block the other.
+- On an updated Pleya Server, stop and start titles; try its simultaneous-device limit.
 
 ### Notes
 
-- This build updates the local database of the app. Going back to an older build afterwards has not been tested.
-- Nobody has checked these changes on a real device yet. Please report what looks wrong.
-
-<!-- Everything below stays under Unreleased when a build is cut: it is about Pleya Server or
-     about something that is not switched on in a build. -->
-
-### New
-
-- **Big P can use your Trakt history and watchlist.** With Trakt connected, Big P counts what
-  you marked as watched there as seen and can tell you which watchlist titles are in your
-  libraries. The code is in the builds from 355 on, but Trakt sign-in is not switched on in any
-  build yet.
-- **A Pleya Server can now be shared by a household.** The owner adds an account per person and
-  decides which libraries each of them sees. A library somebody has no access to does not show
-  up in their list, in their search results, or when they open a link straight to it. Watch
-  position, resume and Continue Watching are per person, so two people watching the same film
-  keep their own place in it.
-- **Four roles, and one rung of access per library.** The owner and administrators see every
-  library. A member sees the libraries they were given. A restricted account is a member with
-  three differences: it cannot be given management rights, only an owner or administrator sets
-  its password, and it sees no one but itself in the account list. The owner adds accounts and
-  sets their libraries in Pleya Web.
-- **Signing in registers the device, not just the account.** Each device gets its own session,
-  which means signing out on a phone that was lost leaves the television logged in. The owner
-  can see and end anyone's sessions; everyone else sees and ends their own.
-### Improved
-
-- **Ending a session takes effect while a film is playing.** A revoked session stops the stream
-  it was feeding rather than letting it run to the end of the file. Measured at under half a
-  second on the test rig, against a documented ceiling of two seconds.
+- Local database updated. Downgrading is untested.
+- Update all devices: older builds can remove shared language choices through iCloud.
+- Not yet checked on real devices. Please report issues.
 
 ## 2.8.1 · build 473 · 24 December 2026 · iPhone, iPad, Apple TV and Mac
 
