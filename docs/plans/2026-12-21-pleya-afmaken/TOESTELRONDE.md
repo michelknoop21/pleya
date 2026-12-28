@@ -1,9 +1,10 @@
 # Toestelronde voor Michel
 
-Je doet deze ronde één keer, met één build. Hier staat alleen wat een test niet kan zien; wat al
+Je doet deze ronde één keer, met één build: **build 474**, die sinds 28 december 2026 in TestFlight staat voor
+iPhone en iPad, Apple TV en Mac. Niemand heeft hem nog op een toestel gezien. Hier staat alleen wat een test niet kan zien; wat al
 automatisch bewezen is staat in de [dekkingskaart](../../qa/2026-12-25-dekkingskaart-platforms.md).
 
-**Wanneer:** zodra een sessie zegt dat de build klaarstaat. Bundel 2 en 3 staan al op je echte server. Alleen stap A1 mag je nu al doen; die zegt ons
+**Wanneer:** nu; build 474 staat klaar. Alleen deel I wacht op de build daarna. Bundel 2 en 3 staan al op je echte server. Alleen stap A1 mag je nu al doen; die zegt ons
 of er nog werk aan de speler nodig is. Android staat los en kan zodra P2 klaar is.
 
 | Deel | Duur, geschat |
@@ -17,8 +18,9 @@ of er nog werk aan de speler nodig is. Android staat los en kan zodra P2 klaar i
 | F. Android-telefoon | 17 min |
 | G. Pleya Web op het beginscherm, pas na een nieuwe serveruitrol | 14 min |
 | H. Proeven van 27 december | 45 min |
+| I. Proeven voor de build na 474 | 30 min |
 
-Samen ruim vierenhalf uur, plus het klaarzetten; deel G en deel H staan los en tellen daar niet in mee. Verdelen over een paar dagen mag. Per toestel staat het belangrijkste bovenaan,
+Samen ruim vierenhalf uur, plus het klaarzetten; deel G, deel H en deel I staan los en tellen daar niet in mee. Verdelen over een paar dagen mag. Per toestel staat het belangrijkste bovenaan,
 dus stoppen halverwege is niet erg.
 
 **Zo geef je het door:** het nummer en "goed" of "fout", bijvoorbeeld "A1 goed, A3 fout: geen geluid".
@@ -149,7 +151,7 @@ https-adres van je server voor nodig en een iPhone; G1 en G2 doe je ook een keer
 
 ## H. Proeven van 27 december (45 min)
 
-Voor wat je op 27 december meldde. Doe dit met de nieuwe build, op al je toestellen bijgewerkt: de taalkeuze per
+Voor wat je op 27 december meldde. Doe dit met build 474, op al je toestellen bijgewerkt: de taalkeuze per
 serie gaat via iCloud mee, en een toestel op de oude build kan haar weer weggooien. Laat de grens voor
 streamsessies in Pleya Web op 8 staan.
 
@@ -158,9 +160,45 @@ streamsessies in Pleya Web op 8 staan.
 | H1 | **Audiotaal op de Apple TV, 10 min.** Neem een Nederlandse serie die op je beide servers staat. Start een aflevering vanuit Verder kijken en zet het geluid op Nederlands. Stop, en start de volgende aflevering weer vanuit Verder kijken. Laat daarna een aflevering aflopen, zodat de volgende vanzelf begint | Beide keren Nederlands. Heel kort Engels in de eerste seconde kan. Gaat het mis: open Info in de speler, noteer de bron, en stuur het logboek meteen |
 | H2 | **Lang kijken, 20 min.** Kijk op een toestel naar keuze langer dan een kwartier achter elkaar naar een aflevering van je Pleya Server en laat de volgende aflevering beginnen | Het beeld blijft lopen, ook na een kwartier, en de volgende aflevering start. Valt het weg: noteer na hoeveel minuten en stuur het logboek |
 | H3 | **Downloads en het filter Beschikbaar, 5 min.** Zet op je iPhone twee downloads klaar en kijk of ze allebei binnenkomen. Open daarna je kijklijst en zet het filter Beschikbaar aan | Beide downloads komen binnen. Het filter toont alleen titels die op een van je servers staan |
-| H4 | **Beeld-in-beeld op de iPhone: niet opnieuw melden.** De fout die je meldde is in deze build nog niet hersteld. Het herstel komt in de build daarna | Niets te doen. Zie je het weer, dan is dat bekend |
+| H4 | **Beeld-in-beeld op de iPhone: niet opnieuw melden.** De fout die je meldde is in deze build nog niet hersteld. Het herstel komt in de build daarna; de proef daarvoor is I2 | Niets te doen. Zie je het weer, dan is dat bekend |
 | H5 | **Een serie in Taal en ondertitels, 5 min.** Open op je Apple TV en op je iPhone Instellingen, Taal en ondertitels. Zoek de serie van H1, die op je beide servers staat. Hiervan is nog geen schermbeeld gemaakt; wat jij ziet is het eerste echte beeld | De serie staat er één keer, als een rij met haar titel. Koos je op Plex later iets anders dan op Pleya Server, dan kunnen er twee rijen staan; dat is een bekende grens. Zeg erbij wat je zag |
 | H6 | **De keuze wissen, 5 min.** Wis die rij; staan er twee, wis ze allebei. Speel daarna een aflevering van die serie vanaf je ene server en een vanaf je andere | De gewiste keuze komt niet terug: beide afleveringen beginnen met de taal van je profiel. Komt ze wel terug: noteer vanaf welke server en stuur het logboek |
+
+## I. Proeven voor de build na 474 (30 min)
+
+**Niet met build 474.** Je meldde op 28 december een dubbele rand op het scherm Plex-servers beheren. Het
+herstel (#908) is gemerged ná de bron van build 474 en zit er dus niet in; in 474 zie je de dubbele rand nog.
+Ook het herstel voor beeld-in-beeld op de iPhone (#899, gemerged op 28 december) zit pas in de build na 474. Doe dit deel pas met die build.
+
+| # | Wat je doet | Wat je hoort te zien |
+| --- | --- | --- |
+| I1 | **Bronnen beheren, 5 min.** Open op je iPhone en op je Apple TV Instellingen en daar Plex-servers beheren. Open daarna de andere bronnenschermen (Jellyfin, Emby, Pleya Server, bronnen op dit toestel). Kijk bij een bron die je hebt en, als dat kan, bij een soort bron waarvan je er geen hebt | Met een bron: om de lijst staat één rand, niet twee in elkaar. Zonder bron: de uitleg staat los op de pagina, zonder rand eromheen. Dit is nog op geen toestel bekeken; wat jij ziet is het eerste echte beeld. Zie je toch twee randen: zeg op welk scherm en welk toestel |
+| I2 | **Beeld-in-beeld op de iPhone, 25 min. Verplicht voor het herstel #899.** Zet in Instellingen Debuglogging aan en laat Hardwaredecodering aan staan. Neem dezelfde 4K-aflevering als waarbij je de fout meldde. (a) Doe vijf keer achter elkaar: start het afspelen, ga naar beeld-in-beeld, sluit het kleine venster met het kruisje, wacht een minuut, open de app, druk op afspelen en laat 30 seconden spelen. (b) Doe daarna elk één keer: terug naar de app met de terugknop van beeld-in-beeld terwijl de aflevering op pauze staat; hetzelfde terwijl ze speelt; de iPhone vergrendelen en ontgrendelen zonder beeld-in-beeld; naar een andere app wisselen en terug zonder beeld-in-beeld; en bij een live zender: beeld-in-beeld, kruisje, app openen, afspelen. Upload daarna meteen het logboek, vóór je iets anders in de app doet | Elke keer hetzelfde beeld op dezelfde plek in de aflevering, zonder zwart beeld, blokken of haperen. Zie je iets anders: zeg bij welke keer en welke handeling. De rest leest een sessie in je logboek |
+
+**Wat de sessie in het logboek van I2 controleert.** De regels komen uit de code van #899
+(`ios/Runner/MpvPlayer/MpvPlayerCore.swift`, in het applog met het voorvoegsel `decoder`). De app vernieuwt de
+decoder alleen als die de achtergrond overleefde, de speler bij terugkeer op pauze staat en de bron doorzoekbaar
+is. Er is geen logregel van vóór een keer; de toestand vooraf is dus niet uit het log te halen.
+
+- **Eerst: staat alles erin?** Het applog bewaart hooguit 5 MB en gooit de oudste regels weg. Staat de eerste
+  keer van (a) er niet meer in, dan is de proef onvolledig en moet ze opnieuw.
+- **Bij elk van de vijf keren van (a), en bij "terugknop, op pauze" van (b):** de regel
+  `kept through the background, renewing it before the redraw`, daarna `after renewal: hwdec-current=videotoolbox`,
+  en daarna geen melding -12903 van de decoder tot de volgende keer. Ontbreekt de eerste regel, dan liep de
+  vernieuwing niet en telt die keer niet als geslaagd, ook niet als er geen -12903 staat. De regel
+  `after renewal: hwdec-current=no, asking for ... once more` gevolgd door `hwdec-current=videotoolbox` is een
+  geslaagde tweede poging; noteer haar.
+- **Bij de live zender:** als de speler op pauze terugkomt hoort er
+  `kept through the background, not renewed: the source is not seekable` te staan. Hier wordt bewust niet
+  vernieuwd.
+- **Bij spelend terugkeren, vergrendelen en app wisselen zonder beeld-in-beeld:** #899 doet hier bewust niets.
+  Een fout of -12903 op deze plekken, zonder vernieuwing ervoor, meld je apart; het is geen reden om #899
+  terug te draaien.
+
+**Terugvalregel.** #899 wordt teruggedraaid als er `software decoding stays for this file` staat bij een
+bestand dat eerst hardware gebruikte, of als -12903 opnieuw voorkomt ná een vernieuwing. Zonder een geslaagde
+I2 gaat het herstel niet breder uit dan TestFlight en wordt het niet als opgelost gemeld. De tests bij #899
+bewijzen alleen dat de herstelroute wordt aangeroepen, niet dat ze op een echt toestel werkt.
 
 ## Voor de sessie die dit verwerkt
 

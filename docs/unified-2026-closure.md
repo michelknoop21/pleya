@@ -380,3 +380,6 @@ iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 | #897 | Pleya Web: "Opnieuw kijken" op een eindscherm dat lang open stond; het gedrag daar is nog na te lopen | `pleya_web`, speler |
 | #878 | Codecommentaar in negen bestanden noemt nog DEC-XXX; het is DEC-237 (Pleya Web als app) | `pleya_server/internal/web/web.go` en acht bestanden onder `pleya_web/` (`csp.ts`, `src/app.html`, `src/csp.test.ts`, `webOffline.ts`, `shellPolicy.ts`, `shellWorker.ts`, `src/service-worker/index.ts`, `tests/e2e/pwa.spec.ts`) |
 | #900 | Het commentaar bovenaan een test noemt nog DEC-XXX; het is DEC-239 (seriekeuze gedeeld) | `test/services/track_preference_shared_series_test.dart` |
+| #908 | Bronnenscherm: laden en een lege lijst zien er hetzelfde uit; een kijker kan ze niet uit elkaar houden | `connection_sources_screen.dart` |
+| #908 | De tests bij het bronnenscherm dekken Plex niet letterlijk; een test met een Plex-bron ontbreekt | `test/screens/settings/connections_section_test.dart` |
+| #908 | Het scherm voor externe spelers zet de tussenkoppen als rij in de kaart, anders dan de bronnenschermen. Wacht op Michels antwoord (V45 in `VOOR-MICHEL.md`) | `external_player_screen.dart` |
