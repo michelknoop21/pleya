@@ -395,6 +395,7 @@ class TrackPreferenceStore {
     String? title,
     String? serverAccountId,
     ExternalIds? seriesIds,
+    bool ownOnly = false,
     bool Function()? isCurrent,
   }) => _update(
     metadata,
@@ -403,6 +404,7 @@ class TrackPreferenceStore {
     isCurrent: isCurrent,
     serverAccountId: serverAccountId,
     seriesIds: seriesIds,
+    ownOnly: ownOnly,
   );
 
   static Future<void> saveSubtitle(
@@ -414,6 +416,7 @@ class TrackPreferenceStore {
     bool Function()? isCurrent,
     String? serverAccountId,
     ExternalIds? seriesIds,
+    bool ownOnly = false,
   }) => _update(
     metadata,
     (current, now, provenance) => current.copyWithSubtitle(
@@ -427,6 +430,7 @@ class TrackPreferenceStore {
     isCurrent: isCurrent,
     serverAccountId: serverAccountId,
     seriesIds: seriesIds,
+    ownOnly: ownOnly,
   );
 
   /// Keeps the effective remote choice manageable without promoting a
@@ -727,6 +731,7 @@ class TrackPreferenceStore {
     bool Function()? isCurrent,
     String? serverAccountId,
     ExternalIds? seriesIds,
+    bool ownOnly = false,
   }) {
     // An opened file belongs to no series or library, and its key would be
     // the file's path in a value that syncs over iCloud.
@@ -756,13 +761,13 @@ class TrackPreferenceStore {
         final candidates = _candidateKeys(metadata, serverAccountId: serverAccountId);
         // The shared entry counts as the current one when it is newer: a
         // subtitle chosen on the other copy must survive an audio write here.
-        final current = _stored(
-          stored,
-          scope,
-          metadata,
-          serverAccountId: serverAccountId,
-          seriesIds: seriesIds,
-        ).explicit;
+        //
+        // [ownOnly] is for a server that keeps the choice itself: there the
+        // write starts from this server's entry alone, so a field the viewer
+        // did not choose here stays the server's. The other copy keeps its
+        // own entry, and [alignShared] joins the two per field.
+        final found = _stored(stored, scope, metadata, serverAccountId: serverAccountId, seriesIds: seriesIds);
+        final current = ownOnly ? found.own : found.explicit;
 
         // An account id belongs to its server: one inherited from an entry
         // another server wrote would name nobody here.
@@ -789,11 +794,16 @@ class TrackPreferenceStore {
         // Written under the server's own key, as always, and under each of the
         // show's numbers, where the other copy of the series finds it. Each,
         // because the other server may know only one of them.
+        // Under the numbers the write keeps what only the shared entry held:
+        // with [ownOnly] it started from this server's entry alone, and the
+        // field the viewer did not choose here is still the other copy's.
+        final forNumbers = updated.isEmpty ? updated : _filled(updated, found.shared);
         for (final target in [key, for (final number in shared) '$scope|$number']) {
-          if (updated.isEmpty) {
+          final value = target == key ? updated : forNumbers;
+          if (value.isEmpty) {
             _remove(next, target, now);
           } else {
-            next[target] = target == key ? updated : _forNumber(updated);
+            next[target] = target == key ? value : _forNumber(value);
           }
         }
         if (!(isCurrent?.call() ?? true)) return;

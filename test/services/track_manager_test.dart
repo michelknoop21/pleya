@@ -318,8 +318,10 @@ void main() {
       await m.onSubtitleTrackChanged(const SubtitleTrack(id: 'no'));
       expect(writes, hasLength(2));
       expect(writes.last.$1, 'show');
-      expect(writes.last.$2.audioLanguage, 'nld');
-      expect(writes.last.$2.subtitlesOff, isTrue);
+      // Each write carries the field the viewer picked; the server keeps the
+      // other one from what it already has.
+      expect((writes.first.$2.audioLanguage, writes.first.$2.hasSubtitle), ('nld', false));
+      expect((writes.last.$2.hasAudio, writes.last.$2.subtitlesOff), (false, true));
       await PleyaProfileLanguagePreferenceStore.write(
         const PleyaProfileLanguagePreferences(rememberPerSeries: false, seeded: true),
       );

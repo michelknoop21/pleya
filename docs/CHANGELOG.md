@@ -4,6 +4,21 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-27] Pleya Server krijgt alleen de taalkeuze die je net maakte
+
+Roadmap A-12. Vervolg op [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld), lid 8.
+
+- Koos je op Pleya Server alleen een ondertitel, dan ging de audiotaal van de andere kopie van de serie mee naar de
+  server en kwam ze ook op het toestel voor de keuze van de server te staan. Nu gaat alleen het gekozen veld naar de
+  server; wat de server voor het andere veld heeft blijft gelden. De andere kopie houdt haar eigen keuze.
+- Een keuze die niet verstuurd kon worden, gaat met de volgende keuze in dezelfde aflevering mee.
+- Onder de nummers van de serie blijft staan wat de andere kopie koos: een ondertitel kiezen op Pleya Server wist de
+  audiotaal van de andere kopie niet.
+- Niet gebouwd, beschreven in de PR: bescherming tegen een toestel op een oudere build dat via iCloud keuzes laat
+  vervallen, en een melding in Taal en ondertitels als de oudste keuzes wegvallen.
+- Niet op een toestel geprobeerd.
+- Unified impact: alleen Pleya Server bewaart de keuze zelf; Plex, Jellyfin en lokaal veranderen niet.
+
 ## [2026-12-27] Jellyfin onthoudt een taalwissel via de bronlijst
 
 Roadmap A-12. Bijvangst van de melding over de audiotaal per serie.
