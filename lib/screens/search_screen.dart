@@ -203,6 +203,10 @@ class _SearchScreenState extends State<SearchScreen>
   /// the library results stand, and this half of the answer is missing.
   bool _seerrIncomplete = false;
 
+  /// The library answer was not complete, and asking once more did not settle
+  /// it (V33). Not an error: what is on screen stands, and may not be all.
+  bool _resultsIncomplete = false;
+
   @override
   void initState() {
     super.initState();
@@ -429,6 +433,7 @@ class _SearchScreenState extends State<SearchScreen>
         _projection = null;
         _hasSearched = false;
         _searchError = null;
+        _resultsIncomplete = false;
       });
       return;
     }
@@ -446,6 +451,7 @@ class _SearchScreenState extends State<SearchScreen>
         _isSearching = true;
         _hasSearched = true;
         _searchError = null;
+        _resultsIncomplete = false;
         _seerrResults = const [];
         _seerrSearched = false;
         _seerrSearching = false;
@@ -528,7 +534,11 @@ class _SearchScreenState extends State<SearchScreen>
         throw const _AllServersFailed();
       }
       final neutral = aggregated.items;
-      if (quiet && neutral.length <= _searchResults.length) return;
+      if (quiet && neutral.length <= _searchResults.length) {
+        // Nothing more to show, and still not sure: say that, once.
+        if (!aggregated.complete) setStateIfMounted(() => _resultsIncomplete = true);
+        return;
+      }
       if (!quiet && !aggregated.complete) {
         _askForRest = Timer(const Duration(seconds: 5), () => unawaited(_performSearch(query, quiet: true)));
       }
@@ -559,6 +569,7 @@ class _SearchScreenState extends State<SearchScreen>
         _projection = projection;
         _isSearching = false;
         _lastSearchedQuery = query;
+        if (quiet) _resultsIncomplete = !aggregated.complete;
         if (!quiet) _activeFilter = _SearchFilter.all;
       });
       if (quiet) return;
@@ -570,7 +581,12 @@ class _SearchScreenState extends State<SearchScreen>
       // one alike, and asks the requests server nothing.
       if (!useLocal) _maybeSearchSeerrForSettledQuery(query);
     } catch (e) {
-      if (quiet || !mounted || isStale()) return;
+      if (!mounted || isStale()) return;
+      if (quiet) {
+        // The second try failed, so the first answer is still all there is.
+        setStateIfMounted(() => _resultsIncomplete = true);
+        return;
+      }
       _focusResultsForQuery = null;
       setStateIfMounted(() {
         _isSearching = false;
@@ -906,6 +922,7 @@ class _SearchScreenState extends State<SearchScreen>
           },
           onRetry: _retrySearch,
           requestsIncomplete: seerrConfigured && _seerrIncomplete,
+          resultsIncomplete: _resultsIncomplete && !_isSearching && _searchError == null,
           onRetryRequests: () => unawaited(_searchSeerr()),
           // 36 C's way out, and only where it leads somewhere. It hands the
           // query to Ontdekken rather than running the old inline Seerr row:
@@ -1616,6 +1633,19 @@ class _SearchScreenState extends State<SearchScreen>
                   ),
                 ),
               ),
+              if (_resultsIncomplete && !_isSearching && _searchError == null && _hasSearched)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    key: const ValueKey('search-results-incomplete'),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: Text(
+                      t.search.resultsIncomplete,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                ),
               if (_isSearching)
                 SliverPadding(
                   padding: const EdgeInsets.all(16),

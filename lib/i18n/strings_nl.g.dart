@@ -584,6 +584,7 @@ class _TranslationsSearchNl extends TranslationsSearchEn {
 	@override String get nothingOnServersTitle => 'Niets gevonden op je servers';
 	@override String nothingOnServersBody({required Object count}) => 'Geen van je ${count} mediaservers heeft een titel die hierop lijkt.';
 	@override String get nothingOnOneServerBody => 'Je mediaserver heeft geen titel die hierop lijkt.';
+	@override String get resultsIncomplete => 'Deze resultaten zijn mogelijk niet compleet. Een titel kan er toch zijn.';
 	@override String get searchOnRequests => 'Zoek op Aanvragen';
 }
 
@@ -5256,6 +5257,7 @@ extension on TranslationsNl {
 			'search.nothingOnServersTitle' => 'Niets gevonden op je servers',
 			'search.nothingOnServersBody' => ({required Object count}) => 'Geen van je ${count} mediaservers heeft een titel die hierop lijkt.',
 			'search.nothingOnOneServerBody' => 'Je mediaserver heeft geen titel die hierop lijkt.',
+			'search.resultsIncomplete' => 'Deze resultaten zijn mogelijk niet compleet. Een titel kan er toch zijn.',
 			'search.searchOnRequests' => 'Zoek op Aanvragen',
 			'hotkeys.setShortcutFor' => ({required Object actionName}) => 'Stel sneltoets in voor ${actionName}',
 			'hotkeys.clearShortcut' => 'Wis sneltoets',
@@ -5357,9 +5359,9 @@ extension on TranslationsNl {
 			'mediaMenu.playFromBeginning' => 'Afspelen vanaf het begin',
 			'mediaMenu.playVersion' => 'Versie afspelen...',
 			'rateSheet.title' => 'Beoordelen',
-			'rateSheet.server' => 'Server',
 			_ => null,
 		} ?? switch (path) {
+			'rateSheet.server' => 'Server',
 			'rateSheet.starValue' => ({required Object rating}) => '${rating} / 5',
 			'rateSheet.scoreValue' => ({required Object score}) => '${score} / 10',
 			'rateSheet.setScore' => 'Score instellen',
@@ -5871,9 +5873,9 @@ extension on TranslationsNl {
 			'libraries.showLibrary' => 'Toon bibliotheek',
 			'libraries.hideLibrary' => 'Verberg bibliotheek',
 			'libraries.libraryOptions' => 'Bibliotheek opties',
-			'libraries.content' => 'bibliotheekinhoud',
 			_ => null,
 		} ?? switch (path) {
+			'libraries.content' => 'bibliotheekinhoud',
 			'libraries.selectLibrary' => 'Bibliotheek kiezen',
 			'libraries.openInAllMovies' => 'Openen in Alle films',
 			'libraries.openInAllSeries' => 'Openen in Alle series',
@@ -6385,9 +6387,9 @@ extension on TranslationsNl {
 			'videoSettings.audioOutputNow' => ({required Object mode}) => 'nu: ${mode}',
 			'videoSettings.audioNormalization' => 'Volume normaliseren',
 			'videoSettings.audioNormalizationSuspended' => 'Dolby-doorvoer loopt, dus audioverwerking staat uit. Je receiver bepaalt het niveau.',
-			'videoSettings.audioPriorityTitle' => 'Prioriteit audiospoor',
 			_ => null,
 		} ?? switch (path) {
+			'videoSettings.audioPriorityTitle' => 'Prioriteit audiospoor',
 			'videoSettings.audioPriorities.evenVolume' => 'Gelijkmatig volume',
 			'videoSettings.audioPriorities.originalDolby' => 'Originele Dolby Atmos',
 			'videoSettings.audioLevelVolume' => 'Audio normaliseren',
@@ -6899,9 +6901,9 @@ extension on TranslationsNl {
 			'seerr.cockpit.select' => ({required Object title}) => '${title} selecteren',
 			'seerr.cockpit.ageDays' => ({required Object n}) => '${n} d',
 			'seerr.cockpit.ageHours' => ({required Object n}) => '${n} u',
-			'seerr.cockpit.ageMinutes' => ({required Object n}) => '${n} m',
 			_ => null,
 		} ?? switch (path) {
+			'seerr.cockpit.ageMinutes' => ({required Object n}) => '${n} m',
 			'seerr.cockpit.factSeasons' => 'Seizoenen',
 			'seerr.cockpit.factQuality' => 'Kwaliteit',
 			'seerr.cockpit.factRequested' => 'Aangevraagd',
@@ -7413,9 +7415,9 @@ extension on TranslationsNl {
 			'assistant.memory.screen.list.kidsAgesNote' => 'Beheerd bij Kinderprofiel',
 			'assistant.memory.screen.list.and' => 'en',
 			'assistant.memory.screen.list.add' => 'Herinnering toevoegen',
-			'assistant.memory.screen.sources.userExplicit' => 'Door jou gevraagd',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.screen.sources.userExplicit' => 'Door jou gevraagd',
 			'assistant.memory.screen.sources.assistantConfirmed' => 'Voorgesteld door Big P, door jou bevestigd',
 			'assistant.memory.screen.sources.settingsManual' => 'Zelf toegevoegd',
 			'assistant.memory.screen.sheet.title' => 'Herinnering',
@@ -7927,9 +7929,9 @@ extension on TranslationsNl {
 			'settingsStudio.darkMode' => 'Donkere modus',
 			'settingsStudio.oledMode' => 'OLED-modus',
 			'settingsStudio.systemMode' => 'Systeemmodus',
-			'settingsStudio.posterView' => 'Posterweergave',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.posterView' => 'Posterweergave',
 			'settingsStudio.listView' => 'Lijstweergave',
 			'settingsStudio.libraries' => 'Bibliotheken',
 			'settingsStudio.serversAndSources' => 'Servers en bronnen',

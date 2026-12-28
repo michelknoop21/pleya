@@ -1384,6 +1384,9 @@ class TranslationsSearchEn {
 	/// en: 'Your media server has no title like this.'
 	String get nothingOnOneServerBody => 'Your media server has no title like this.';
 
+	/// en: 'These results may be incomplete. A title may still be there.'
+	String get resultsIncomplete => 'These results may be incomplete. A title may still be there.';
+
 	/// en: 'Search on Requests'
 	String get searchOnRequests => 'Search on Requests';
 }
@@ -11489,6 +11492,7 @@ extension on Translations {
 			'search.nothingOnServersTitle' => 'Nothing found on your servers',
 			'search.nothingOnServersBody' => ({required Object count}) => 'None of your ${count} media servers has a title like this.',
 			'search.nothingOnOneServerBody' => 'Your media server has no title like this.',
+			'search.resultsIncomplete' => 'These results may be incomplete. A title may still be there.',
 			'search.searchOnRequests' => 'Search on Requests',
 			'hotkeys.setShortcutFor' => ({required Object actionName}) => 'Set Shortcut for ${actionName}',
 			'hotkeys.clearShortcut' => 'Clear shortcut',
@@ -11590,9 +11594,9 @@ extension on Translations {
 			'mediaMenu.playFromBeginning' => 'Play from Beginning',
 			'mediaMenu.playVersion' => 'Play Version...',
 			'rateSheet.title' => 'Rate',
-			'rateSheet.server' => 'Server',
 			_ => null,
 		} ?? switch (path) {
+			'rateSheet.server' => 'Server',
 			'rateSheet.starValue' => ({required Object rating}) => '${rating} / 5',
 			'rateSheet.scoreValue' => ({required Object score}) => '${score} / 10',
 			'rateSheet.setScore' => 'Set a score',
@@ -12104,9 +12108,9 @@ extension on Translations {
 			'libraries.showLibrary' => 'Show library',
 			'libraries.hideLibrary' => 'Hide library',
 			'libraries.libraryOptions' => 'Library options',
-			'libraries.content' => 'library content',
 			_ => null,
 		} ?? switch (path) {
+			'libraries.content' => 'library content',
 			'libraries.selectLibrary' => 'Select library',
 			'libraries.openInAllMovies' => 'Open in All Movies',
 			'libraries.openInAllSeries' => 'Open in All Series',
@@ -12618,9 +12622,9 @@ extension on Translations {
 			'videoSettings.audioOutputNow' => ({required Object mode}) => 'now: ${mode}',
 			'videoSettings.audioNormalization' => 'Normalize Loudness',
 			'videoSettings.audioNormalizationSuspended' => 'Dolby passthrough is running, so audio processing is off. Your receiver sets the level.',
-			'videoSettings.audioPriorityTitle' => 'Priority',
 			_ => null,
 		} ?? switch (path) {
+			'videoSettings.audioPriorityTitle' => 'Priority',
 			'videoSettings.audioPriorities.evenVolume' => 'Even volume',
 			'videoSettings.audioPriorities.originalDolby' => 'Original Dolby Atmos',
 			'videoSettings.audioLevelVolume' => 'Even out volume',
@@ -13132,9 +13136,9 @@ extension on Translations {
 			'addServer.pleyaServerPasswordTooShort' => 'Choose a password of at least 8 characters',
 			'addServer.pleyaServerNoPasswordMethod' => 'This server does not accept a password sign-in. Update Pleya to a version that speaks its method.',
 			'addServer.pleyaServerNotFound' => 'No Pleya Server answers at this address',
-			'addServer.pleyaServerOtherVersion' => 'This server and this app do not understand each other\'s version. Update both and try again.',
 			_ => null,
 		} ?? switch (path) {
+			'addServer.pleyaServerOtherVersion' => 'This server and this app do not understand each other\'s version. Update both and try again.',
 			'addServer.pleyaServerOwnerExists' => 'This server already has an owner. You sign in with the details you just entered.',
 			'addServer.pleyaServerWrongCredentials' => 'That username and password do not match',
 			'addServer.pleyaServerSetupCodeInvalid' => 'That setup code is not valid or has expired',
@@ -13646,9 +13650,9 @@ extension on Translations {
 			'assistant.memory.screen.list.kidsAgesNote' => 'Managed under Children\'s profile',
 			'assistant.memory.screen.list.and' => 'and',
 			'assistant.memory.screen.list.add' => 'Add memory',
-			'assistant.memory.screen.sources.userExplicit' => 'Asked by you',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.screen.sources.userExplicit' => 'Asked by you',
 			'assistant.memory.screen.sources.assistantConfirmed' => 'Proposed by Big P, confirmed by you',
 			'assistant.memory.screen.sources.settingsManual' => 'Added by you',
 			'assistant.memory.screen.sheet.title' => 'Memory',
@@ -14160,9 +14164,9 @@ extension on Translations {
 			'settingsStudio.darkMode' => 'Dark mode',
 			'settingsStudio.oledMode' => 'OLED mode',
 			'settingsStudio.systemMode' => 'System mode',
-			'settingsStudio.posterView' => 'Poster view',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.posterView' => 'Poster view',
 			'settingsStudio.listView' => 'List view',
 			'settingsStudio.libraries' => 'Libraries',
 			'settingsStudio.serversAndSources' => 'Servers and sources',

@@ -43,6 +43,7 @@ import '../../widgets/tv/tv_catalog_card_grid.dart';
 import '../../widgets/tv/tv_catalog_card_rail.dart';
 import '../../widgets/tv/tv_catalog_empty_state.dart';
 import '../../widgets/tv/tv_catalog_skeleton_grid.dart';
+import '../../widgets/tv/tv_coverage_notice.dart';
 import '../../widgets/tv/tv_section_header.dart';
 import '../../widgets/tv/tv_view_all_action.dart';
 import '../../widgets/tv/tv_unified_layout.dart';
@@ -111,7 +112,13 @@ class TvSearchView extends StatefulWidget {
     this.serverCount = 0,
     this.requestsIncomplete = false,
     this.onRetryRequests,
+    this.resultsIncomplete = false,
   });
+
+  /// The library was asked twice and it is still not known whether the answer
+  /// is whole (V33). The page says so, as the kijklijst does, instead of
+  /// letting what is on it read as everything there is.
+  final bool resultsIncomplete;
 
   /// The requests server was asked about this query and did not answer. What
   /// is on the page is then the library's half only, and the page says so
@@ -280,6 +287,7 @@ class TvSearchViewState extends State<TvSearchView> {
               widget.serverCount == 1
                   ? t.search.nothingOnOneServerBody
                   : t.search.nothingOnServersBody(count: widget.serverCount),
+              if (widget.resultsIncomplete) t.search.resultsIncomplete,
               if (widget.requestsIncomplete) t.seerr.searchIncomplete,
             ].join(' '),
             actionLabel: action == null ? null : (onRequests != null ? t.search.searchOnRequests : t.common.retry),
@@ -316,6 +324,13 @@ class TvSearchViewState extends State<TvSearchView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (widget.resultsIncomplete)
+            TvCoverageNotice(
+              key: const ValueKey('tv-search-results-incomplete'),
+              text: t.search.resultsIncomplete,
+              scale: scale,
+              padding: EdgeInsets.fromLTRB(headingInset, TvCatalogLayout.headerContentGap * scale, headingInset, 0),
+            ),
           if (_showsIncomplete)
             AutomationNode(
               id: AutomationIds.tvCatalogState,

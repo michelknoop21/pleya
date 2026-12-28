@@ -430,6 +430,7 @@
     "nothingOnServersTitle": "Niets gevonden op je servers",
     "nothingOnServersBody": "Geen van je ${count} mediaservers heeft een titel die hierop lijkt.",
     "nothingOnOneServerBody": "Je mediaserver heeft geen titel die hierop lijkt.",
+    "resultsIncomplete": "Deze resultaten zijn mogelijk niet compleet. Een titel kan er toch zijn.",
     "searchOnRequests": "Zoek op Aanvragen"
   },
   "hotkeys": {
