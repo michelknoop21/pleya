@@ -4,6 +4,51 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-28] Kleine verbeteringen met een ja, tweede reeks: downloads over mobiel, externe spelers, de waas op Home en Emby op de privacypagina
+
+REL-7 in het [plan voor alles wat open staat](plans/2026-12-28-alles-open/PLAN.md), tweede reeks. Roadmap A-08, A-24,
+A-06, A-17 en E-04. De antwoorden staan in [ANTWOORDEN](plans/2026-12-28-alles-open/ANTWOORDEN.md#app-36): App 16,
+17, 20, 21 en 35.
+
+- **Downloads over mobiel: ondertitels wel, plaatjes wachten op wifi (App 20, V38).** Staat "Alleen via wifi
+  downloaden" aan en is de verbinding mobiel, dan haalt Pleya van een titel die al gedownload is alleen de
+  ondertitels nog op. Poster, achtergrond, logo en hoofdstukbeelden wachten op wifi of een kabel en komen dan vanzelf.
+  Dat geldt in de drie paden die aanvullen: na het einde van de video, na herstel bij de start en bij het herstellen
+  van ontbrekende plaatjes. Bekende grens: welke titels wachten staat alleen in het geheugen. Sluit de app voordat er
+  wifi is, dan vindt het herstel bij de volgende start de gewone plaatjes terug, de hoofdstukbeelden van die titels
+  niet.
+- **Externe spelers: de tussenkoppen staan boven de kaart (App 21, V45).** Speler selecteren en Aangepaste spelers waren rijen
+  in de kaart van de schakelaar. Ze staan nu boven een eigen kaart, zoals op de andere instelschermen. De rijen en
+  hun volgorde zijn gelijk; de schakelaar houdt de focus als hij de lijsten opent.
+- **Home: de donkere waas begint niet lager dan de titel (App 16, V30), deels.** Op de grote kaart van Home begon de
+  waas op 0,4 van de kaart, ook als de titel hoger stond. Hij begint nu bij de bovenkant van de tekst als die hoger
+  ligt. Alleen het beginpunt schuift: de voet en de dichtheid daar blijven en de waas is nergens lichter dan hij was.
+  Dat raakt de telefoon; op de iPad rechtop begint de titel in de gemeten maat al onder 0,4 en verandert er niets.
+  Op de titelpagina (tablet en computer) begint de waas al boven de titel, in alle vijf gemeten maten (begin op 0,30,
+  titel vanaf 0,31 tot 0,49); daar is niets verschoven. **De titel wordt hiermee niet leesbaar op een wit filmbeeld.**
+  Gemeten op de kaart van 361 bij 329: de bovenste rij van de titel blijft 1,0 op 1, de onderste gaat van ongeveer
+  1,4 naar 1,8 op 1, de regel eronder van 1,35 naar 1,6. Voor 4,5 op 1 moet de waas achter de titel ongeveer 0,55 dik
+  zijn, zoals de lichte waas dat al is (0,54). Dat is een andere vorm, geen ander beginpunt, en staat in geen
+  ontwerp: een keuze voor Michel, met beeld ervoor en erna.
+- **Emby op de privacypagina (App 35, V35).** De pagina noemt Emby naast Plex en Jellyfin, op dezelfde plekken en met
+  een eigen blok. Er staat wat de app doet (DEC-141): inloggen op de eigen Emby-server met naam en wachtwoord,
+  dezelfde gegevens als bij Jellyfin, afspelen tussen toestel en server. Emby heeft geen Quick Connect en de app
+  gebruikt Emby Connect niet; dat staat er zo. De pagina bestaat alleen in het Engels. De site is niet uitgerold en
+  de tekst valt onder de juridische toets (bijlage 10 van het dossier).
+- **Niet gebouwd: gewone letters bij een wit filmlogo in het lichte thema (App 17, V31).** De app weet niet of een
+  logo wit is. Een logo is een adres van een plaatje op de server; geen enkele backend zegt welke kleur het heeft en
+  de app bekijkt nergens de pixels van een plaatje. Het antwoord vraagt dus een van drie dingen, en dat is een keuze:
+  in het lichte thema altijd de titel in letters tonen (klein, maar dan verdwijnt ook elk donker of gekleurd logo),
+  de kleur van het logo zelf meten (nieuwe beeldanalyse, op elke plek die een logo toont: de kaart van Home, het
+  billboard op tv en iPad gekanteld en de titelpagina's), of de server de kleur laten meesturen (alleen Pleya Server,
+  en het contract is bevroren).
+- Bewijs: gerichte tests, per gebouwd punt een controle die zonder de wijziging faalt. Geen referentiebeeld gewijzigd
+  of toegevoegd. Niet gedraaid: Pleya Verify en beeld, op geen enkel platform; de rijen staan in de
+  [toestelcontroles](unified-2026-closure.md#toestelcontroles-van-bundel-1-21-tot-en-met-23-december-2026).
+- Unified: App 20 zit boven de backends en geldt voor Plex, Jellyfin en Emby, lokaal en Pleya Server gelijk; de test
+  loopt alle vier de backends langs. App 16 en 21 zijn gedeelde schermen zonder backendverschil. App 35 raakt de app
+  niet.
+
 ## [2026-12-28] Vier kleine verbeteringen met een ja: wachtende start, Zoeken, taallijst en afmeldvraag
 
 REL-7 in het [plan voor alles wat open staat](plans/2026-12-28-alles-open/PLAN.md), eerste reeks. Roadmap A-12 en
