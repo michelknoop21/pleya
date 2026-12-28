@@ -119,6 +119,13 @@ class MpvPlayerCoreBase: NSObject {
   var isDisposing = false
   var isPipActive = false
   var isBackgrounded = false
+  /// The `hwdec` value mpv was last given: what the option setup chose, or
+  /// what the app set since. The simulator always decodes in software.
+  #if targetEnvironment(simulator)
+    var requestedHwdec = "no"
+  #else
+    var requestedHwdec = "videotoolbox"
+  #endif
   private var wakeupCallbackContext: UnsafeMutableRawPointer?
   private var cachedHDREnabled = true
   private var cachedLastSigPeak = 0.0
@@ -200,6 +207,7 @@ class MpvPlayerCoreBase: NSObject {
   private let cacheLock = NSLock()
   private var cachedPaused = true
   private var cachedDuration = 0.0
+  private var cachedSeekable = false
   private var cachedTimePos = 0.0
   private var cachedWidth = 0.0
   private var cachedHeight = 0.0
@@ -451,10 +459,12 @@ class MpvPlayerCoreBase: NSObject {
         if value != "no" {
           print("[MpvPlayerCore] Simulator does not support hardware decoding; forcing hwdec=no")
         }
+        requestedHwdec = "no"
         setRawStringPropertyAsync(name, value: "no", completion: completion)
         return
       }
     #endif
+    if name == "hwdec" { requestedHwdec = value }
 
     if isManagedRendererProperty(name) {
       print("[MpvPlayerCore] Ignoring managed renderer property: \(name)=\(value)")
@@ -745,6 +755,13 @@ class MpvPlayerCoreBase: NSObject {
     cacheLock.lock()
     defer { cacheLock.unlock() }
     return cachedTimePos
+  }
+
+  /// Whether mpv reports the source as seekable. False until it has said so.
+  var isSeekable: Bool {
+    cacheLock.lock()
+    defer { cacheLock.unlock() }
+    return cachedSeekable
   }
 
   var videoSize: CGSize? {
@@ -1081,6 +1098,7 @@ class MpvPlayerCoreBase: NSObject {
     case MPV_EVENT_PLAYBACK_RESTART:
       logMemoryFootprint("playback-restart")
       DispatchQueue.main.async {
+        self.playbackDidRestart()
         self.delegate?.onEvent(name: "playback-restart", data: nil)
       }
 
@@ -1105,6 +1123,20 @@ class MpvPlayerCoreBase: NSObject {
 
     default:
       break
+    }
+  }
+
+  /// Called on the main queue when mpv shows the first frame after a load or
+  /// a seek. For subclasses.
+  func playbackDidRestart() {}
+
+  /// Write a line to the device console and to the app log, which is the one
+  /// a user can send in.
+  func logDecoder(_ text: String, level: String = "info") {
+    NSLog("[MpvPlayerCore decoder] %@", text)
+    DispatchQueue.main.async {
+      self.delegate?.onEvent(
+        name: "log-message", data: ["prefix": "decoder", "level": level, "text": text])
     }
   }
 
@@ -1220,6 +1252,8 @@ class MpvPlayerCoreBase: NSObject {
       if let paused = value as? Bool { cachedPaused = paused }
     case "duration":
       if let duration = value as? Double { cachedDuration = duration }
+    case "seekable":
+      if let seekable = value as? Bool { cachedSeekable = seekable }
     case "time-pos":
       if let timePos = value as? Double { cachedTimePos = timePos }
     case "width":
