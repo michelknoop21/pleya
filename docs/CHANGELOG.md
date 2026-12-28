@@ -13,7 +13,8 @@ Roadmap A-12. Vervolg op [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-ser
 - De regels van een serie zijn nu een rij met titel, die de hele keuze toont. Wissen haalt ze allemaal weg en vraagt
   elke Pleya Server van de rij zijn deel te wissen.
 - Een Pleya Server die het toestel niet meer kent of die nu een ander account heeft, wordt bij wissen overgeslagen:
-  de rij is dan toch te wissen. Alleen een bekende server die weigert houdt de rij tegen, met de bestaande melding.
+  de rij is dan toch te wissen. Een bekende server die weigert of nog niet antwoordde houdt de rij tegen, met de
+  bestaande melding.
 - Een keuze op Pleya Server neemt de regel van de andere kopie mee met wat nog klopt, ook bij een tweede en derde
   keuze. De andere kopie leest de taal die niet veranderde dus ook zonder de nummers van de serie.
 - De detailpagina bewaart voor een Pleya Server die de keuze zelf bijhoudt alleen het gekozen veld, net als de speler.
