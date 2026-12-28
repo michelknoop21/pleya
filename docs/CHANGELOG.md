@@ -4,6 +4,35 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-28] Vier kleine verbeteringen met een ja: wachtende start, Zoeken, taallijst en afmeldvraag
+
+REL-7 in het [plan voor alles wat open staat](plans/2026-12-28-alles-open/PLAN.md), eerste reeks. Roadmap A-12 en
+A-13. De antwoorden staan in [ANTWOORDEN](plans/2026-12-28-alles-open/ANTWOORDEN.md#app-36): App 14, 15, 18 en 19.
+
+- **Een wachtende start vervalt op een andere pagina (App 15, V29).** Druk je op Afspelen en antwoordt de server nog
+  niet, dan start er niets meer als je intussen een andere pagina opent of van tab wisselt. Dat maakt de regel van
+  DEC-233 rond, naast de achtergrond, Menu en een andere keuze. Een menu, een sheet, een dialoog en de vraag zelf
+  tellen niet als andere pagina. Een tab of een pagina van de tv-schil die uit beeld gaat beëindigt de start meteen;
+  een pagina die eroverheen opent wordt gezien zodra de server antwoordt en anders binnen 5 seconden.
+- **Zoeken zegt dat er iets kan ontbreken (App 18, V33).** Is na de tweede poging nog niet zeker of de uitslag
+  compleet is, of mislukt die poging, dan staat er een regel bij de resultaten. Op tv is het dezelfde regel als in de
+  kijklijst (`TvCoverageNotice`, nu gedeeld), zonder focusstop. De tekst is eigen: de zin van de kijklijst noemt een
+  server die niet bereikbaar was, en dat is hier niet de oorzaak.
+- **De lijst met serievoorkeuren is vol (App 14, V44).** Taal en ondertitels zegt onder de lijst dat een nieuwe
+  keuze de oudste verdringt, zodra de opslag geen ruimte meer heeft. De grens geldt voor alle profielen samen; de
+  regel staat er alleen als het profiel zelf serievoorkeuren heeft.
+- **De afmeldvraag bij Plex noemt downloads (App 19, V34).** Een zin erbij; het afmelden zelf verandert niet.
+- **Niet gebouwd: een audiospoor zonder taalcode op naam onthouden (App 12, V41).** Het is geen kleine bouw: een
+  keuze zonder taal telt in de opslag als leeg, en leeg is ook hoe een gewiste keuze wordt bewaard. De regels die
+  een keuze over servers delen, samenvoegen en begrenzen vergelijken op taal. Er zijn twee schrijfpaden en twee
+  leespaden (speler en bronwissel), Pleya Server bewaart alleen een taal, en de rij in Taal en ondertitels en de
+  melding na een keuze tonen een taal. Wat die tonen bij een naam is een keuze voor Michel. Dit vraagt een eigen
+  branch met een plan.
+- Bewijs: gerichte tests, per punt een controle die zonder de wijziging faalt. Niet gedraaid: Pleya Verify en beeld,
+  op geen enkel platform; de vier rijen staan in de [toestelcontroles](unified-2026-closure.md#toestelcontroles-van-bundel-1-21-tot-en-met-23-december-2026).
+- Unified: de vier punten zitten in gedeelde code boven de backends en gelden voor Plex, Jellyfin, lokaal en Pleya
+  Server gelijk; de afmeldvraag is er alleen voor Plex-accounts.
+
 ## [2026-12-28] Een geleende verbinding is alleen kijken; twee schakelaars vragen een pincode
 
 Roadmap A-02 (REL-4 in het [plan voor alles wat open staat](plans/2026-12-28-alles-open/PLAN.md)). Besluit:
