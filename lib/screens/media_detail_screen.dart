@@ -36,6 +36,7 @@ import '../focus/key_event_utils.dart';
 import '../focus/input_mode_tracker.dart';
 import '../utils/detail_header_layout.dart';
 import '../utils/index_order.dart';
+import '../utils/media_server_http_client.dart' show AbortController;
 import '../utils/media_server_timeouts.dart';
 import '../media/item_watcher.dart';
 import '../profiles/active_profile_provider.dart';
@@ -58,6 +59,7 @@ import '../diagnostics/select_trace_recorder.dart';
 import '../media/media_item.dart';
 import '../media/media_backend.dart';
 import '../media/episode_collection.dart';
+import '../services/watch_target.dart';
 import '../media/unified/unified_route_context.dart';
 import '../theme/mono_theme.dart';
 import '../theme/mono_tokens.dart';
@@ -393,6 +395,11 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   final Set<String> _householdActivityAsked = {};
   MediaWatchStats? _watchStats;
   MediaItem? _onDeckEpisode;
+  MediaItem? _serverOnDeckEpisode;
+  AbortController? _deferredResumeAbort;
+  Future<MediaItem?>? _deferredResume;
+  bool _deferredResumeFailed = false;
+
   bool _isLoadingMetadata = true;
   String? _detailAudioRequest;
   MediaItem? _detailAudioTarget;
@@ -490,6 +497,12 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   int _selectedSeasonIndex = 0;
 
   final _seasonEpisodePager = SeasonEpisodePager();
+  // A lazy episode rail is not necessarily the full season. Resolve the
+  // resume target separately, without appending pages or moving focus.
+  String? _seasonPlaybackLookupKey;
+  Future<MediaItem?>? _seasonPlaybackLookup;
+  MediaItem? _seasonPlaybackResolved;
+
   List<FocusNode> _seasonTabFocusNodes = [];
   bool _flattenEpisodesRevalidationInFlight = false;
 
@@ -824,6 +837,51 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     }
   }
 
+  /// Pleya's per-title resume lookup walks paged children. Keep metadata and
+  /// focus available independently; a failed/aborted lookup cannot choose E1.
+  void _startDeferredResume(PleyaServerClient client, MediaItem item) {
+    _deferredResumeAbort?.abort();
+    final abort = AbortController();
+    _deferredResumeAbort = abort;
+    _deferredResumeFailed = false;
+    final key = item.globalKey;
+    bool stillCurrent() => mounted && _deferredResumeAbort == abort && (_fullMetadata ?? _metadata).globalKey == key;
+    _deferredResume = client
+        .fetchResumeEpisode(item, abort: abort)
+        .timeout(
+          MediaServerTimeouts.interactive,
+          onTimeout: () {
+            abort.abort(timedOut: true);
+            throw TimeoutException('Resume target lookup timed out');
+          },
+        )
+        .then(
+          (episode) {
+            if (stillCurrent()) {
+              setStateIfMounted(() {
+                _serverOnDeckEpisode = episode;
+                _onDeckEpisode = episode;
+                _deferredResume = null;
+                _seasonPlaybackLookupKey = null;
+              });
+              if (episode == null) _ensureFallbackOnDeckEpisode();
+              unawaited(_syncUnifiedOnDeck());
+            }
+            return episode;
+          },
+          onError: (Object error, StackTrace stack) {
+            if (stillCurrent()) {
+              setStateIfMounted(() {
+                _deferredResume = null;
+                _deferredResumeFailed = true;
+              });
+              appLogger.d('Deferred resume lookup failed', error: error, stackTrace: stack);
+            }
+            return null;
+          },
+        );
+  }
+
   /// Lightweight refresh for watch state changes - no loader, preserves scroll
   Future<void> _refreshWatchState() async {
     // Backend-neutral. Plex bundles metadata + on-deck in one round-trip
@@ -837,7 +895,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     final serverName = _metadata.serverName;
 
     try {
-      final result = await mediaClient.fetchItemWithOnDeck(_metadata.id);
+      final result = await (mediaClient is PleyaServerClient
+          ? mediaClient.fetchItem(_metadata.id).then((item) => (item: item, onDeckEpisode: null as MediaItem?))
+          : mediaClient.fetchItemWithOnDeck(_metadata.id));
       final metadata = result.item;
       final onDeckEpisode = result.onDeckEpisode;
       if (metadata != null) {
@@ -854,8 +914,14 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         setStateIfMounted(() {
           _fullMetadata = refreshedMetadata;
           _onDeckEpisode = refreshedOnDeck;
+          _serverOnDeckEpisode = refreshedOnDeck;
+          _seasonPlaybackLookupKey = null;
         });
-        unawaited(_syncUnifiedOnDeck());
+        if (mediaClient is PleyaServerClient && (refreshedMetadata.isShow || refreshedMetadata.isSeason)) {
+          _startDeferredResume(mediaClient, refreshedMetadata);
+        } else {
+          unawaited(_syncUnifiedOnDeck());
+        }
       }
 
       // Do not refresh seasons/episodes here. The watch event has already
@@ -1035,6 +1101,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
 
   @override
   void dispose() {
+    _deferredResumeAbort?.abort();
     WidgetsBinding.instance.removeObserver(this);
     _routeObserver?.unsubscribe(this);
     _loadingFocusNode.dispose();
@@ -1704,7 +1771,11 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
 
       // Interactive budget, not the 120s background ceiling: the whole screen
       // is a blocking spinner until this resolves.
-      final result = await client.fetchItemWithOnDeck(_metadata.id).timeout(MediaServerTimeouts.interactive);
+      final result =
+          await (client is PleyaServerClient
+                  ? client.fetchItem(_metadata.id).then((item) => (item: item, onDeckEpisode: null as MediaItem?))
+                  : client.fetchItemWithOnDeck(_metadata.id))
+              .timeout(MediaServerTimeouts.interactive);
       final metadata = result.item;
       final onDeckEpisode = result.onDeckEpisode;
 
@@ -1731,11 +1802,16 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       setState(() {
         _fullMetadata = base;
         _onDeckEpisode = onDeckWithServerId;
+        _serverOnDeckEpisode = onDeckWithServerId;
         _isLoadingMetadata = false;
       });
       _closeSelectTrace();
       unawaited(_borrowCastPhotos(base));
-      unawaited(_syncUnifiedOnDeck());
+      if (client is PleyaServerClient && (base.isShow || base.isSeason)) {
+        _startDeferredResume(client, base);
+      } else {
+        unawaited(_syncUnifiedOnDeck());
+      }
 
       if (base.isShow) {
         unawaited(_loadSeasons());
@@ -3699,8 +3775,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   /// resumes it. No-op once a backend on-deck episode exists, or when every
   /// loaded episode is watched (keep the default S1E1 for a rewatch).
   void _ensureFallbackOnDeckEpisode() {
-    if (_onDeckEpisode != null) return;
-    final next = firstUnwatchedEpisode(_freshAll(_episodes));
+    if (_onDeckEpisode != null || _deferredResume != null || _deferredResumeFailed) return;
+    final next = episodeToContinue(_freshAll(_episodes));
     if (next == null) return;
     setStateIfMounted(() {
       _onDeckEpisode = next;
@@ -4580,6 +4656,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   String _getPlayButtonLabel(MediaItem metadata) {
     // For TV shows - use compact S1E1 format
     if (metadata.isShow) {
+      if (_deferredResume != null || _deferredResumeFailed) return t.common.play;
       if (_onDeckEpisode != null) {
         final episode = _onDeckEpisode!;
 

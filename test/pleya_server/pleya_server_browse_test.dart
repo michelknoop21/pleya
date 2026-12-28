@@ -330,6 +330,32 @@ void main() {
       expect(leaves.every((item) => item.kind == MediaKind.episode), isTrue);
     });
 
+    test('show details resume a later started episode instead of returning no On Deck', () async {
+      final fake = PleyaFakeServer(watchState: true);
+      fake.addLibrary(id: 'lib-series', title: 'Series', kind: 'shows');
+      fake.addItem(id: 'show', kind: 'show', title: 'Example', libraryId: 'lib-series');
+      fake.addItem(id: 'season', kind: 'season', title: 'Season', parentId: 'show', index: 1);
+      fake.addItem(id: 'e1', kind: 'episode', title: 'Episode 1', parentId: 'season', index: 1, durationMs: 3000000);
+      fake.addItem(
+        id: 'e2',
+        kind: 'episode',
+        title: 'Episode 2',
+        parentId: 'season',
+        index: 2,
+        durationMs: 3000000,
+        userState: const {
+          'position_ms': 1500000,
+          'watched': false,
+          'play_count': 0,
+          'updated_at': '2026-12-28T20:00:00Z',
+        },
+      );
+      client = await connected(fake);
+      final result = await client.fetchItemWithOnDeck('show');
+      expect(result.onDeckEpisode?.id, 'e2');
+      expect(result.onDeckEpisode?.viewOffsetMs, 1500000);
+    });
+
     test('sequential episode queue contains all episodes of the chosen series in watch order', () async {
       server.addItem(id: 'specials', kind: 'season', title: 'Specials', parentId: 'show-1', index: 0);
       server.addItem(id: 'special-1', kind: 'episode', title: 'Special', parentId: 'specials', index: 1);

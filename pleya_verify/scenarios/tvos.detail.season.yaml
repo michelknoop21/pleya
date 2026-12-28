@@ -60,7 +60,7 @@ steps:
 
   - press: down
   - settle: 1000
-  - assert: {id: media-detail.play, focused: true}
+  - assert: {id: media-detail.play, focused: true, state: {resumable: true}}
   - assert: {id: media-detail.play, insideViewport: true}
   - wait_until: {id: media-detail.activity, state: {names: 2}, timeout: 5000}
   - assert: {id: media-detail.activity, insideViewport: true}

@@ -22,6 +22,25 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
       if (target != null) await _playWithDetailPick(target);
       return;
     }
+    bool sameRequestedSeason() => !metadata.isSeason || _seasonPlaybackContainer?.globalKey == metadata.globalKey;
+    if (!sameRequestedSeason()) return;
+    if (metadata.isShow || metadata.isSeason) {
+      // A failed lookup is not proof that the first episode should play.
+      if (_deferredResumeFailed) {
+        final client = _getMediaClientForMetadata(context);
+        if (client is PleyaServerClient) _startDeferredResume(client, _fullMetadata ?? _metadata);
+      }
+      final pending = _deferredResume;
+      if (pending != null) {
+        final lookup = _deferredResumeAbort;
+        await pending;
+        if (!mounted || lookup != _deferredResumeAbort || !sameRequestedSeason()) return;
+      }
+      if (_deferredResumeFailed) {
+        showAppSnackBar(context, t.messages.episodesLoadFailed);
+        return;
+      }
+    }
     if (metadata.isShow) {
       if (_onDeckEpisode != null) {
         appLogger.d('Playing on deck episode: ${_onDeckEpisode!.title}');
@@ -32,7 +51,18 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
       }
     } else if (metadata.isSeason) {
       // A season plays its next episode, not its first (DEC-140).
-      final next = _seasonNextEpisode;
+      var next = _seasonNextEpisode;
+      if (next == null && _episodeListHasMore) {
+        final key = _seasonPlaybackLookupKey;
+        next = await _seasonPlaybackLookup;
+        if (!mounted || key != _seasonPlaybackLookupKey || key != _currentSeasonPlaybackKey) return;
+        if (next == null) {
+          _seasonPlaybackLookupKey = null;
+          if (mounted) showAppSnackBar(context, t.messages.noEpisodesFoundGeneral);
+          return;
+        }
+      }
+      if (!sameRequestedSeason()) return;
       if (next != null) {
         await _playWithDetailPick(next);
       } else {

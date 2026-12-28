@@ -25,6 +25,21 @@ class PleyaServerWatchLedger {
   final int _capacity;
   final LinkedHashMap<String, int> _revisions = LinkedHashMap<String, int>();
   final LinkedHashMap<String, String> _sessions = LinkedHashMap<String, String>();
+  final LinkedHashMap<String, ({String session, int revision})> _ownedPlayback = LinkedHashMap();
+
+  int? ownedPlaybackRevision(String itemId, String session) {
+    final owned = _ownedPlayback[itemId];
+    return owned?.session == session ? owned?.revision : null;
+  }
+
+  void rememberPlaybackOwnership(String itemId, String session, int? revision) {
+    if (_sessions[itemId] != session) return;
+    _ownedPlayback.remove(itemId);
+    if (revision != null) {
+      _ownedPlayback[itemId] = (session: session, revision: revision);
+      _trim(_ownedPlayback);
+    }
+  }
 
   /// The revision to send as `base_revision`, or null when this client has
   /// never seen one for [itemId].
@@ -61,6 +76,7 @@ class PleyaServerWatchLedger {
   /// the first one.
   String openSession(String itemId, String Function() mint) {
     final fresh = mint();
+    _ownedPlayback.remove(itemId);
     _sessions.remove(itemId);
     _sessions[itemId] = fresh;
     _trim(_sessions);
@@ -69,7 +85,10 @@ class PleyaServerWatchLedger {
 
   /// End the viewing. The server keeps the lease until it expires; this only
   /// stops the client from reusing the id for the next viewing.
-  void closeSession(String itemId) => _sessions.remove(itemId);
+  void closeSession(String itemId) {
+    _sessions.remove(itemId);
+    _ownedPlayback.remove(itemId);
+  }
 
   void _trim(LinkedHashMap<String, Object> map) {
     while (map.length > _capacity) {

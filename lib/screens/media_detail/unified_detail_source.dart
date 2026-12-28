@@ -47,6 +47,10 @@ extension _MediaDetailUnifiedSource on _MediaDetailScreenState {
   /// copy plays is asked by the start itself, so a silent server is asked about
   /// from the press on.
   Future<void> _playWithDetailPick(MediaItem item) async {
+    if (item.isEpisode && MediaDetailScreen.debugOnPlayEpisode != null) {
+      MediaDetailScreen.debugOnPlayEpisode!(item);
+      return;
+    }
     final title = _unifiedTitle;
     await navigateToVideoPlayerWithRefresh(
       context,
@@ -80,6 +84,9 @@ extension _MediaDetailUnifiedSource on _MediaDetailScreenState {
       if (target != null) return target.carriedResume != null || (target.item.viewOffsetMs ?? 0) > 0;
       final onDeck = _onDeckEpisode;
       return onDeck != null && (_fresh(onDeck).viewOffsetMs ?? 0) > 0;
+    }
+    if (item.isSeason) {
+      return ((_unifiedResumeItem(item) ?? _seasonNextEpisode)?.viewOffsetMs ?? 0) > 0;
     }
     final title = _unifiedTitle;
     if (title == null || !item.isMovie) return (_playedItem(item).viewOffsetMs ?? 0) > 0;
