@@ -7,7 +7,8 @@ nagebootste Apple TV bij GitHub. De sessie draait ze zelf opnieuw. Ze maakt éé
 en Mac, met alles wat sinds build 473 is gemerged, en zet hem in TestFlight. Je hoeft er niet bij te blijven.
 
 Wat er sinds 27 december bij zit: downloads bij een trage of weggevallen server, het filter Beschikbaar in de
-kijklijst, de audiotaal en ondertitels per serie die op al je servers gelden (#900, #901) en de app-kant van
+kijklijst, de audiotaal en ondertitels per serie die ook op je andere server gelden als Pleya zeker weet dat het
+dezelfde serie is (#900, #901) en de app-kant van
 kijken op meer toestellen (#898). **Niet in deze build:** het herstel voor beeld-in-beeld op iPhone en iPad
 (#899). Dat wacht op een korte controle op je Mac, en die doet deze sessie na het uploaden (stap 6a). Het
 herstel komt dan in de build daarna.
@@ -51,7 +52,8 @@ Lees eerst `AGENTS.md`, `docs/agents/heavy-work.md`, `docs/agents/build-and-bran
   - een upload die mislukt (stap 4).
 
   Stap 6a (de voorcontrole voor #899) houdt de build nooit tegen: lukt daar iets niet, dan schrijf je het op en
-  ga je verder.
+  ga je verder. Je doet stap 6a alleen als de upload van minstens één platform gelukt is. Stopte de ronde eerder,
+  dan sla je stap 6a over en schrijf je in het verslag dat de voorcontrole open blijft.
 
   Stoppen betekent: geen omweg, geen tweede route, wel het verslag (stap 7) met wat er misging.
 - Sla geen test of controle over en zet er geen uit. Verander geen code, scenario, lane of script om iets groen
@@ -306,17 +308,26 @@ enige verschil met wat je bouwde. Een tag houdt die commit vindbaar.
    beveiligingsprobleem. Wat tot en met #889 kwam is al verwerkt of bewust weggelaten. Alleen Android, de server
    of de site: niet noemen. Lees per nummer de eigen tekst in `docs/CHANGELOG.md` en schrijf alleen wat daar staat.
    Wat een tester van de wijzigingen van 27 en 28 december merkt:
-   - **Downloads** (#888, #895): een trage of weggevallen server houdt de andere downloads niet meer op, en een
-     server die de aanmelding weigert of fouten geeft, houdt alleen zijn eigen downloads op.
-   - **Kijklijst** (#890): het filter Beschikbaar volgt een server die erbij komt of wegvalt. #891 hoort bij
-     hetzelfde: een foutpagina van Plex telt niet meer als "niet op je servers".
-   - **Audiotaal en ondertitels per serie** (#900, #901, en #902 als het meegaat): de keuze die je bij een serie
-     maakt geldt op al je servers waar die serie staat. Schrijf erbij dat een tester al
-     zijn toestellen naar deze build moet bijwerken: een toestel op een oudere build kan de keuzes via iCloud weer
-     weggooien.
-   - **Kijken op meer toestellen** (#898): de app geeft zijn plaats op Pleya Server terug en zegt het als de grens
-     bereikt is. Dat merkt een tester pas tegen een Pleya Server met de nieuwe versie; schrijf dat erbij.
-   - #897 is alleen server en Pleya Web: niet noemen. #899 zit niet in deze build: niet noemen.
+   - **Downloads** (#888, #891, #895): een trage download houdt de andere van die server niet meer op, en een
+     server die wegvalt wacht alleen zelf (#888). Zegt een server dat de aanmelding niet klopt, dan mislukken
+     downloads niet meer meteen: die server wacht en de andere gaan door (#891). Dat wachten telt per account, en
+     drie echte fouten achter elkaar stoppen alleen de downloads van die server (#895).
+   - **Plex** (#891): antwoordt Plex op een titel met een foutpagina dat hij er niet is of niet mag, dan speelt of
+     downloadt Pleya niet langer een bestand uit de cache. Dit gaat niet over de kijklijst.
+   - **Kijklijst** (#890): met het filter Beschikbaar aan blijft een titel staan als een andere server hem nog
+     heeft, ook nadat een server is verwijderd of erbij kwam.
+   - **Audiotaal en ondertitels per serie** (#900, en #901 en #902 voor zover ze meegaan): de keuze die je bij een
+     serie maakt geldt ook op de kopie van een andere server, als Pleya zeker weet dat het dezelfde serie is
+     (hetzelfde TMDB- of TVDB-nummer). Beloof niet "op al je servers": lokale mappen en Pleya Share delen niet.
+     Schrijf erbij dat een tester al zijn toestellen naar deze build moet bijwerken: een toestel op een oudere
+     build kan de keuzes via iCloud weer weggooien.
+   - **Kijken op meer toestellen** (#898): de app geeft zijn plaats op Pleya Server terug als een titel stopt, en
+     start niet maar zegt het als de grens bereikt is. Dat merkt een tester pas tegen een Pleya Server met de
+     nieuwe versie; schrijf dat erbij.
+   - #897 is alleen server en Pleya Web: niet noemen. #899 hoort niet in deze build: niet noemen. Zit het volgens
+     stap 1.5 toch in de vaste sha, noem het dan zoals het in `docs/CHANGELOG.md` staat.
+   - Lees voor je iets schrijft per nummer de PR zelf (`gh pr view <nummer>`) en zijn tekst in het CHANGELOG. Past
+     een regel hierboven daar niet bij, dan gaat het CHANGELOG voor.
 4. Draai `scripts/gen_release_notes.sh`. Door het nieuwe anker hoort in het blok bovenaan alleen te komen wat na
    deze build op `main` kwam.
 5. Commit dit en draai vanuit deze worktree, per gelukt platform:
@@ -333,8 +344,10 @@ enige verschil met wat je bouwde. Een tag houdt die commit vindbaar.
 ## 6a. Voorcontrole voor #899, los van de build
 
 Dit is een aparte controle voor het herstel van beeld-in-beeld op iPhone en iPad (PR #899). Dat herstel zit niet
-in deze build. Doe deze stap na het uploaden, ook als een platform niet lukte. Hij houdt niets tegen: wat niet
-lukt sla je over en schrijf je op. Je merget niets, commit niets en pusht niets in deze stap.
+in deze build. Doe deze stap na het uploaden, als minstens één platform gelukt is, ook als een ander platform
+niet lukte. Stopte de ronde vóór een geslaagde upload, dan sla je deze stap over en schrijf je dat op. Hij houdt
+niets tegen: wat niet lukt sla je over en schrijf je op. Is #899 al gemerged of bestaat de branch niet meer, dan
+sla je punt 2 en 3 over en schrijf je op wat je vond. Je merget niets, commit niets en pusht niets in deze stap.
 
 1. **Het log.** Zoek het toestellog met kenmerk `jrn82` (build 473) alleen op de plek waar het project
    opgehaalde logboeken verwacht of waar een eerdere sessie het in deze projectmap bewaarde. Zoek er niet buiten
@@ -346,11 +359,18 @@ lukt sla je over en schrijf je op. Je merget niets, commit niets en pusht niets 
 2. **De tests.** Maak een aparte worktree op de branch `claude/decoder-sessie-hervatten-2712` van `<github>` en
    noteer de head; verwacht is `69b8684dbc7b24949b5594c396f53880530ac478`. Is hij anders, test dan de head die er
    staat en zeg dat erbij. Draai de RunnerTests van iOS op een simulator, via de wachtrij
-   (`scripts/pleya-heavy run --label tests -- ...`). Noteer geslaagd of mislukt, met de namen van de tests.
+   (`scripts/pleya-heavy run --label tests -- <opdracht>`). De repo beschrijft die opdracht nergens. Lees daarom
+   zelf uit `ios/Runner.xcworkspace` het schema en het testdoel `RunnerTests` af: eerst `flutter pub get` en de
+   voorbereiding van de iOS-build zoals `docs/agents/build-and-brand.md` die noemt, dan `xcodebuild test` op die
+   workspace en dat schema, alleen het doel RunnerTests. Gebruik een verse simulator zonder Pleya-gegevens die je
+   zelf aanmaakt en daarna weer verwijdert: de test draait onder de echte app-id. Kom je er niet uit of twijfel
+   je: sla punt 2 en 3 over en schrijf op waar het stokte. Noteer geslaagd of mislukt, met de namen van de tests.
 3. **De tegenproef.** Haal in die worktree in `forceDraw()` alleen de aanroep van
    `renewDecoderKeptThroughBackground()` tijdelijk weg en draai dezelfde tests opnieuw. De eerste test hoort dan te
-   falen. Noteer welke tests faalden. Zet de regel daarna terug met `git checkout -- <bestand>`, controleer met
-   `git status` dat de worktree schoon is en verwijder alleen deze worktree. Dit is de enige plek in deze ronde
+   falen. Noteer welke tests faalden. Zet de regel daarna terug met `git checkout -- <bestand>` en controleer met
+   `git status` dat de worktree schoon is. Heeft de testrun zelf gevolgde bestanden gewijzigd, zoals
+   `Podfile.lock`, zet die dan ook terug met `git checkout -- <bestand>`; commit ze niet. Verwijder daarna alleen
+   deze worktree. De release-worktree van de build raak je hierbij niet aan. Dit is de enige plek in deze ronde
    waar je code tijdelijk wijzigt.
 4. Zet de uitslag in het verslag onder een eigen kop "Voorcontrole #899": de tellingen per reeks, de geteste
    head, de uitslag van punt 2 en 3, en wat je niet kon vaststellen. Goed is: de tests slagen met het herstel en

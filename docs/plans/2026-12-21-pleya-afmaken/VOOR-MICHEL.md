@@ -31,7 +31,7 @@ Je start een sessie op je Mac, plakt de prompt en hoeft er niet bij te blijven.
 | P5 | Later, je krijgt de prompt | Metingen op de NAS voor thuis rechtstreeks kijken (C-07, fase 0) | Daarna kun je V21 beantwoorden |
 | P6 | Nu, zodra #901 gemerged is; de sessie controleert dat zelf. In een eigen sessie | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | De sessie draait eerst drie proeven op een nagebootste Apple TV. Gaan die goed, dan maakt ze één build voor iPhone, iPad, Apple TV en Mac met alles van na build 473, zet hem met testtips in TestFlight en noemt je het buildnummer. Faalt de app in een proef, dan komt er geen build en krijg je een verslag. Na het uploaden doet ze ook de voorcontrole P7. Hierop wachten de toestelronde, de site en het openzetten van de nieuwe Android-versie |
 | P7 | Niet apart plakken: zit in P6 (stap 6a) | Voorcontrole op de Mac voor #899 (beeld-in-beeld op iPhone en iPad) | De sessie telt in log `jrn82` de meldingen -12903 en -17694 per reeks als ze dat log kan vinden, draait de RunnerTests (die moeten slagen) en draait ze nog eens zonder het herstel (dan moet de eerste falen). De uitslag staat in het verslag van P6. Daarna kan #899 gemerged worden; het herstel komt dan in de build na deze |
-| P8 | Na P6 | [Kijken op meer toestellen, op je server](prompts/server-afspeelsessie.md) | De sessie zet de nieuwe versie van Pleya Server op de testserver, doet daar de ketencontroles en een proef in een echte browser, en stopt dan. Naar je echte server gaat ze alleen als je onder de prompt de regel zet die daar staat; dan gebruikt ze de back-up die je server 's nachts zelf maakte, met een hersteltest op de testserver. De grens voor streamsessies verandert ze niet |
+| P8 | Na P6 | [Kijken op meer toestellen, op je server](prompts/server-afspeelsessie.md) | De sessie zet de nieuwe versie van Pleya Server op de testserver, doet daar de ketencontroles en een proef in een echte browser, en stopt dan. Naar je echte server gaat ze alleen met [jouw eigen regel na de prompt](#ja-voor-de-echte-server); dan gebruikt ze de back-up die je server 's nachts zelf maakte, met een hersteltest op de testserver. De grens voor streamsessies verandert ze niet |
 
 P1 en P3 zijn klaar: bundel 2 en 3 staan sinds 26 december op je echte server
 ([verslag bundel 2](../../qa/2026-12-24-bundel-2.md), [verslag bundel 3](../../qa/2026-12-26-bundel-3.md)).
@@ -45,6 +45,18 @@ P1 en P3 zijn klaar: bundel 2 en 3 staan sinds 26 december op je echte server
 - #841 (ondertitels) is gemerged en gaat mee met de volgende update van je server. #833 wacht op een proef op de testserver en op V10.
 - De verslagen van bundel 2 en 3 (#798 en #871) zijn nagekeken, bijgewerkt en gemerged. #802 is daardoor
   achterhaald; die mag je sluiten.
+
+<a id="ja-voor-de-echte-server"></a>
+
+**Goed om te weten bij P8.** Plak je alleen de prompt, dan werkt de sessie je testserver bij en stopt ze daarna.
+Wil je dat ze in dezelfde ronde ook je echte server bijwerkt, typ dan zelf, helemaal onderaan, na de regel
+`EINDE VAN DE PROMPT`, deze zin:
+
+`Ja, ook naar mijn echte server, op de nachtelijke back-up.`
+
+De sessie telt dat ja alleen als jij het daar zelf hebt getypt. Ze gebruikt dan de back-up die je server
+'s nachts zelf maakte (hooguit 24 uur oud) en doet de hersteltest op de testserver; daarvoor staat tijdelijk een
+kopie van je database op de testserver. Klopt er iets niet, dan rolt ze niet uit.
 
 **Goed om te weten bij P2.** Je weet niet of je de sleutel van de vorige versie nog hebt. De sessie kijkt
 dat na op de vaste plek in de projectmap en stopt als hij er niet is of niet past. Dan hoor je wat er kan.
@@ -92,7 +104,8 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
   Het herstel staat in #899 en is nagekeken. Het wacht alleen nog op de voorcontrole P7, die in P6 zit. Het zit
   dus nog niet in de komende build.
 - **Audiotaal per serie.** Je meldde dat de volgende aflevering weer in het Engels begon. Het herstel staat in
-  #900 (gemerged) en #901 (akkoord, wordt gemerged); beide gaan mee in P6.
+  #900 (gemerged) en #901 (akkoord, wordt gemerged); beide gaan mee in P6. #902 (Pleya Server krijgt alleen de
+  taalkeuze die je net maakte) is na een review in herstel en gaat alleen mee als het op tijd gemerged is.
 
   <a id="audiotaal-bijvangsten"></a>Je zei "Ook gelijk bouwen" over drie bijvangsten. Eén daarvan is gebouwd, twee
   niet:

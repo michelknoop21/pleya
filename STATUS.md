@@ -70,8 +70,8 @@ tegen `origin/main` `76378c435` (merge van #900, nacht van 27 op 28 december) en
   opvolging #889 zijn gemerged en nog niet uitgerold. Nog niet gemerged op 28 december: #899 (iPhone en
   iPad: de decoder vernieuwen na beeld-in-beeld; nagekeken en akkoord, onder voorwaarde van een korte
   voorcontrole op de Mac; gaat niet mee in de komende build), #901 (Jellyfin onthoudt een taalwissel via de
-  bronlijst; akkoord), #902 (Pleya Server krijgt alleen de taalkeuze die de kijker net maakte; gebouwd, nog niet
-  nagekeken) en #896 (niet akkoord bevonden en in de wacht; voor #899 niet nodig). #883 is het
+  bronlijst; akkoord), #902 (Pleya Server krijgt alleen de taalkeuze die de kijker net maakte; in herstel na
+  review) en #896 (niet akkoord bevonden en in de wacht; voor #899 niet nodig). #883 is het
   verslag van de gestopte Mac-ronde en wacht op Michels ja. #715 is gemerged; een echte Plex en een toestel staan nog open. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
   oudere is werk voor REG-02.
 
