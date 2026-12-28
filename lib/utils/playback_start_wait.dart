@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -27,7 +28,8 @@ import 'platform_detector.dart';
 ///
 /// It is for a viewer who is there. The app going to the background ends it, so
 /// nothing plays unseen or is still coming on the return, and on TV so does
-/// Menu, next to what that does on the page.
+/// Menu, next to what that does on the page. So does another page: the viewer
+/// who opens one, or changes tabs, is no longer waiting for this title (V29).
 ///
 /// It also keeps starts apart: of two titles picked shortly after each other
 /// only the last one plays, live TV included, and a version picked from a menu
@@ -53,6 +55,12 @@ class PlaybackStartWait {
   bool _asked = false;
   bool _playNow = false;
   bool _ended = false;
+
+  /// The page the start was pressed on, when that was the page in front.
+  PageRoute<Object?>? _page;
+
+  /// False once that page is hidden behind another tab or a page of the shell.
+  ValueListenable<bool>? _inFront;
 
   static PlaybackStartWait? _latest;
   String? _title;
@@ -141,11 +149,11 @@ class PlaybackStartWait {
       try {
         try {
           final answer = await _orLeft(request());
-          if (_left.isCompleted) return null;
+          if (_leftThePage()) return null;
           if (answer == null || silent == null || !silent(answer)) return answer;
           if (!_asked && await canDoWithout()) return answer;
         } catch (_) {
-          if (_left.isCompleted) return null;
+          if (_leftThePage()) return null;
           if (!_asked && await canDoWithout()) rethrow;
         }
         if (_left.isCompleted || !_context.mounted) return null;
@@ -166,9 +174,10 @@ class PlaybackStartWait {
   void _watch() {
     if (_patience != null || _ended) return;
     _patience = Timer.periodic(MediaServerTimeouts.playbackStartQuestion, (_) {
-      if (!_context.mounted) return cancel();
+      if (!_context.mounted || _elsewhere) return cancel();
       if (!_asked) _ask();
     });
+    _watchPage();
     // Not on inactive: the control center, a call that rings and another window
     // in front of this one leave the viewer where he was.
     _lifecycle = AppLifecycleListener(
@@ -178,6 +187,44 @@ class PlaybackStartWait {
     );
     ProfileSwitchScreen.gateOpen.addListener(_onProfileGate);
     if (PlatformDetector.isTV()) HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  /// Remembers where the viewer stood. Only a page that was in front can be
+  /// left: a start from under a sheet or from a hidden tab is none of this.
+  void _watchPage() {
+    if (!_context.mounted) return;
+    final route = ModalRoute.of(_context);
+    if (route is PageRoute<Object?> && route.isCurrent) _page = route;
+    final inFront = TickerMode.getNotifier(_context);
+    if (!inFront.value) return;
+    _inFront = inFront..addListener(_onInFront);
+  }
+
+  void _onInFront() {
+    // Later: the shell is building the page that takes its place.
+    if (!(_inFront?.value ?? true)) scheduleMicrotask(cancel);
+  }
+
+  /// The viewer is on another page than the one of this start: another tab or
+  /// a page of the shell over it, or another page route in front. A dialog, a
+  /// sheet or a menu is not a page, and neither is the question itself.
+  bool get _elsewhere {
+    if (!(_inFront?.value ?? true)) return true;
+    final page = _page;
+    if (page == null || page.isCurrent || !_context.mounted) return false;
+    Route<Object?>? top;
+    Navigator.of(_context).popUntil((route) {
+      top = route;
+      return true;
+    });
+    return top is PageRoute<Object?> && !identical(top, page);
+  }
+
+  /// True when this start is over, also because the viewer is found
+  /// [_elsewhere] now that the server answers.
+  bool _leftThePage() {
+    if (!_left.isCompleted && _elsewhere) cancel();
+    return _left.isCompleted;
   }
 
   /// Which profile comes next is a choice, and this start was the last one's.
@@ -219,6 +266,7 @@ class PlaybackStartWait {
 
   void _ask() {
     if (_ended || _question != null || !_context.mounted) return;
+    if (_elsewhere) return cancel();
     // A start that began in the background: nobody is there to answer.
     if (_isAway(WidgetsBinding.instance.lifecycleState)) return cancel();
     _asked = true;
@@ -254,6 +302,7 @@ class PlaybackStartWait {
     _patience?.cancel();
     _lifecycle?.dispose();
     ProfileSwitchScreen.gateOpen.removeListener(_onProfileGate);
+    _inFront?.removeListener(_onInFront);
     HardwareKeyboard.instance.removeHandler(_onKey);
     final question = _question;
     if (question != null && question.isActive) _navigator?.removeRoute(question);
