@@ -623,20 +623,19 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
     );
   }
 
-  /// Every episode of [seriesId] in the shared watch order, for the player's
-  /// next and previous episode. The protocol has no queue on the server, so the
-  /// list is read the way [fetchPlayableDescendants] reads it, and holds only
-  /// what the server shows this profile. Null would mean a queue on the server
-  /// (Plex), and a play without a second source then has no next episode.
+  /// Pleya Server has no server-side play queue. Read the existing paged
+  /// descendants and use the shared aired watch order, like Jellyfin and local
+  /// folders, so opening an episode directly also publishes its neighbours.
   ///
   /// Throws when a page did not arrive, as Jellyfin does: the caller keeps the
   /// list for the whole play, and a list with a season missing would send the
   /// viewer past that season.
   Future<List<MediaItem>?> fetchClientSideEpisodeQueue(String seriesId) async {
-    final episodes = [
-      for (final item in await _playableLeaves(seriesId, null, complete: true))
-        if (item.kind == MediaKind.episode) item,
-    ];
+    final episodes = (await _playableLeaves(
+      seriesId,
+      null,
+      complete: true,
+    )).where((item) => item.kind == MediaKind.episode).toList();
     sortEpisodesByWatchOrder(episodes);
     return episodes;
   }

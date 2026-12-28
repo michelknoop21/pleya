@@ -1,11 +1,14 @@
 /// The next and previous episode of a series that plays from Pleya Server,
-/// started the plain way: from the title page of a title with one source, or
-/// from Continue watching, where the player has no title context at all.
+/// beyond what `episode_navigation_service_test.dart` and
+/// `pleya_server_browse_test.dart` already hold (a direct start within one
+/// season, the end of the series, the watch order, a shuffle): a start from
+/// Continue watching, the season boundary, a list that did not arrive whole,
+/// a long series, and two sources.
 ///
 /// The steps are the player's own (`_loadAdjacentEpisodes`): the real
 /// [PleyaServerClient] against the fake server, the real
 /// [EpisodeNavigationService] and [PlaybackStateProvider], then
-/// [adjacentAcrossSources] without a title.
+/// [adjacentAcrossSources].
 library;
 
 import 'package:flutter/material.dart';
@@ -130,19 +133,6 @@ void main() {
 
   int childReads() => server.requests.where((r) => r.contains('/children')).length;
 
-  testWidgets('from the title page, an episode row offers the next and the previous', (tester) async {
-    await pumpHost(tester, () => seedShow({1: 3}));
-    // The row the season list of the title page starts.
-    final rows = (await tester.runAsync(() => pleya.fetchChildrenPage('season1')))!.items;
-    final row = rows.firstWhere((e) => e.id == 's1e2');
-
-    final adjacent = await adjacentOf(tester, row);
-
-    expect(adjacent.next?.id, 's1e3');
-    expect(adjacent.previous?.id, 's1e1');
-    expect(adjacent.next?.serverId, pleya.serverId.toString());
-  });
-
   testWidgets('from Continue watching, without a title, the next episode is offered', (tester) async {
     await pumpHost(tester, () {
       seedShow({1: 3});
@@ -186,20 +176,6 @@ void main() {
     });
 
     expect((await adjacentOf(tester, await read(tester, 's1e1'))).next?.id, 's1e2');
-  });
-
-  testWidgets('Specials follow the regular seasons, never between or before them', (tester) async {
-    // The server lists season 0 first. This backend carries no air date, so the
-    // shared watch order (the one a local folder and a download use) puts the
-    // Specials after the regular run.
-    await pumpHost(tester, () => seedShow({0: 2, 1: 2}));
-
-    final first = await adjacentOf(tester, await read(tester, 's1e1'));
-    expect(first.previous, isNull);
-    expect(first.next?.id, 's1e2');
-    expect((await adjacentOf(tester, await read(tester, 's1e2'))).next?.id, 's0e1');
-    expect((await adjacentOf(tester, await read(tester, 's0e1'))).next?.id, 's0e2');
-    expect((await adjacentOf(tester, await read(tester, 's0e2'))).next, isNull);
   });
 
   testWidgets('two sources, Pleya Server chosen: its own order decides, Specials after the regular run', (

@@ -11,12 +11,12 @@ import 'package:uuid/uuid.dart';
 
 import '../connection/connection.dart';
 import '../media/deferred_subtitle.dart';
+import '../media/episode_collection.dart';
 import '../automation/pleya_verify.dart';
 import '../utils/continue_watching_merge.dart';
 import '../exceptions/identity_lookup_exceptions.dart';
 import '../exceptions/media_server_exceptions.dart';
 import '../media/download_resolution.dart';
-import '../media/episode_collection.dart';
 import '../media/external_rating.dart';
 import '../media/server_administration.dart';
 import '../media/server_authority_guard.dart';

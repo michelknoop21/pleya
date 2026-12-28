@@ -4,42 +4,40 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
-## [2026-12-28] Volgende aflevering bij een serie die via Pleya Server speelt
+## [2026-12-28] Volgende aflevering op Pleya Server: aanvulling op #921
 
-Roadmap A-12, als herstel van een gemelde fout (dat mag de volgorde onderbreken). Unified impact: het gedeelde pad
-van de speler verandert niet; Pleya Server levert nu, net als Jellyfin, Emby en een lokale map, zelf de lijst met
-afleveringen aan dat pad.
+Roadmap A-12. Het herstel zelf staat in de regel hieronder en in het
+[verslag van #921](reports/2026-12-28-pleya-server-next-episode.md); dit is wat PR #922 daar bovenop legt. Unified
+impact: het gedeelde pad van de speler verandert niet.
 
-- **Oorzaak.** De speler haalt de volgende en de vorige aflevering uit een wachtrij. Plex houdt die op de server bij;
-  de andere backends geven de afleveringen van de serie via `fetchClientSideEpisodeQueue`. Pleya Server gaf daar
-  `null`, het antwoord dat "de wachtrij staat op de server" betekent, terwijl het protocol geen wachtrij kent. Er was
-  dus geen wachtrij: geen knop in de bediening, geen kaart bij de aftiteling of aan het eind, niet automatisch door
-  en geen vorige aflevering. Alleen een titel met twee bronnen werkte, omdat die de afleveringen zelf ophaalt.
-- **Herstel.** `PleyaServerClient.fetchClientSideEpisodeQueue` leest de afleveringen langs dezelfde weg als
-  `fetchPlayableDescendants` (bestaande routes, geen wijziging aan het protocol) en geeft ze in de gedeelde
-  kijkvolgorde. De lijst wordt per afspeelscherm één keer gelezen. Wat de server een profiel niet toont staat er niet
-  in.
-- **Een mislukte leesronde.** Komt een pagina niet aan, dan gooit de lezing een fout, zoals Jellyfin dat doet. De
-  speler bewaart dan niets en leest bij de volgende aflevering opnieuw. Een lijst met een gat zou anders de hele
-  speelsessie blijven staan: een seizoen overgeslagen, of geen volgende aflevering meer. Binnen dezelfde aflevering
-  wordt niet opnieuw geprobeerd; die aflevering heeft dan geen knop en geen kaart. De start van het afspelen wacht
-  nergens op.
-- **Bekend.** Pleya Server geeft de app geen uitzenddatum per aflevering, dus Specials komen na de gewone seizoenen,
-  zoals bij een lokale map en bij downloads. Na de laatste gewone aflevering volgt daardoor de eerste Special.
-  Dat geldt nu ook als Pleya Server de gekozen bron van een titel met twee bronnen is; daar volgde eerst niets.
-  Of doorspelen na een finale in de Specials gewenst is, is een vraag voor de eigenaar.
-- **De melding.** De eigenaar bevestigde zijn geval: Apple TV, via Pleya Server, gestart vanuit Verder kijken. Dat
-  is het pad van dit gat als de serie één bron heeft. Waarom hij het pas in build 474 zag staat niet vast; tussen
-  473 en 474 is op dit pad geen verschil nagebootst.
-- **Tests.** `test/pleya_server/pleya_server_next_episode_test.dart` (13 tests, 12 rood zonder het herstel; de twee
-  voor een mislukte leesronde ook rood zonder de strikte lezing), `test/screens/tv/tv_continue_watching_next_episode_test.dart`
-  (kort Select op de kaart in het echte tv-overzicht, met één en met twee bronnen; die met één bron is rood zonder
-  het herstel, de speler zelf wordt niet opgebouwd) en `test/services/episode_navigation_backends_test.dart` voor Plex
-  en een lokale map, die al werkten.
+- **Een mislukte leesronde.** Kwam een pagina met afleveringen niet aan, dan gaf de lezing stil een korte lijst en
+  bewaarde de speler die voor de hele speelsessie: een seizoen overgeslagen (na seizoen 1 direct seizoen 3), of geen
+  volgende aflevering meer, ook niet nadat de server weer antwoordde. Nagebootst op main na #921. De lezing voor de
+  wachtrij gooit nu een fout, zoals Jellyfin dat doet. De speler bewaart dan niets en leest bij de volgende aflevering
+  opnieuw. Binnen dezelfde aflevering wordt niet opnieuw geprobeerd; die aflevering heeft dan geen knop en geen
+  kaart. De start van het afspelen wacht nergens op.
+- **Het gemelde pad getest.** De eigenaar bevestigde zijn geval: Apple TV, via Pleya Server, gestart vanuit Verder
+  kijken. `test/screens/tv/tv_continue_watching_next_episode_test.dart` drukt kort Select op de kaart in het echte
+  tv-overzicht, met één en met twee bronnen; de speler zelf wordt niet opgebouwd. Waarom hij het pas in build 474
+  zag staat niet vast.
+- **Meer tests.** `test/pleya_server/pleya_server_next_episode_test.dart`: Verder kijken, de seizoensgrens, een
+  bekeken aflevering, een ontbrekend afleveringsnummer, een aflevering die de server het profiel niet toont, 360
+  afleveringen in één leesronde, en twee bronnen met Pleya Server als gekozen bron.
+  `test/services/episode_navigation_backends_test.dart`: Plex en een lokale map op hetzelfde pad; die werkten al.
+- **Bekend.** Pleya Server geeft de app geen uitzenddatum per aflevering, dus Specials komen na de gewone seizoenen.
+  Sinds #921 geldt dat ook als Pleya Server de gekozen bron van een titel met twee bronnen is: na de laatste gewone
+  aflevering volgt de eerste Special, waar eerst niets volgde. Nu vastgelegd in een test; of doorspelen in de
+  Specials gewenst is, is een vraag voor de eigenaar.
 - **Pleya Verify.** Nieuw scenario `tvos.player.next-episode-continue-watching`, met een nieuw id `player.next_item`
   op de knop voor het volgende item. Geschreven en door `verify validate`, **niet gedraaid**: geen simulator in deze
   omgeving. Niet op een toestel bekeken. Het scenario en de toestelproef staan in de
   [toestelcontroles](unified-2026-closure.md#toestelcontroles-bundel-1).
+
+## [2026-12-28] Volgende aflevering op Pleya Server
+
+- Bij rechtstreeks afspelen van een aflevering op Pleya Server kon de speler geen vorige of volgende aflevering bepalen, hoewel die in de serie aanwezig waren.
+- Pleya Server vult nu de lokale afleveringswachtrij met alle afleveringen in de gedeelde kijkvolgorde. Dit herstelt ook de beschikbaarheid van de afleveringsbediening op de Apple TV; de fysieke toestelproef blijft open.
+- Een expliciete shufflewachtrij behoudt haar volgorde, ook in de gedeelde speler. Zelfde bronkeuze, geen serverprotocolwijziging.
 
 ## [2026-12-28] Vier kleine verbeteringen met een ja: wachtende start, Zoeken, taallijst en afmeldvraag
 
