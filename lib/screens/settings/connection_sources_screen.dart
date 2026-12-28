@@ -92,26 +92,32 @@ class _ConnectionSourcesScreenState extends State<ConnectionSourcesScreen> {
       _boundProfileId = profile.id;
       _bindings = context.read<ProfileConnectionRegistry>().watchForProfile(profile.id);
     }
-    return SettingsPage(
-      title: Text(connectionSourceTitle(widget.kind)),
-      children: [
-        StreamBuilder<List<Connection>>(
-          stream: _connections,
-          builder: (context, all) => !_scoped
-              ? _deviceList(all.data ?? const [])
-              : StreamBuilder<List<ProfileConnection>>(
-                  stream: _bindings,
-                  builder: (context, pcs) => _profileList(profile, all.data ?? const [], pcs.data ?? const []),
-                ),
-        ),
-      ],
+    // The builders sit around the page, so the rows are the page's own
+    // children and the page draws the one card around them. Inside the list
+    // they would be a single child, and a card of their own would be a card
+    // in a card.
+    return StreamBuilder<List<Connection>>(
+      stream: _connections,
+      builder: (context, all) => !_scoped
+          ? _page(_deviceList(all.data ?? const []))
+          : StreamBuilder<List<ProfileConnection>>(
+              stream: _bindings,
+              builder: (context, pcs) => _page(_profileList(profile, all.data ?? const [], pcs.data ?? const [])),
+            ),
     );
   }
 
+  /// The page with [rows], or with the hint alone when there is none: a
+  /// footnote stands on the page, not in a card.
+  Widget _page(List<Widget> rows) => SettingsPage(
+    title: Text(connectionSourceTitle(widget.kind)),
+    children: rows.isEmpty ? [SettingsFootnote(t.profiles.noConnectionsHint)] : rows,
+  );
+
   /// Pleya Servers and the sources on this device, removed device-wide.
-  Widget _deviceList(List<Connection> all) {
+  List<Widget> _deviceList(List<Connection> all) {
     final authErrorIds = context.watch<MultiServerProvider>().authErrorServerIds.toSet();
-    final rows = [
+    return [
       for (final connection in all)
         if (connectionSourceMatches(widget.kind, connection))
           ConnectionSourceRow(
@@ -129,16 +135,15 @@ class _ConnectionSourcesScreenState extends State<ConnectionSourcesScreen> {
             ),
           ),
     ];
-    return _card(rows);
   }
 
   /// The active profile's connections of this kind, with the profile page's
   /// own remove; a Plex Home profile's parent account is shown and kept.
-  Widget _profileList(Profile? profile, List<Connection> all, List<ProfileConnection> pcs) {
-    if (profile == null) return _card(const []);
+  List<Widget> _profileList(Profile? profile, List<Connection> all, List<ProfileConnection> pcs) {
+    if (profile == null) return const [];
     final byId = {for (final c in all) c.id: c};
     final parent = profile.isPlexHome ? byId[profile.parentConnectionId] : null;
-    final rows = <Widget>[
+    return [
       if (parent != null && connectionSourceMatches(widget.kind, parent))
         ConnectionSourceRow(title: parent.displayLabel, subtitle: t.profiles.plexHomeAccount),
       for (final pc in visibleProfileConnections(profile, pcs))
@@ -151,7 +156,6 @@ class _ConnectionSourcesScreenState extends State<ConnectionSourcesScreen> {
             onRemove: () => unawaited(_remove(profile, connection)),
           ),
     ];
-    return _card(rows);
   }
 
   Future<void> _remove(Profile profile, Connection connection) async {
@@ -174,11 +178,6 @@ class _ConnectionSourcesScreenState extends State<ConnectionSourcesScreen> {
     ).push<bool>(settingsStudioRoute<bool>(context, (_) => EditJellyfinConnectionScreen(connection: connection)));
     if (changed != true || !mounted) return;
     await context.read<ActiveProfileBinder>().rebindIfActive(profile.id);
-  }
-
-  Widget _card(List<Widget> rows) {
-    if (rows.isEmpty) return SettingsFootnote(t.profiles.noConnectionsHint);
-    return SettingsGroup(children: rows);
   }
 }
 

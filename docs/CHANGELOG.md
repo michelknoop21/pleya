@@ -4,6 +4,19 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-28] Bronnen beheren: een kaart om de lijst, niet twee
+
+Roadmap A-24. Melding van Michel met een schermbeeld van de iPhone ("Plex-servers beheren").
+
+- De lijst met bronnen stond in een kaart met een tweede kaart eromheen: twee randen, de binnenste ingesprongen. De
+  pagina stopte de lijst, die zelf al een kaart was, nog eens in een kaart. Zonder bronnen stond de uitleg ook in een
+  kaart.
+- De rijen zijn nu rechtstreeks rijen van de pagina, in een kaart; de uitleg bij een lege lijst staat los op de pagina.
+- Geldt voor alle soorten van dit scherm: Plex, Jellyfin, Emby, Pleya Server en de bronnen op dit toestel.
+- Apple TV: dezelfde rijen in dezelfde volgorde; de pagina is daar een eigen pagina, niet inline.
+- Niet op een toestel bekeken; geen Pleya Verify-scenario raakt dit scherm.
+- Unified impact: alleen presentatie, geen backend- of bronpad geraakt.
+
 ## [2026-12-28] Een serie staat een keer in Taal en ondertitels, en wissen wist alles
 
 Roadmap A-12. Vervolg op [DEC-239 (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld), lid 6.
