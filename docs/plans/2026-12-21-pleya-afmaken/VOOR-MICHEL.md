@@ -91,6 +91,31 @@ gaat niet meer naar kopieën op de server van een ander (V2b, K6). Terug te draa
     - **De samengestelde mockup** toont covers die op bestaande uitgaven lijken. Mag dat beeld zo in
       de openbare repo, of blijft het op de oude branch?
 
+14. <a id="audioboeken"></a>**Audioboeken: acht keuzes, nodig voor het ontwerp begint (AB2).** Geen
+    haast: ze houden nu niets tegen. Er wordt niets ontworpen of gebouwd tot je hebt gekozen.
+    Achtergrond: de [spec voor audioboeken](../2026-12-28-alles-open/AUDIOBOEKEN-SPEC.md#91-open-vragen-en-wie-ze-beantwoordt).
+    Het nummer is dat van de spec.
+    - **A1. De uitgangspunten.** Alleen je eigen Pleya Server als bron; snelheid en slaaptimer in de
+      eerste versie, bladwijzers later; de plek is onder Boeken. Dat zijn antwoorden van de regie
+      die je niet apart zag. Laten staan?
+    - **A4. Eigen domein of onder boeken.** De roadmap noemt audioboeken een nieuw, eigen
+      contentdomein. De spec adviseert iets anders: een audioboek als luisteruitgave van een boek,
+      in hetzelfde model. Dan kan een boek een leesuitgave en een luisteruitgave hebben, maar het
+      wijkt af van de roadmap en hangt aan het boekenvoorstel. Welke van de twee?
+    - **A21. Offline.** Advies: de eerste versie is alleen online. Luisteren zonder verbinding is
+      voor veel luisteraars de belangrijkste wens. Akkoord, of moet offline in de eerste versie?
+    - **A22. Welke toestellen eerst.** Advies: iPhone, iPad en Pleya Web eerst, daarna Android.
+      Akkoord?
+    - **A3. Tv en de Mac-app.** Advies: Apple TV en Android TV later; op de Mac luister je in Pleya
+      Web. Akkoord, of wil je tv of een luisterscherm in de Mac-app eerder?
+    - **A23. Formaten.** Advies: een bestand met hoofdstukken (`.m4b`), een map met `.mp3` of
+      `.m4a`, en een eenvoudige hoofdstukkenlijst ernaast. Nooit bestanden met kopieerbeveiliging.
+      Akkoord?
+    - **A2. De limiet op toestellen.** Je bevestigde eerder een grens op toestellen die tegelijk
+      kijken. Telt een toestel dat luistert daarin mee? Meetellen verandert wat die grens betekent.
+    - **De spec zelf.** Een review maakt de spec niet geaccepteerd; dat doe jij, met de keuzes
+      hierboven.
+
 De rest van dit document is de stand tot 28 december. Bij elke vraag in deel 2 staat nu het antwoord.
 
 <a id="nu"></a>

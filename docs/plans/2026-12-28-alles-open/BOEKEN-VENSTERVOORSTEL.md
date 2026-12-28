@@ -2,8 +2,9 @@
 
 Roadmap: C-03 (S3, S6). Bundel B2 uit het [plan](PLAN.md#spoor-3-e-books). Datum: 28 december 2026.
 Status: **voorstel, niet geaccepteerd.** Een aanvalsgerichte review op de eerste versie zei nee; dit
-is de versie na herstel en na een hercontrole met een punt; die wacht op een laatste blik. Dit
-document opent geen venster.
+is de versie na herstel en na een hercontrole met een punt. De aanvalsgerichte review gaf op 28
+december 2026 akkoord op de gemergede versie (`d70512841`). Het venster blijft dicht tot het besluit
+van Michel na de meting. Dit document opent geen venster.
 
 Gelezen op `origin/main` `4751dc6c7`.
 
@@ -29,7 +30,7 @@ voorwaarde en geen feit:
 | Het besluit om het boekenvenster te openen | Michel | Niet genomen |
 | Het besluit over de sterke controlewaarde ([hoofdstuk 7](#7-het-besluit-over-de-sterke-controlewaarde)) | Michel | Niet genomen |
 | De lezerproef (B2p), voor pakket E | cloudsessie en Mac-sessie | Niet gedaan |
-| Een akkoorde aanvalsgerichte review van dit document | een stoel die het niet schreef | Eerste ronde: nee, acht punten. Hersteld. Hercontrole: nee op een punt (de `href`), ook hersteld; de blik op die regels is niet gedaan |
+| Een akkoorde aanvalsgerichte review van dit document | een stoel die het niet schreef | Eerste ronde: nee, acht punten. Hersteld. Hercontrole: nee op een punt (de `href`), ook hersteld. Akkoord op 28 december 2026, op de gemergede versie (`d70512841`) |
 
 **Unified impact.** Boeken komen alleen van Pleya Server
 ([DEC-128](../../DECISIONS.md#dec-128-e-books-worden-een-contentdomein-van-pleya-server-als-ps-14-en-ps-15)).

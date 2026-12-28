@@ -13,8 +13,11 @@ Dit plan **vervangt als werkvolgorde** het
 - [Antwoorden](ANTWOORDEN.md): de 75 beantwoorde vragen en wat bij Michel blijft.
 - [Boekenonderzoek](BOEKEN-ONDERZOEK.md): wat grote opensourceprojecten doen met boeken.
 - [Herijking van de boekenbranch](BOEKEN-HERIJKING.md): de uitkomst van B0.
-- [Venstervoorstel boeken](BOEKEN-VENSTERVOORSTEL.md): het voorstel van B2. Niet gereviewd, niet
-  geaccepteerd; het opent geen venster.
+- [Venstervoorstel boeken](BOEKEN-VENSTERVOORSTEL.md): het voorstel van B2. Aanvalsgericht
+  gereviewd, akkoord op 28 december 2026 op de gemergede versie (`d70512841`). Niet geaccepteerd; het
+  opent geen venster. Dat doet alleen Michel, na de meting op echte toestellen.
+- [Spec audioboeken](AUDIOBOEKEN-SPEC.md): de spec van AB1. Niet geaccepteerd; ze geeft geen
+  bouwrecht en opent geen venster.
 - Het [besluit van 28 december, DEC-240](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie).
 
 ## Context
@@ -208,7 +211,7 @@ De volgorde in de roadmap is strikt: eerst een spec, dan ontwerp met akkoord, da
 
 | Bundel | Wat | Omvang | Poort ervoor | Bewijs erna | Wie | ID |
 | --- | --- | --- | --- | --- | --- | --- |
-| AB1 | De spec. Vast uitgangspunt: alleen de eigen Pleya Server als bron; afspeelsnelheid en slaaptimer in de eerste versie, bladwijzers later; de plek is onder Boeken | middel | geen; mag nu (Boek 15) | onafhankelijke review van de spec | cloudsessie | D-04 |
+| AB1 | De spec. Vast uitgangspunt: alleen de eigen Pleya Server als bron; afspeelsnelheid en slaaptimer in de eerste versie, bladwijzers later; de plek is onder Boeken. De spec: [AUDIOBOEKEN-SPEC.md](AUDIOBOEKEN-SPEC.md) | middel | geen; mag nu (Boek 15) | onafhankelijke review van de spec | cloudsessie | D-04 |
 | AB2 | Het ontwerp voor elke app waar het komt en voor Pleya Web | groot | AB1 akkoord | een aparte reviewer; **akkoord van Michel voor de bouw** | cloudsessie, eigenaar | D-05 |
 | AB3 | De bouw: eerst de server, daarna app en web | groot | AB2 akkoord; een eigen venster | servertests, veilige migratie, echt afspelen met voortgang, een eigen release | alle drie | D-06 |
 
