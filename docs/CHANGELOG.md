@@ -49,6 +49,35 @@ en E-04; A-06 en A-17 voor de twee punten die niet gebouwd zijn. De antwoorden s
   loopt alle vier de backends langs. App 21 is een gedeeld scherm zonder backendverschil. App 35 raakt de app
   niet.
 
+## [2026-12-28] Volgende aflevering op Pleya Server: aanvulling op #921
+
+Roadmap A-12. Het herstel zelf staat in de regel hieronder en in het
+[verslag van #921](reports/2026-12-28-pleya-server-next-episode.md); dit is wat PR #922 daar bovenop legt. Unified
+impact: het gedeelde pad van de speler verandert niet.
+
+- **Een mislukte leesronde.** Kwam een pagina met afleveringen niet aan, dan gaf de lezing stil een korte lijst en
+  bewaarde de speler die voor de hele speelsessie: een seizoen overgeslagen (na seizoen 1 direct seizoen 3), of geen
+  volgende aflevering meer, ook niet nadat de server weer antwoordde. Nagebootst op main na #921. De lezing voor de
+  wachtrij gooit nu een fout, zoals Jellyfin dat doet. De speler bewaart dan niets en leest bij de volgende aflevering
+  opnieuw. Binnen dezelfde aflevering wordt niet opnieuw geprobeerd; die aflevering heeft dan geen knop en geen
+  kaart. De start van het afspelen wacht nergens op.
+- **Het gemelde pad getest.** De eigenaar bevestigde zijn geval: Apple TV, via Pleya Server, gestart vanuit Verder
+  kijken. `test/screens/tv/tv_continue_watching_next_episode_test.dart` drukt kort Select op de kaart in het echte
+  tv-overzicht, met één en met twee bronnen; de speler zelf wordt niet opgebouwd. Waarom hij het pas in build 474
+  zag staat niet vast.
+- **Meer tests.** `test/pleya_server/pleya_server_next_episode_test.dart`: Verder kijken, de seizoensgrens, een
+  bekeken aflevering, een ontbrekend afleveringsnummer, een aflevering die de server het profiel niet toont, 360
+  afleveringen in één leesronde, en twee bronnen met Pleya Server als gekozen bron.
+  `test/services/episode_navigation_backends_test.dart`: Plex en een lokale map op hetzelfde pad; die werkten al.
+- **Bekend.** Pleya Server geeft de app geen uitzenddatum per aflevering, dus Specials komen na de gewone seizoenen.
+  Sinds #921 geldt dat ook als Pleya Server de gekozen bron van een titel met twee bronnen is: na de laatste gewone
+  aflevering volgt de eerste Special, waar eerst niets volgde. Nu vastgelegd in een test; of doorspelen in de
+  Specials gewenst is, is een vraag voor de eigenaar.
+- **Pleya Verify.** Nieuw scenario `tvos.player.next-episode-continue-watching`, met een nieuw id `player.next_item`
+  op de knop voor het volgende item. Geschreven en door `verify validate`, **niet gedraaid**: geen simulator in deze
+  omgeving. Niet op een toestel bekeken. Het scenario en de toestelproef staan in de
+  [toestelcontroles](unified-2026-closure.md#toestelcontroles-bundel-1).
+
 ## [2026-12-28] Volgende aflevering op Pleya Server
 
 - Bij rechtstreeks afspelen van een aflevering op Pleya Server kon de speler geen vorige of volgende aflevering bepalen, hoewel die in de serie aanwezig waren.

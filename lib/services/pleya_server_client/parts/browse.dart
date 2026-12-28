@@ -574,36 +574,67 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
     int? size,
     AbortController? abort,
   }) async {
-    final direct = await _everyChild(parentId, abort);
-    final leaves = <MediaItem>[];
-    for (final child in direct) {
-      if (child.kind == MediaKind.season || child.kind == MediaKind.show) {
-        leaves.addAll((await _everyChild(child.id, abort)).where((item) => item.kind.isPlayable));
-      } else if (child.kind.isPlayable) {
-        leaves.add(child);
-      }
-    }
+    final leaves = await _playableLeaves(parentId, abort);
     final offset = start ?? 0;
     final window = leaves.skip(offset).take(size ?? leaves.length).toList();
     return LibraryPage(items: window, totalCount: leaves.length, offset: offset);
   }
 
+  /// With [complete], a page that did not arrive throws instead of ending the
+  /// list early.
+  Future<List<MediaItem>> _playableLeaves(String parentId, AbortController? abort, {bool complete = false}) async {
+    final direct = await _everyChild(parentId, abort, complete: complete);
+    final leaves = <MediaItem>[];
+    for (final child in direct) {
+      if (child.kind == MediaKind.season || child.kind == MediaKind.show) {
+        leaves.addAll((await _everyChild(child.id, abort, complete: complete)).where((item) => item.kind.isPlayable));
+      } else if (child.kind.isPlayable) {
+        leaves.add(child);
+      }
+    }
+    return leaves;
+  }
+
   /// A long-running series has more episodes than one page holds.
-  Future<List<MediaItem>> _everyChild(String parentId, AbortController? abort) async {
+  Future<List<MediaItem>> _everyChild(String parentId, AbortController? abort, {bool complete = false}) async {
     final children = <MediaItem>[];
     while (true) {
-      final page = await fetchChildrenPage(parentId, start: children.length, size: _maxPageSize, abort: abort);
+      final page = complete
+          ? await _childrenPageOrThrow(parentId, start: children.length, abort: abort)
+          : await fetchChildrenPage(parentId, start: children.length, size: _maxPageSize, abort: abort);
       children.addAll(page.items);
       if (page.items.isEmpty || children.length >= page.totalCount) return children;
     }
   }
 
+  /// A page of children that throws when the server did not give it, as a
+  /// strict hub read does. Its own ledger scope: this walk counts the rows it
+  /// knows, the plain one every row.
+  Future<LibraryPage<MediaItem>> _childrenPageOrThrow(String parentId, {required int start, AbortController? abort}) {
+    if (!wireCapabilities.browse) return Future.value(const LibraryPage(items: [], totalCount: 0));
+    return _walkPage(
+      path: '/items/${Uri.encodeComponent(parentId)}/children',
+      ledgerKey: PleyaServerCursorLedger.key(scope: 'children-complete:$parentId', sort: 'natural'),
+      offset: start,
+      limit: _maxPageSize,
+      parentId: parentId,
+      abort: abort,
+      itemFilter: (_) => true,
+    );
+  }
+
   /// Pleya Server has no server-side play queue. Read the existing paged
   /// descendants and use the shared aired watch order, like Jellyfin and local
   /// folders, so opening an episode directly also publishes its neighbours.
+  ///
+  /// Throws when a page did not arrive, as Jellyfin does: the caller keeps the
+  /// list for the whole play, and a list with a season missing would send the
+  /// viewer past that season.
   Future<List<MediaItem>?> fetchClientSideEpisodeQueue(String seriesId) async {
-    final episodes = (await fetchPlayableDescendants(
+    final episodes = (await _playableLeaves(
       seriesId,
+      null,
+      complete: true,
     )).where((item) => item.kind == MediaKind.episode).toList();
     sortEpisodesByWatchOrder(episodes);
     return episodes;

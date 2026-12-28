@@ -652,6 +652,10 @@ class AutomationIds {
   /// icon it draws. On TV the player opens with this button focused.
   static const String playerPlayPause = 'player.play_pause';
 
+  /// The next-item button in the player bar; `state.enabled` is whether the
+  /// player has a next episode (or queue item) to go to.
+  static const String playerNextItem = 'player.next_item';
+
   /// An action button on the TV offline Home (`TvOfflineHomeScreen`),
   /// suffixed `reconnect` or `manage_servers`.
   static const String offlineHomeAction = 'offline_home.action';
@@ -1303,6 +1307,7 @@ class AutomationIds {
     {'id': tvCatalogState, 'role': 'region', 'instanceable': true},
     {'id': tvCatalogHeader, 'role': 'region', 'instanceable': true},
     {'id': playerPlayPause, 'role': 'button', 'instanceable': false},
+    {'id': playerNextItem, 'role': 'button', 'instanceable': false},
     {'id': offlineHomeAction, 'role': 'button', 'instanceable': true},
     {'id': profileTile, 'role': 'grid.item', 'instanceable': true},
     {'id': profileSwitch, 'role': 'button', 'instanceable': false},
