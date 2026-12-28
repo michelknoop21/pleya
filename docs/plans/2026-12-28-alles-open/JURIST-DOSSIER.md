@@ -1,65 +1,81 @@
 # Dossier voor de jurist
 
-Roadmap: E-02, met E-05 voor Big P. Unified impact: geen. Hoort bij rij REL-9 en REL-10 van het
-[plan voor alles wat open staat](PLAN.md).
+## Voor de eigenaar, niet meesturen
 
-Stand: `main` op `228966082`, 28 december 2026. Verzendklaar, nog niet verzonden.
+Werknotities. De tekst om door te sturen begint onder de streep, bij "De situatie".
 
-**Benaderen en betalen doet de eigenaar zelf.** Dit stuk is de tekst die hij doorstuurt. Niemand anders
-verstuurt het, vraagt een offerte aan of geeft een opdracht.
+- Roadmap: E-02, met E-05 voor Big P. Unified impact: geen. Hoort bij rij REL-9 en REL-10 van het
+  [plan voor alles wat open staat](PLAN.md).
+- Stand: `main` op `228966082`, 28 december 2026. Verzendklaar, nog niet verzonden.
+- **Benaderen en betalen doe je zelf.** Niemand anders verstuurt dit, vraagt een offerte aan of geeft
+  een opdracht.
+- Vul bij het verzenden zelf je naam, de datum en de aanhef aan. De naam van de jurist en het advies
+  zelf komen niet in de repo.
+- De documenten spreken van "de tien vragen". Het zijn er meer: tien in de licentiefeiten, vijf in de
+  inventaris (waarvan één dezelfde is als vraag 1) en vier punten voor Big P in de roadmap. Met de vier
+  nieuwe van 28 december telt dit dossier 22 vragen.
+- De vragen in deel 1, 2 en 3 stonden al in de repo en zijn overgenomen. Namen zijn vervangen en een
+  inschatting tussen haakjes bij vraag 12 is weggelaten. Deel 4 is nieuw en zo gemarkeerd.
+- **Open: privacy en voorwaarden.** Die horen bij de toets (R5 op je lijst; Emby op de privacypagina
+  gaat volgens App 35 mee), maar er staan nog geen vragen over op papier. Het dossier zegt dat en vraagt
+  de jurist mee te kijken. Wil je er zelf vragen bij, zet ze erbij voor je verstuurt.
+- Twee feiten in de tekst moet je zelf bevestigen: dat je Google Play nu niet gebruikt (situatie,
+  punt 5) en dat je de beelden en de stem van Big P zelf hebt gemaakt (punt 8, uit DEC-181).
+- De tekst tutoyeert de jurist. Pas dat aan als je dat anders wilt.
 
-Dit dossier bevat geen juridisch oordeel van ons. Waar een inschatting staat, is dat een inschatting.
-
-## Zo lees je dit
-
-- **[nagekeken]** betekent: op 28 december in de code of de bestanden van de repo gecontroleerd.
-- **[gelezen]** betekent: overgenomen uit een document in de repo, niet opnieuw gecontroleerd.
-- Paden zijn paden in de repo. De repo is openbaar.
-- De vragen in deel 1, 2 en 3 stonden al in de repo. Ze zijn overgenomen, niet herschreven. Alleen de
-  naam van de maker van Plezy is vervangen door "de maker van Plezy".
-- Deel 4 is nieuw, van 28 december, en als aanvulling gemarkeerd.
-
-De documenten spreken van "de tien vragen". Het zijn er meer. Er stonden tien vragen in de
-licentiefeiten, vijf in de inventaris (waarvan één dezelfde is als vraag 1) en vier punten voor Big P in
-de roadmap. Met de drie nieuwe van vandaag telt dit dossier 21 vragen.
+---
 
 ## De situatie
 
 Ik maak Pleya. Het is een app om je eigen films en series te kijken, op iPhone, iPad, Apple TV, Mac,
 Android, Windows en Linux. Ik ben een eenmanszaak. Ik ben geen ontwikkelaar en geen
-jurist.
+jurist. Ik geef zelf geen juridisch oordeel. Waar ik iets inschat, staat dat erbij.
 
-1. **Pleya is een afgeleid werk.** De app is een fork van Plezy, een opensourceproject onder GPL-3.0.
-   Pleya valt daardoor zelf onder GPL-3.0. De broncode staat in een openbare repo. [nagekeken: `LICENSE`,
-   `NOTICE` regel 4 tot en met 7]
+Leeswijzer:
+
+- **[nagekeken]** betekent: op 28 december 2026 in de code of de bestanden gecontroleerd.
+- **[gelezen]** betekent: overgenomen uit een document, niet opnieuw gecontroleerd.
+- De **repo** is de openbare plek waar de broncode staat. Paden in dit stuk zijn paden in die repo.
+- Een **commit** is één vastgelegde stand van de broncode. Een **tag** is een naam bij zo'n stand. Een
+  **build** is de app zoals hij uit één commit is gemaakt. Een **podspec** is een bestandje met
+  gegevens over een pakket, waaronder de licentie die de maker opgeeft.
+
+1. **Waar Pleya vandaan komt.** De code van Pleya is begonnen als kopie (fork) van Plezy, een
+   opensourceproject dat onder GPL-3.0 staat. Ik breng Pleya uit onder GPL-3.0. De broncode staat in een
+   openbare repo. [nagekeken: `LICENSE`, `NOTICE` regel 4 tot en met 7]
 2. **Wat er van mij bij kwam.** Veel eigen code in de app, en drie losse programma's die niet uit Plezy
    komen: Pleya Server, Pleya Web en een kleine deelserver. [gelezen: de inventaris van 22 december]
 3. **Wat er van anderen in zit.** De speler is gebouwd op mpv en FFmpeg, in een GPL-variant. Daarnaast
-   202 Dart-pakketten, waarvan vier onder GPL-3.0 en twee onder MPL-2.0. [nagekeken: telling op
+   202 Dart-pakketten, waarvan 144 in de app. Van die 144 staan er vier onder GPL-3.0 en twee onder
+   MPL-2.0. [nagekeken: telling op
    `pubspec.lock`; gelezen: de bouwvlaggen van mpv en FFmpeg in de licentiefeiten]
 4. **Geld.** De eerste publieke release is gratis. Dat is een werkaanname; de prijs bevestig ik zelf
    voor het indienen. Later wordt Pleya mogelijk betaald, of krijgt het een betaald deel. Er is nog geen
    aankoopcode gebouwd. [gelezen: [ANTWOORDEN](ANTWOORDEN.md#app-36), App 1 en 2]
 5. **Hoe het bij mensen komt.** Via de App Store en TestFlight voor Apple. Voor Android via een eigen
-   downloadpagina op mijn site, nu als testversie. Windows komt na de eerste release.
+   downloadpagina op mijn site, nu als testversie. Google Play gebruik ik nu niet. Windows komt na de
+   eerste release.
    [nagekeken: `website/src/routes/install/+page.svelte`; gelezen: ANTWOORDEN, App 31]
 6. **De server.** Pleya Server is een programma dat iemand zelf thuis draait, in een container. Er zit
    een FFmpeg uit Debian in. [nagekeken: `pleya_server/Dockerfile`]
 7. **Diensten van anderen.** De app praat met Plex, Jellyfin en Emby, en met diensten als Trakt en
    TMDB. Pleya is van geen van die partijen en belooft niets namens hen. `NOTICE` zegt dat voor de
    merken die het noemt. [nagekeken: `NOTICE` regel 9 tot en met 12]
-8. **Big P.** De mascotte van Pleya. Naam, figuur, beelden en stem zijn van mij en ik wil ze buiten de
-   GPL houden. Ze staan nu nog in de openbare repo. [gelezen: DEC-181 in `docs/DECISIONS.md`; nagekeken:
-   `assets/branding/bigp`, `assets/audio/bigp`]
+8. **Big P.** De mascotte van Pleya. Naam, figuur, beelden en stem heb ik zelf bedacht en gemaakt. Ik
+   wil ze buiten de GPL houden. De beelden en de stem staan sinds oktober 2026 in de openbare repo, en
+   in de geschiedenis daarvan. Volgens mijn eigen besluit blijven kopieën die al onder de GPL zijn
+   verspreid onder de GPL. [gelezen: DEC-181 in `docs/DECISIONS.md` en E-05 in `docs/ROADMAP.md`;
+   nagekeken: `assets/branding/bigp`, `assets/audio/bigp`, `website/src/lib/assets/bigp`,
+   `docs/assets/tvos-unified/src/assets/bigp`, en de datum van de eerste commit]
 
 ## Wat ik vraag
 
 Een antwoord per vraag, zo kort als het kan. Bij elke vraag staat waarom ik het wil weten, welke
-stukken erbij horen, en wat wij doen zolang er geen antwoord is. Als een vraag verkeerd gesteld is, hoor
+stukken erbij horen, en wat ik doe zolang er geen antwoord is. Als een vraag verkeerd gesteld is, hoor
 ik dat ook graag.
 
-Wat het zwaarst weegt: vraag 1, 3 en 4 gaan over de eerste release in de App Store. Die wacht op het
-antwoord. Vraag 10 en N3 gaan over later geld vragen. De rest kan daarna.
+Indienen bij Apple wacht op deze toets. Vraag 1 tot en met 9 gaan ook over een gratis app. Vraag 10 en
+N3 gaan over later geld vragen. Wat volgens jou kan wachten, hoor ik graag.
 
 ## Deel 1: de tien vragen
 
@@ -83,9 +99,9 @@ Mogen ML Kit en Cronet via Play Services, met voorwaarden van Google, in dezelfd
 GPL-3.0-code?
 
 - **Waarom:** ML Kit leest de QR-code bij het koppelen, Cronet doet netwerkverkeer. Als het niet mag,
-  moeten ze eruit of anders.
+  haal ik ze eruit of vervang ik ze.
 - **Stukken:** licentiefeiten punt 2 (Wat er verder meekomt), `android/app/build.gradle.kts`.
-- **Tot er antwoord is:** we veranderen niets aan Android. Het punt staat open op de checklist.
+- **Tot er antwoord is:** ik verander niets aan Android. Het punt staat open op de checklist.
 
 ### Vraag 3: broncode van kant-en-klare onderdelen
 
@@ -106,7 +122,7 @@ minimaal in?
 - **Waarom:** het scherm is niet compleet. Ik wil weten wat er minimaal in moet voor ik uitbreng.
 - **Stukken:** `lib/screens/settings/licenses_screen.dart`, `lib/utils/native_licenses.dart`,
   `lib/utils/bundled_licenses.dart`, `assets/licenses/`, `NOTICE` regel 20 tot en met 26.
-- **Tot er antwoord is:** we vullen het scherm aan waar de lijst en de versie vaststaan. `NOTICE` zegt
+- **Tot er antwoord is:** ik vul het scherm aan waar de lijst en de versie vaststaan. `NOTICE` zegt
   wat nog ontbreekt.
 
 ### Vraag 5: lettertypen
@@ -139,7 +155,7 @@ Welke licentie geldt als het bestand en de metadata van een pakket elkaar tegens
 - **Waarom:** het licentiebestand zegt GPL-3.0, de twee podspecs zeggen MIT.
 - **Stukken:** `third_party/universal_gamepad/LICENSE`,
   `third_party/universal_gamepad/ios/universal_gamepad.podspec` regel 10, en dezelfde regel in `macos/`.
-- **Tot er antwoord is:** we rekenen het pakket tot de GPL-3.0-pakketten, zoals het rapport doet. De
+- **Tot er antwoord is:** ik reken het pakket tot de GPL-3.0-pakketten, zoals het rapport doet. De
   vraag aan de maker is nog niet gesteld.
 
 ### Vraag 8: gsap op de website
@@ -163,8 +179,9 @@ krijgen?
 
 ### Vraag 10: betaalde ontgrendeling
 
-Past een betaalde ontgrendeling (E-01 en E-03 in de roadmap) bij een app onder de GPL? Wat betekent het
-als anderen de code zelf bouwen, zonder te betalen?
+Past een betaalde ontgrendeling in de app (een gratis en een betaalde versie, met aankoop in de app;
+E-01 en E-03 in de roadmap) bij een app onder de GPL? Wat betekent het als anderen de code zelf bouwen,
+zonder te betalen?
 
 - **Waarom:** dit bepaalt of en hoe ik er later geld voor kan vragen.
 - **Stukken:** `docs/ROADMAP.md` (E-01 en E-03), ANTWOORDEN App 1 en 2.
@@ -177,7 +194,9 @@ Bron: [inventaris van 22 december, Open vragen voor een jurist](../../reports/20
 [gelezen] De inventaris telt vijf vragen. De vijfde is dezelfde als vraag 1 hierboven en staat hier niet
 nog een keer.
 
-Deze vier gaan over een andere wens: delen van de code later gesloten kunnen houden. Voor alle vier
+Deze vier gaan over een andere wens: delen van de code later gesloten kunnen houden. Met "de
+kandidaten" bedoel ik Pleya Server, Pleya Web en de deelserver: programma's die niet uit Plezy komen.
+Voor alle vier
 geldt hetzelfde zolang er geen antwoord is: er verandert geen licentie en er verhuist geen code. Alles
 blijft onder GPL-3.0 in de openbare repo.
 
@@ -209,7 +228,8 @@ Wat betekenen de overnames uit punt 3 van de inventaris voor de kandidaten, en z
 Klopt de aanname dat een vertaling naar een andere taal afgeleid werk blijft, en wat is er nodig voor
 een houdbare clean-room herbouw?
 
-- **Waarom:** ik vroeg of een ombouw naar een andere taal Pleya onder de GPL uit haalt.
+- **Waarom:** ik wil weten of Pleya nog onder de GPL valt als de app in een andere programmeertaal
+  wordt herschreven.
 - **Stukken:** inventaris (Aanleiding, Wat dit betekent).
 - **Daarbij:** de roadmap sluit een herbouw van de app uit. Er wordt niets herbouwd.
 
@@ -217,7 +237,7 @@ een houdbare clean-room herbouw?
 
 Bron: [E-05 in de roadmap](../../ROADMAP.md#e-05-big-p-als-eigen-werk) en DEC-181 in
 `docs/DECISIONS.md`. [gelezen] De roadmap noemt vier punten voor de juridische toets. Ze staan daar als
-onderwerpen, niet als vragen. Hieronder staan ze als vraag, zonder iets toe te voegen.
+onderwerpen, niet als vragen. Ik heb ze hier als vraag opgeschreven.
 
 Het gaat om naam, figuur, beelden en stem. Niet om de code en de ontwerpschetsen rond Big P; die blijven
 onder de GPL. [gelezen: ANTWOORDEN, App 25]
@@ -246,7 +266,7 @@ Hebben anderen bijgedragen aan het materiaal van Big P, en wat betekent dat?
 
 Past een uitgeleverde app met de beelden bij GPLv3, als de broncode ze niet meer bevat?
 
-- **Waarom:** dat is precies het plan: de beelden naar een besloten plek, de app haalt ze bij het bouwen
+- **Waarom:** dat is het plan: de beelden naar een besloten plek, de app haalt ze bij het bouwen
   op.
 - **Stukken:** roadmap E-05 (Scope), `NOTICE`.
 
@@ -262,7 +282,7 @@ dossier.
 
 ## Deel 4: aanvulling van 28 december
 
-**Nieuw.** Deze drie vragen stonden nog niet in een vragenlijst. Ze komen uit het
+**Nieuw.** Deze vier vragen stonden nog niet in een vragenlijst. Ze komen uit het
 [boekenonderzoek](BOEKEN-ONDERZOEK.md#lezers-en-licenties) en de [antwoorden](ANTWOORDEN.md) van
 28 december. Er is nog niets van gebouwd.
 
@@ -275,9 +295,9 @@ syncserver) mee in een app onder GPL-3.0, en mag die app daarmee in de App Store
 - **Waarom:** de keuze van de lezer hangt hiervan af. Wat er eenmaal in zit, haal je er niet snel uit.
 - **Stukken:** [boekenonderzoek, Lezers en licenties](BOEKEN-ONDERZOEK.md#lezers-en-licenties) en de
   bronnenlijst daaronder.
-- **Tot er antwoord is:** we kiezen de BSD-versie waar die bestaat. Code onder AGPL nemen we niet over,
-  niet in de server en niet in de apps. Van de andere servers bekijken we alleen hoe ze werken; hun code
-  nemen we niet over. Beveiligde boeken ontsleutelen we niet.
+- **Tot er antwoord is:** ik kies de BSD-versie waar die bestaat. Code onder AGPL neem ik niet over,
+  niet in de server en niet in de apps. Van de andere servers bekijk ik alleen hoe ze werken; hun code
+  neem ik niet over. Beveiligde boeken ontsleutelt Pleya niet.
 
 ### Vraag N2: gegevensbronnen voor boeken
 
@@ -301,15 +321,27 @@ gratis versie al hebben?
 - **Waarom:** vraag 10 gaat over de betaalde ontgrendeling zelf. Deze vraag gaat over de overstap, en
   over wat ik nu al moet vermijden om die overstap niet dicht te zetten.
 - **Stukken:** ANTWOORDEN App 1 en 2, `docs/ROADMAP.md` (E-01, E-03), boekenonderzoek.
-- **Tot er antwoord is:** hetzelfde als bij vraag 10. We nemen niets op waarvan de voorwaarden een
+- **Tot er antwoord is:** hetzelfde als bij vraag 10. Ik neem niets op waarvan de voorwaarden een
   betaalde app uitsluiten.
+
+### Vraag N4: MPL-2.0, Python-2.0 en LGPL-3.0
+
+Over deze licenties was nog geen vraag gesteld. In de app zitten twee pakketten onder MPL-2.0 (`dbus`
+en `nm`, alleen voor Linux). In het gereedschap waarmee Pleya Web wordt getest en gebouwd zitten 14
+pakketten onder MPL-2.0 en één onder Python-2.0. Bij het bouwen van de website doen 14 varianten van
+`sharp` mee onder LGPL-3.0. Vraagt een van deze licenties iets van mij, in de app, in wat ik uitlever of
+in de repo?
+
+- **Waarom:** ze staan in de telling, maar in geen enkele vraag.
+- **Stukken:** [licentiefeiten](../../reports/2026-12-26-licentiefeiten.md) punt 1 en 4, `pubspec.lock`,
+  `pleya_web/bun.lock`, `website/bun.lock`.
+- **Tot er antwoord is:** er verandert niets.
 
 ## Wat er niet in staat
 
-- **Privacy en voorwaarden.** De lijst voor de eigenaar noemt bij de juridische toets ook voorwaarden en
-  privacy. Daar staan in de repo geen uitgeschreven vragen voor. Ik heb er hier geen verzonnen. De
-  privacypagina van de site staat in `website/src/routes/privacy/+page.svelte`; Emby komt daar nog bij
-  (ANTWOORDEN, App 35). Als de privacypagina mee moet in de toets, zeg ik dat er zelf bij.
+- **Privacy en voorwaarden.** Die horen bij deze toets, maar hierover heb ik nog geen vragen op
+  papier. De privacyverklaring staat in bijlage 10; Emby komt daar nog bij. Voorwaarden voor gebruikers
+  heb ik nog niet. Wil je meekijken of daar vragen over nodig zijn?
 - **Geen oordeel over de afhankelijkheden.** De tellingen in bijlage 2 zeggen wat er in zit, niet of het
   mag.
 - **Niet nagekeken in een gebouwde app.** Er is geen uitgeleverd pakket geopend. Wat niet kon worden
@@ -325,6 +357,8 @@ Alle paden zijn paden in de openbare repo.
 3. [Licentie-inventaris van 22 december](../../reports/2026-12-22-licentie-inventaris.md): wat van Plezy
    komt en wat niet.
 4. [Boekenonderzoek](BOEKEN-ONDERZOEK.md): lezers, licenties en gegevensbronnen.
+
+   De uitleg over wat een licentie betekent in bijlage 3 en 4 is een eigen inschatting, niet getoetst.
 5. [Antwoorden van 28 december](ANTWOORDEN.md): App 1, 2, 3 en 25, Boek 5 en 11.
 6. `docs/ROADMAP.md`: E-01 tot en met E-05.
 7. `docs/DECISIONS.md`: DEC-181 over Big P.
@@ -335,9 +369,9 @@ Alle paden zijn paden in de openbare repo.
 
 ## Verzonden
 
+Naam, datum en aanhef vul ik zelf aan bij het verzenden.
+
 | | |
 | --- | --- |
-| Naam | |
-| Datum | |
-| Verzonden aan | |
+| Verzonden op | |
 | Antwoord binnen op | |

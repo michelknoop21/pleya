@@ -202,7 +202,7 @@ ander document.
 | Punt | Stand | Bewijs | Hoe |
 | --- | --- | --- | --- |
 | `LICENSE` staat er en is GPL-3.0 | Ja. De ongewijzigde tekst van versie 3, 674 regels | `LICENSE` regel 1 en 2, slot op regel 621 | Nagekeken |
-| Overzicht van afhankelijkheden, app | Klopt met `pubspec.lock`: 202 pakketten, waarvan 181 van pub.dev, 9 uit git, 7 uit een map en 5 uit de SDK. Van de 181 is het `LICENSE`-bestand van de vastgelegde versie opnieuw ingedeeld: 125 BSD, 43 MIT, 7 Apache-2.0, 2 GPL-3.0, 2 MPL-2.0 en 2 met twee licenties. Dat is gelijk aan [punt 1](#1-dart-pakketten). `pubspec.lock` is sinds 26 december niet gewijzigd | `pubspec.lock`; `git diff cef010ae7..228966082 -- pubspec.lock` is leeg | Nagekeken |
+| Overzicht van afhankelijkheden, app | Klopt met `pubspec.lock`: 202 pakketten, waarvan 181 van pub.dev, 9 uit git, 7 uit een map en 5 uit de SDK. Van de 181 is het `LICENSE`-bestand van de vastgelegde versie opnieuw ingedeeld: 124 BSD, 43 MIT, 7 Apache-2.0, 2 GPL-3.0, 2 MPL-2.0 en 3 met twee licenties (`hive_ce`, `url_launcher_web` en `vector_math`). Dat is gelijk aan [punt 1](#1-dart-pakketten). `pubspec.lock` is sinds 26 december niet gewijzigd | `pubspec.lock`; `git diff cef010ae7..228966082 -- pubspec.lock` is leeg | Nagekeken |
 | Overzicht van afhankelijkheden, Pleya Server | Klopt met `pleya_server/go.mod`: 27 modules. Opnieuw ingedeeld uit de vastgelegde versie: 14 MIT (waaronder het MCP-SDK, dat in overgang is naar Apache-2.0), 12 BSD, 1 Apache-2.0. Geen GPL, LGPL, AGPL of MPL. De inventaris van 22 december noemt 26 modules; dit rapport en `go.mod` zeggen 27 | `pleya_server/go.mod` | Nagekeken |
 | Overzicht van afhankelijkheden, Pleya Web | Klopt met `pleya_web/bun.lock`: 207 pakketten (216 regels, 207 unieke versies). Steekproef van zes uit het npm-register: `hls.js` Apache-2.0, `openapi-fetch` MIT, `svelte` MIT, `axe-core` en `lightningcss` MPL-2.0, `argparse` Python-2.0. Gelijk aan [punt 4](#4-pleya-server-pleya-web-en-overige-onderdelen). `package.json` noemt twee runtime-pakketten en zegt zelf `GPL-3.0-only` | `pleya_web/bun.lock`, `pleya_web/package.json` regel 5 en 41 tot en met 44 | Nagekeken, de licenties als steekproef |
 | Overzicht van afhankelijkheden, website | 165 pakketten in `website/bun.lock`. Steekproef van drie: `gsap` eigen gratis licentie, `sharp` Apache-2.0, een `sharp-libvips`-variant LGPL-3.0-or-later | `website/bun.lock` | Nagekeken, de licenties als steekproef |
@@ -216,12 +216,19 @@ ander document.
 | Iconen | 14 navigatie-iconen, 8 spelericonen en de beoordelingsiconen. Alleen `celluloid.svg` heeft een vermelding in het scherm. Van de rest is de herkomst niet vastgelegd | `assets/icons/nav/`, `assets/player_icons/`, `lib/utils/bundled_licenses.dart` regel 100 | Aantallen nagekeken; herkomst gelezen |
 | Merkbeelden van Pleya | Naam en logo zijn in `NOTICE` uitgezonderd van de GPL. De bestanden staan in de repo | `NOTICE` regel 9 en 10, `assets/branding/` | Nagekeken |
 | Big P, beelden en stem | Staan in de openbare repo: 19 bestanden met beelden, 29 met stem. `NOTICE` noemt Big P niet. Volgens DEC-181 heeft Michel ze zelf gemaakt; welke met externe tools zijn gemaakt staat niet in de repo. De uitzondering geldt voor naam, figuur, beelden en stem, niet voor code en mockups ([App 25](../plans/2026-12-28-alles-open/ANTWOORDEN.md#app-36)) | `assets/branding/bigp`, `assets/audio/bigp`, `NOTICE` | Aantallen nagekeken; herkomst gelezen |
-| Gepinde git-forks | 9 pakketten uit 6 repo's, gelijk aan de tabel onder [punt 1](#1-dart-pakketten). Het `LICENSE`-bestand van elke vastgelegde commit is opnieuw gelezen: `auto_updater` MIT, `background_downloader` BSD-3-Clause met MIT, `connectivity_plus` BSD-3-Clause, `material_symbols_icons` Apache-2.0, `sentry` BSD-3-Clause en `sentry_flutter` MIT, `wakelock_plus` BSD-3-Clause. `pubspec.yaml` noemt voor `sentry` een branchnaam en voor twee andere een korte commit; de volledige commit staat in `pubspec.lock` | `pubspec.lock` (de regels `resolved-ref`), `pubspec.yaml` regel 35 tot en met 49, 73 tot en met 84 en 131 tot en met 154 | Nagekeken |
+| Gepinde git-forks | 9 pakketten uit 6 repo's, gelijk aan de tabel onder [punt 1](#1-dart-pakketten). Het `LICENSE`-bestand van elke vastgelegde commit is opnieuw gelezen: `auto_updater` MIT, `background_downloader` BSD-3-Clause met MIT, `connectivity_plus` BSD-3-Clause, `material_symbols_icons` Apache-2.0, `sentry` BSD-3-Clause en `sentry_flutter` MIT, `wakelock_plus` BSD-3-Clause. `pubspec.yaml` noemt voor `sentry` en `sentry_flutter` een branchnaam en voor twee repo's (vier pakketten: de drie van `auto_updater` en `material_symbols_icons`) een korte commit; de volledige commit staat in `pubspec.lock` | `pubspec.lock` (de regels `resolved-ref`), `pubspec.yaml` regel 35 tot en met 49, 73 tot en met 84 en 131 tot en met 154 | Nagekeken |
 | Kopieën in `third_party/` | Vijf, elk met een `LICENSE`: twee GPL-3.0, twee MIT, één BSD-3-Clause. `os_media_controls` staat in `pubspec.yaml` als git-pakket en komt volgens `pubspec.lock` uit `third_party/`. De twee podspecs van `universal_gamepad` zeggen nog MIT | `third_party/*/LICENSE`, `third_party/upstream.json`, `third_party/universal_gamepad/ios/universal_gamepad.podspec` regel 10 | Nagekeken |
 | `pleya_aware` | Nog geen `LICENSE`. Welke licentie het krijgt is een keuze, geen invuloefening | `plugins/pleya_aware/`, `plugins/pleya_aware/ios/pleya_aware.podspec` regel 7 | Nagekeken |
 | `Runner.rc` op Windows | Ongewijzigd | `windows/runner/Runner.rc` regel 98 | Nagekeken |
+| Shaders in het licentiescherm | Anime4K, NVScaler en ArtCNN staan erin | `lib/utils/bundled_licenses.dart` regel 15, 40, 42 en 65 | Nagekeken |
+| De commit is openbaar voor een build uitgaat | Open, ongewijzigd sinds 26 december. Of de repo voor iedereen zichtbaar is, is in deze ronde niet gecontroleerd | geen | Niet nagekeken |
+| Broncode van MPVKit, libmpv-android en de recepten van Windows en Linux per build | Open, ongewijzigd sinds 26 december. Er is geen document gevonden dat dit per build vastlegt | geen | Niet nagekeken |
+| Android: besluit over ML Kit en Cronet | Open. Wacht op vraag 2 | geen | Gelezen |
+| Plek voor de vermeldingen in Pleya Web en bij Pleya Server en de container | Open, ongewijzigd sinds 26 december | geen | Niet nagekeken |
+| Linux: lijst en versies van de gekopieerde bibliotheken | Open, ongewijzigd sinds 26 december | geen | Niet nagekeken |
+| Share-server: een lockfile | Open. Er staat geen `pubspec.lock` in de map | `share_server/` | Nagekeken |
 
-Nieuw gezien, geen jurist nodig, nog niet gedaan:
+Nieuw gezien, hier is geen vraag over gesteld, nog niet gedaan:
 
 - [ ] De README noemt Plezy als fork-bron (regel 8), maar de badges, downloadlinks en installatieregels
   (regel 11 tot en met 49 en 123) wijzen nog naar het bovenstroomse project, en regel 168 zegt "Plezy is
@@ -230,14 +237,15 @@ Nieuw gezien, geen jurist nodig, nog niet gedaan:
 Onderwerpen voor de jurist uit deze ronde, zonder oordeel: de vier GPL-3.0-pakketten en de twee
 MPL-2.0-pakketten in de app, MPL-2.0 en Python-2.0 in het gereedschap van Pleya Web, de eigen licentie
 van `gsap` en LGPL-3.0 bij `sharp` op de website, en de voorwaarden van Google voor ML Kit en Cronet.
-Ze staan in de vragen hieronder of in het dossier.
+De GPL-pakketten, `gsap` en ML Kit en Cronet staan in vraag 1, 8 en 2. MPL-2.0, Python-2.0 en
+LGPL-3.0 bij `sharp` staan in vraag N4 van het dossier.
 
 In deze ronde is niets aan code, `LICENSE`, `NOTICE`, `pubspec.yaml` of een lockfile gewijzigd.
 
 ### Vragen aan de jurist
 
 Het verzendklare dossier, met deze tien vragen, de vragen uit de inventaris, de punten voor Big P en
-een aanvulling van 28 december, staat in het
+een aanvulling van 28 december (22 vragen samen), staat in het
 [dossier voor de jurist](../plans/2026-12-28-alles-open/JURIST-DOSSIER.md).
 
 Aanvulling op de vragen in de inventaris van 22 december.
