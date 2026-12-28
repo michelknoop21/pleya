@@ -30,7 +30,7 @@ Je start een sessie op je Mac, plakt de prompt en hoeft er niet bij te blijven.
 | P4 | Wanneer het uitkomt | De controleprompt uit PR #721 | Rapport over de instellingen voor agents op je Mac; stuur dat terug |
 | P5 | Later, je krijgt de prompt | Metingen op de NAS voor thuis rechtstreeks kijken (C-07, fase 0) | Daarna kun je V21 beantwoorden |
 | P6 | **Gedaan** op 28 december | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | Build 474 staat in TestFlight voor iPhone en iPad, Apple TV en Mac. De drie proeven op een nagebootste Apple TV slaagden. Niemand heeft de build nog op een toestel gezien; dat is de [toestelronde](TOESTELRONDE.md). [Verslag](../../qa/2026-12-28-testflight-474.md). Niet opnieuw plakken |
-| P7 | **Gedaan**, zat in P6 | Voorcontrole op de Mac voor #899 (beeld-in-beeld op iPhone en iPad) | De RunnerTests slaagden (13 van 13) en zonder het herstel faalden ze, zoals het hoort. Het log `jrn82` vond de sessie niet, dus de telling van de meldingen ontbreekt. #899 is daarna akkoord bevonden en wordt gemerged zodra de controles groen zijn (op 28 december nog niet gemerged). Het komt in de build na 474; dan volgt proef I2 van de toestelronde |
+| P7 | **Gedaan**, zat in P6 | Voorcontrole op de Mac voor #899 (beeld-in-beeld op iPhone en iPad) | De RunnerTests slaagden (13 van 13) en zonder het herstel faalden ze, zoals het hoort. Het log `jrn82` vond de sessie niet, dus de telling van de meldingen ontbreekt. #899 is daarna akkoord bevonden en op 28 december gemerged. Het zit in de build na 474, niet in 474, en is op geen toestel bewezen; met die build volgt de verplichte proef I2 van de toestelronde |
 | P8 | **Opnieuw**, zodra de herschreven prompt gemerged is. In een eigen sessie | [Kijken op meer toestellen, op je server](prompts/server-afspeelsessie.md) | Een eerste ronde op 28 december zette de nieuwe versie op je testserver en stopte in de proef in de browser (zie hieronder). Je echte server is niet gewijzigd. De proef is hersteld; plak de prompt opnieuw. De sessie doet de proef op de testserver en stopt dan. Naar je echte server gaat ze alleen met [jouw eigen regel na de prompt](#ja-voor-de-echte-server); dan gebruikt ze de back-up die je server 's nachts zelf maakte, met een hersteltest op de testserver. De grens voor streamsessies verandert ze niet |
 
 P1 en P3 zijn klaar: bundel 2 en 3 staan sinds 26 december op je echte server
@@ -65,7 +65,8 @@ dat na op de vaste plek in de projectmap en stopt als hij er niet is of niet pas
 In de build zitten: downloads bij een trage of weggevallen server (#888, #895), het filter Beschikbaar in de
 kijklijst (#890), een foutpagina van Plex (#891), de app-kant van de streamsessie per toestel (#898) en de
 audiotaal per serie (#900, #901, #902 en #904). **Niet in build 474:** het herstel voor beeld-in-beeld (#899) en
-het herstel voor de dubbele rand op de bronnenschermen (#908, gemerged na de bron van deze build). Niemand heeft
+het herstel voor de dubbele rand op de bronnenschermen (#908). Beide zijn gemerged na de bron van deze build en
+komen in de build daarna. Niemand heeft
 build 474 op een toestel gezien; de proeven liepen op een nagebootste Apple TV. **Werk al je toestellen bij** en
 doe dan de [toestelronde](TOESTELRONDE.md): een toestel op de oude build kan je taalkeuzes via iCloud weer
 weggooien.
@@ -93,7 +94,7 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
 
 **Nieuw op 26 en 27 december**
 
-- **Build.** In TestFlight staat build 474 (28 december). Wat na de bron van die build is gemerged, zoals #908,
+- **Build.** In TestFlight staat build 474 (28 december). Wat na de bron van die build is gemerged, #908 en #899,
   zit er niet in.
 - **Kijken op meer toestellen (streamsessie per toestel).** Je zei op 27 december ja op het plan en koos tien
   minuten voor een film op pauze ([besluit](../../DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen)). Server,
@@ -108,8 +109,8 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
 - **Beeld-in-beeld op iPhone en iPad.** Je log laat na terugkeer uit beeld-in-beeld fouten van de decoder zien.
   Het herstel staat in #899 en is nagekeken. De voorcontrole op de Mac is op 28 december gedaan: de tests
   slaagden (13 van 13) en zonder het herstel faalden ze. De telling in je log ontbreekt, omdat de sessie het log
-  niet vond. Het herstel is daarna akkoord bevonden en wordt gemerged zodra de controles groen zijn; op
-  28 december was dat nog niet zo. Het zit niet in build 474 en komt in de build daarna. De tests bewijzen dat
+  niet vond. Het herstel is daarna akkoord bevonden en op 28 december gemerged. Het zit niet in build 474 en komt in
+  de build daarna, samen met het herstel voor de dubbele rand (#908). Het is nog op geen toestel bewezen. De tests bewijzen dat
   de herstelroute wordt aangeroepen, niet dat het op je iPhone werkt. Daarom hoort er een verplichte proef bij:
   [I2 van de toestelronde](TOESTELRONDE.md#i-proeven-voor-de-build-na-474-30-min). Zonder die proef gaat het
   herstel niet verder dan TestFlight en noemen we het niet opgelost. Zie je de fout in build 474 weer, dan hoef

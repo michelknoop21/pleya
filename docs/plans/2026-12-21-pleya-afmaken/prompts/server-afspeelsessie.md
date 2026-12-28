@@ -126,9 +126,10 @@ Schrijf in het Nederlands, kort en in gewone taal.
      draaiende image als `pleya-server-terugweg:test-<datum>`, zoals B3 stap 3.1. Dat is de terugweg voor stap 4.
    - **Draait er al nieuwere code:** bewaar de draaiende image **niet** als terugweg en overschrijf geen
      bestaande tag `pleya-server-terugweg:test-...`, ook niet een van dezelfde datum. De terugweg voor stap 4 is
-     dan de image die de eerdere ronde bewaarde, van vóór haar uitrol. Zoek die tag op en maak aannemelijk dat
-     hij van bundel 3 is: het image-ID verschilt van de draaiende image en de image is gemaakt vóór de eerste
-     uitrol van de nieuwe code (bundel 3 ging op 26 december 2026 naar de testserver). Het echte bewijs volgt in
+     dan de image die de eerdere ronde bewaarde, van vóór haar uitrol. Neem de tag met de datum van die
+     eerdere ronde (28 december 2026), geen oudere: op de testserver staat ook nog de bewaarde image van
+     bundel 2. Maak aannemelijk dat de image van bundel 3 is: het image-ID verschilt van de draaiende image en
+     de image is gemaakt op 26 december 2026, rond de uitrol van bundel 3 naar de testserver, niet eerder. Het echte bewijs volgt in
      stap 4, waar `stream_session_end` na de terugweg niet meer waar mag zijn. Controleer ook dat de bewaarde kopie van de composebestanden
      er nog is. Vind je die image niet, of klopt het ID of de datum niet: schrijf op dat de
      terugweg niet te bewijzen is. Je mag de testserver dan nog bijwerken en stap 3 doen, maar stap 4 slaat over
