@@ -2376,8 +2376,8 @@ class TranslationsProfilesEn {
 	/// en: 'Sign out of Plex?'
 	String get signOutPlexTitle => 'Sign out of Plex?';
 
-	/// en: 'Remove ${displayName} and all Plex Home users? Sign back in anytime.'
-	String signOutPlexMessage({required Object displayName}) => 'Remove ${displayName} and all Plex Home users? Sign back in anytime.';
+	/// en: 'Remove ${displayName} and all Plex Home users? Sign back in anytime. Downloads from this account stay on this device and keep taking up space.'
+	String signOutPlexMessage({required Object displayName}) => 'Remove ${displayName} and all Plex Home users? Sign back in anytime. Downloads from this account stay on this device and keep taking up space.';
 
 	/// en: 'Signed out of Plex.'
 	String get signedOutPlex => 'Signed out of Plex.';
@@ -11856,7 +11856,7 @@ extension on Translations {
 			'profiles.delete' => 'Delete',
 			'profiles.signOut' => 'Sign out',
 			'profiles.signOutPlexTitle' => 'Sign out of Plex?',
-			'profiles.signOutPlexMessage' => ({required Object displayName}) => 'Remove ${displayName} and all Plex Home users? Sign back in anytime.',
+			'profiles.signOutPlexMessage' => ({required Object displayName}) => 'Remove ${displayName} and all Plex Home users? Sign back in anytime. Downloads from this account stay on this device and keep taking up space.',
 			'profiles.signedOutPlex' => 'Signed out of Plex.',
 			'profiles.signOutFailed' => 'Sign out failed.',
 			'profiles.sectionTitle' => 'Profiles',

@@ -834,7 +834,7 @@
     "delete": "Delete",
     "signOut": "Sign out",
     "signOutPlexTitle": "Sign out of Plex?",
-    "signOutPlexMessage": "Remove ${displayName} and all Plex Home users? Sign back in anytime.",
+    "signOutPlexMessage": "Remove ${displayName} and all Plex Home users? Sign back in anytime. Downloads from this account stay on this device and keep taking up space.",
     "signedOutPlex": "Signed out of Plex.",
     "signOutFailed": "Sign out failed.",
     "sectionTitle": "Profiles",
