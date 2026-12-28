@@ -198,12 +198,13 @@ schermgolden: downloads, aanbevelingen en boekeninstellingen.
 
 ### Volgende stap
 
-De branch wordt niet gemerged. Het werk gaat in kleine stappen naar een verse branch vanaf `main`;
-het voorstel daarvoor staat in
+Werkaanname van de regie (Boek 10, [DEC-240](DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie),
+niet apart door Michel bevestigd): de branch wordt niet gemerged en het werk gaat in kleine stappen
+naar een verse branch vanaf `main`. Het voorstel daarvoor staat in
 [BOEKEN-HERIJKING.md](plans/2026-12-28-alles-open/BOEKEN-HERIJKING.md). Van de drie resterende
 vensters komt volgens het [plan van 28 december](plans/2026-12-28-alles-open/PLAN.md#spoor-3-e-books)
-eerst boekeninstellingen aan de beurt; downloads en aanbevelingen volgen later, elk met een eigen
-besluit. De werkwijze blijft: `proposed`, akkoord, `approved`, bouwen tegen de golden.
+eerst boekeninstellingen aan de beurt (Boek 9, zelfde besluit en groep); downloads en aanbevelingen
+volgen later, elk met een eigen besluit. De werkwijze blijft: `proposed`, akkoord, `approved`, bouwen tegen de golden.
 
 ---
 

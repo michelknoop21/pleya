@@ -1,15 +1,21 @@
 # Boeken: de oude branch herijkt tegen main
 
 Roadmap: D-01, D-02. Bundel B0 uit het [plan](PLAN.md#spoor-3-e-books). Datum: 28 december 2026.
-Status: herijking en voorstel. Dit document bouwt niets en wijzigt geen status.
+Status: herijking en voorstel. Dit document bouwt niets. De PR werkt alleen de statuskolom van D-01 en
+D-02 bij; zie [onderdeel 5](#5-de-roadmap).
 
 Gemeten op `origin/main` `d2427a524` en `origin/feat/ebooks` `0680777c5`. Gemeenschappelijke
 voorouder: `183d69403` (31 augustus 2026). Laatste commit op de branch: 6 september 2026.
 
 **Grenzen.** Dit opent geen protocolvenster. `docs/pleya-protocol/v1/openapi.yaml` is niet gewijzigd.
-De oude branch is niet gemerged en niet gerebased. De masterlijst is niet gewijzigd. De twee poorten
-van Michel blijven staan: de meting op echte toestellen en het besluit over het boekenvenster
-(DEC-183).
+De oude branch is niet gemerged en niet gerebased. De masterlijst is niet gewijzigd.
+
+De poorten van Michel blijven staan: de meting op echte toestellen, het besluit over het boekenvenster
+(DEC-183), en zijn bevestiging op Boek 1 (boeken eerder bouwen) en Boek 4 (drie formaten, model werk,
+editie, bestand). Die bevestiging is er nog niet
+([DEC-240](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie), punt 5; ze staat op
+[Voor Michel](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#bevestigen-voor-we-bouwen)). Tot dan wordt er
+niets van gebouwd.
 
 **Unified impact.** Boeken komen alleen van Pleya Server (DEC-128). Plex, Jellyfin, Emby, de lokale
 map en Pleya Share leveren geen boeken en veranderen niet. Er komt geen tweede boekenbron in de
@@ -27,6 +33,20 @@ code met tests op de branch. Het betekent niet: het is gezien op een toestel. De
 `git show` gelezen. Van de beelden is alleen de samengestelde mockup geopend, niet de 30 losse
 schermontwerpen.
 
+**Welk gezag "het plan" hier heeft.** Dit document beroept zich op antwoorden uit
+[DEC-240](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie). Ze horen alle bij de groep
+van 39: antwoord van de regie, niet apart door Michel bevestigd, terug te draaien.
+
+- Boek 4 (drie formaten, en daarmee het model werk, editie, bestand) is **advies**. Er wordt niets van
+  gebouwd tot Michel het zelf bevestigt.
+- Boek 6 (waar je leest, geen lezer op tv in golf 1), Boek 7 (eerst alleen online), Boek 9
+  (boekeninstellingen eerst), Boek 10 (overzetten, niet mergen), Onderzoek 2 (identiteit) en Onderzoek
+  3 (Locator) zijn **werkaannames** van de regie.
+
+Waar hieronder "het plan" staat over formaten en model, is dat dus Boek 4. De oordelen "opnieuw
+bouwen" in 1.2 en de stappen 9.1, 10.7 en 10.8 gelden onder die voorwaarde. Zegt Michel nee op Boek
+4, dan blijft het model dichter bij de branch en vervallen 10.7 en 10.8.
+
 Dit document noemt geen titels uit de demogegevens. Zie [onderdeel 1.3](#13-demogegevens).
 
 ## In het kort
@@ -35,8 +55,9 @@ Dit document noemt geen titels uit de demogegevens. Zie [onderdeel 1.3](#13-demo
    aantal gedeelde bestanden. Vijf daarvan zijn op `main` ongewijzigd. **[code]**
 2. De navigatie van de branch past niet meer. `main` heeft de telefoonbalk zelf opnieuw gebouwd. Het
    bestand met de keuzeregel van de branch bestaat op `main` niet. **[code]**
-3. Het model van de branch is plat: een boek. Het plan vraagt werk, editie en bestand. Het model
-   wordt opnieuw gebouwd. **[code]**
+3. Het model van de branch is plat: een boek. **[code]** Het plan gaat uit van werk, editie en
+   bestand. Dat is advies tot Michel het bevestigt (Boek 4, DEC-240). Onder die voorwaarde wordt het
+   model opnieuw gebouwd.
 4. De lezer van de branch tekent een vaste pagina uit de demogegevens. Er is geen leesmotor. De schil
    blijft bruikbaar, de pagina zelf vervalt. **[code]**
 5. De ontwerpindex liep achter. De branch telt 31 manifestregels, negen gebouwde schermen en drie
@@ -80,7 +101,7 @@ Dit is de lijst waar de rest van onderdeel 1 naar verwijst. Alles **[code]**.
 | V8 | Thematokens | `kAccent` uit `lib/theme/mono_theme.dart` | `mono_theme.dart` is gelijk gebleven. `mono_tokens.dart` kreeg 22 regels erbij. `lib/theme/glass/` is nieuw |
 | V9 | Route openen in Verify | `AutomationNavigationHooks.registerRouteOpener` en `openRoute`, type `AutomationRouteOpener` | Bestaan niet. `selectTab` geeft nu `bool?` terug. Scenario's tikken op id: `tap: {id: ...}` |
 | V10 | Scherm als knoop in Verify | `AutomationScreen` meldt zich ook in `AutomationRegistry`, met een veld `visible` | Niet aanwezig. `AutomationScreen` meldt alleen gereedheid |
-| V11 | Automation-id's | 341 regels, met 35 id's voor boeken | 1315 regels, geen id's voor boeken. `pleya_verify/automation_ids.yaml` ging van 221 naar 830 regels |
+| V11 | Automation-id's | 341 regels, met 36 id's voor boeken (9 schermen, 27 onderdelen) | 1315 regels, geen id's voor boeken. `pleya_verify/automation_ids.yaml` ging van 221 naar 830 regels |
 | V12 | Vertalingen | Naamruimte `books` (53 sleutels) en `navigation.books`, alleen in `nl` en `en` | 16 talen. Geen naamruimte `books` |
 | V13 | Beslisnummers | De branch noemt zijn navigatiebesluit DEC-094 (eerst DEC-069) | Op `main` zijn DEC-069 en DEC-094 andere besluiten (tv-routestapel en hero-artwork) |
 | V14 | Bibliotheeksoort | n.v.t. | `PleyaLibraryKind` kent `movies` en `shows`. `fetchLibraries` in `lib/services/pleya_server_client/parts/browse.dart` laat een onbekende soort weg |
@@ -94,19 +115,28 @@ Ongewijzigd tussen branch en `main` **[code]**: `lib/widgets/app_icon.dart`,
 
 | Onderdeel | Wat het doet [code] | Past het op main | Oordeel |
 | --- | --- | --- | --- |
-| `lib/books/book.dart` (`Book`, `BookSeries`, `BookArtwork`) | Een plat boek: id, titel, een auteur als tekst, reeks, voortgang als getal van 0 tot 1, hoofdstuklabel, genres, taal, `isDownloaded`, jaar, pagina's, beschrijving. `BookArtwork` tekent een cover uit kleuren en een vorm | Compileert los. Maar het model heeft geen werk, editie, bestand of formaat | **Opnieuw bouwen** volgens het venstervoorstel (B2). `BookArtwork` overzetten **zoals het is** als terugval wanneer een cover niet laadt |
+| `lib/books/book.dart` (`Book`, `BookSeries`, `BookArtwork`) | Een plat boek: id, titel, een auteur als tekst, reeks, voortgang als getal van 0 tot 1, hoofdstuklabel, genres, taal, `isDownloaded`, jaar, pagina's, beschrijving. `BookArtwork` tekent een cover uit kleuren en een vorm | Compileert los. Maar het model heeft geen werk, editie, bestand of formaat | **Opnieuw bouwen** volgens het venstervoorstel (B2), onder de voorwaarde van Boek 4 (advies, nog niet bevestigd). Zonder die bevestiging: **met aanpassing**, zoals H.4 zei. `BookArtwork` overzetten **zoals het is** als terugval wanneer een cover niet laadt |
 | `lib/books/books_source.dart`, `BooksSource` | De naad tussen schermen en bron: `books()`, `series()`, `tableOfContents`, `readerPage`, `textSearch` | De naad is goed. `readerPage` geeft een pagina terug; dat hoort bij een leesmotor en niet bij de bron | **Met aanpassing**: `books()` krijgt bladeren, filteren en zoeken via de server. `readerPage` vervalt in B10 |
 | `EmptyBooksSource` | Een lege bron. De standaard in een gewone build | Past | **Zoals het is** |
-| `DemoBooksSource` en `kBooksEnabled` (`PLEYA_BOOKS`) | Twaalf demoboeken, alleen in een build met de schakelaar | Past technisch. De schakelaar is een compileertijdkeuze; op `main` volgt zichtbaarheid de vlaggen van de server | **Met aanpassing**: alleen nog als proefgegevens voor tests en Verify, met verzonnen titels. De schakelaar **vervalt** zodra de serverbron er is |
+| `DemoBooksSource` en `kBooksEnabled` (`PLEYA_BOOKS`) | Twaalf demoboeken, alleen in een build met de schakelaar | Past technisch. De schakelaar is een compileertijdkeuze; op `main` volgt zichtbaarheid de vlaggen van de server | **Met aanpassing**: alleen nog als proefgegevens voor tests en Verify. Voorstel: met verzonnen titels, zie [2.9](#29-afwijkingen-van-goedgekeurde-ontwerpen). De schakelaar **vervalt** zodra de serverbron er is |
 | `lib/providers/books_library_provider.dart` | Drie standen: onbekend, geen boeken, wel boeken. Voorkomt dat de balk bij opstarten twee keer wisselt | Leunt op het weggevallen bestand uit V1 | **Met aanpassing**: de drie standen houden. De bron wordt de servervlag plus minstens een zichtbare boekenbibliotheek ([H.4](../../pleya-server-rebaseline/H-ebooks-gap.md) **[doc]**) |
 | `lib/providers/books_home_provider.dart` | Laadt de drie rijen van Boeken-home uit de bron | Past | **Met aanpassing**: rijen van de server, met een echte fout- en laadstand |
 | Aansluiting in `lib/navigation/profile_session_screen.dart` | Hangt bron en twee providers per profiel in de boom | `main` is hier 286 regels verder | **Opnieuw bouwen** op de huidige plek |
+
+**Dit wijkt af van H.4.** [H.4](../../pleya-server-rebaseline/H-ebooks-gap.md) **[doc]** wilde de
+balkregel (`PrimaryMobileDestinationPolicy`) behouden, de demobron houden voor ontwerpen en Verify,
+vijf Verify-scenario's behouden en `book.dart` aanpassen tot een `@freezed`-model. Dit document zegt:
+de balkregel vervalt (1.7), de demotitels gaan eruit (1.3), tien scenario's gaan mee met aanpassing
+(1.10) en het model wordt opnieuw gebouwd (onder de voorwaarde van Boek 4). H.4 is geschreven voordat
+`main` de telefoonbalk zelf bouwde (V1) en voor het advies over werk, editie en bestand. Waar de twee
+verschillen, is dit het nieuwere voorstel. H.4 zelf wijzigt hier niet; dat gebeurt pas met het
+venstervoorstel (B2).
 
 ### 1.3 Demogegevens
 
 | Onderdeel | Wat het doet [code] | Oordeel |
 | --- | --- | --- |
-| De twaalf boeken en vier reeksen in `books_source.dart` | Titels en auteurs van bestaande, uitgegeven boeken. De covers zijn eigen tekenwerk, geen gekopieerd beeld | **Opnieuw bouwen** met verzonnen titels en auteurs |
+| De twaalf boeken en vier reeksen in `books_source.dart` | Titels en auteurs van bestaande, uitgegeven boeken. De covers zijn eigen tekenwerk, geen gekopieerd beeld | Voorstel: **opnieuw bouwen** met verzonnen titels en auteurs. De goedgekeurde ontwerpen tekenen dezelfde titels; zie [2.9](#29-afwijkingen-van-goedgekeurde-ontwerpen) |
 | `lib/books/demo_book_reader.dart` | Een leespagina. De tekst is voor de repo geschreven en niet uit het boek geciteerd; dat staat in het bestand zelf. Titel en personages zijn wel van een bestaand boek | **Vervalt**. Een proefboek dat we zelf maken komt ervoor in de plaats (B2p, B3) |
 | `lib/books/demo_book_tocs.dart`, `demo_book_text_search.dart` | Inhoudsopgave en zoektreffers bij dezelfde demoboeken | **Vervalt** met de demopagina. De vorm van de gegevens blijft bruikbaar als voorbeeld voor tests |
 
@@ -119,7 +149,7 @@ Deze bestanden importeren alleen Flutter, elkaar en de vertalingen. **[code]**
 
 | Onderdeel | Wat het doet [code] | Oordeel |
 | --- | --- | --- |
-| `book_filter.dart` (`BookFilter`, `BookFilterOptions`, `BookStatusFilter`) | Filtert de lijst in de app op status, genre, reeks, auteur en taal. Bouwt de keuzes uit wat de plank bevat | **Met aanpassing**: de vorm van een filterkeuze blijft. Het filteren zelf gaat naar de server. De keuze "Gedownload" vervalt in golf 1 |
+| `book_filter.dart` (`BookFilter`, `BookFilterOptions`, `BookStatusFilter`) | Filtert de lijst in de app op status, genre, reeks, auteur en taal. Bouwt de keuzes uit wat de plank bevat | **Met aanpassing**: de vorm van een filterkeuze blijft. Het filteren zelf gaat naar de server. De keuze "Gedownload" past niet bij "eerst alleen online" (Boek 7); ontwerp 03 tekent haar wel. Dat is een vraag, zie [2.9](#29-afwijkingen-van-goedgekeurde-ontwerpen) |
 | `book_search.dart` (`BookSearchRanking`, `LocalBookSearchRanking`) | Zoekt in de app op een stuk tekst in titel, auteur en reeks | `BookSearchResults` en de naad **zoals het is**. `LocalBookSearchRanking` **vervalt** voor de serverbron en blijft alleen voor proefgegevens |
 | `book_toc.dart`, `book_toc_view.dart`, `book_toc_layout.dart` | Boom van delen en hoofdstukken, de rijen die daaruit volgen, en de maten. `BookTocLocator` is een id plus een getal | **Met aanpassing**: de boom en de rijen blijven. De positie komt uit de Readium Locator. De boom wordt gevuld door de leesmotor |
 | `book_text_search.dart` (`BookLocator`, `BookSearchHit`, `BookTextSearch`) | Een treffer in een boek. `BookLocator` is een ondoorzichtige tekst die alleen vergeleken wordt | **Met aanpassing**: `BookLocator` wordt de Readium Locator. De naad `BookTextSearch` blijft |
@@ -143,7 +173,7 @@ Alle zeven schermen zijn alleen voor aanraken gebouwd. In `lib/screens/books` st
 | `all_books_screen.dart` (02) | Raster van drie kolommen, pillen voor filter en sorteren | Opent het filterblad met `showModalBottomSheet` (V6). Openers (V9). Laadt de hele lijst in een keer | **Met aanpassing**: bladeren per pagina van de server, blad via de huidige bladlaag |
 | `widgets/book_filter_sheet*.dart` (03) | Blad met vijf groepen. Een keuze voor status, meer keuzes voor de rest | V6. `main` heeft een vergelijkbaar blad voor films en series (`MobileCatalogFiltersSheet`) | **Met aanpassing**. De review van B9 weegt of het blad op de gedeelde bladlaag komt of op het bestaande blad wordt gebouwd. Niet twee bladen naast elkaar zonder reden |
 | `books_search_screen.dart` (04) | Zoekveld, vier pillen, drie soorten resultaat. `autocorrect: false` | Zoeken gebeurt in de app | **Met aanpassing**: zoeken via de server (B4), met een stand voor niets gevonden |
-| `book_detail_screen.dart` (05) | Cover, voortgang, twee acties, drie feiten, beschrijving. Twee tikken openen een lezer | De actie Downloaden is getekend zonder betekenis | **Met aanpassing**: de tweede actie weg in golf 1. De feitenrij toont formaat en editie waar dat past |
+| `book_detail_screen.dart` (05) | Cover, voortgang, twee acties, drie feiten, beschrijving. Twee tikken openen een lezer | De actie Downloaden is getekend zonder betekenis | **Met aanpassing**. De actie Downloaden past niet bij "eerst alleen online"; ontwerp 05 tekent haar wel. Dat is een vraag, zie [2.9](#29-afwijkingen-van-goedgekeurde-ontwerpen). De feitenrij toont formaat en editie waar dat past |
 | `books_toc_screen.dart` (06) | Inhoudsopgave als boom, met "Ga naar pagina" alleen bij een paginalijst | Krijgt zijn boom uit de demogegevens | **Met aanpassing** in B10 |
 | `book_reader_screen.dart` (07) | Leespagina met kop, bediening die verschijnt en verdwijnt, voetregel. Bladwijzer en schuifbalk zijn getekend en doen niets. Er is geen paginering | De pagina is een lijst alinea's uit de demogegevens | Schil **met aanpassing**, pagina **opnieuw bouwen** op de gekozen leesmotor |
 | `widgets/reader_settings_sheet.dart`, `reader_settings_controls.dart` (08) | Blad met vijf bedieningen | V6 | **Met aanpassing** in B10 |
@@ -155,7 +185,7 @@ Alle zeven schermen zijn alleen voor aanraken gebouwd. In `lib/screens/books` st
 | --- | --- | --- |
 | `book_cover.dart` | Tekent een cover uit `BookArtwork`. Breekt een titel niet midden in een woord | **Met aanpassing**: eerst het echte coverbeeld, dit als terugval |
 | `book_rail.dart`, `continue_reading_card.dart` | Rijen en de kaart voor verder lezen. De maten volgen de tekstschaal | **Met aanpassing**: naast `MobileMediaRail` en `MobileMediaCard` van `main` leggen. Alleen een eigen widget houden waar een boek echt anders is (staande cover, voortgang in procent) |
-| `book_search_row.dart`, `book_text_search_row.dart`, `book_toc_rows.dart` | Rijen voor zoekresultaat, treffer in boek en inhoudsopgave | **Zoals het is**, na het nieuwe model |
+| `book_search_row.dart`, `book_text_search_row.dart`, `book_toc_rows.dart` | Rijen voor zoekresultaat, treffer in boek en inhoudsopgave | **Met aanpassing** aan het nieuwe model |
 | `book_detail_actions.dart`, `book_detail_ambience.dart`, `book_description.dart` | Actieblok, de kleurgloed achter de cover, en de beschrijving die inkort op de gemeten letter | **Met aanpassing**: de gloed moet doorlopen onder de statusbalk (V7) |
 | `book_reader_chrome.dart` | De bediening van de lezer | **Met aanpassing**: vaste balk via `GlassSurface` waar de regel dat vraagt (V7) |
 | `assets/icons/nav/book.svg` | Het pictogram voor Boeken | **Zoals het is** |
@@ -174,7 +204,7 @@ Alle zeven schermen zijn alleen voor aanraken gebouwd. In `lib/screens/books` st
 
 | Onderdeel | Wat het doet [code] | Oordeel |
 | --- | --- | --- |
-| `assets/fonts/Literata-Variable.ttf`, `OFL-Literata.txt`, `assets/fonts/README.md` | Het leeslettertype met herkomst, versie, hash en licentietekst. `lib/main.dart` meldt de licentie aan bij de app | **Met aanpassing**. Past op `main`: `pubspec.yaml` kent daar Inter en ArchivoBlack, geen Literata. Pas overzetten in B10, en alleen als de leesmotor een eigen lettertype aanneemt |
+| `assets/fonts/Literata-Variable.ttf`, `OFL-Literata.txt`, `assets/fonts/README.md` | Het leeslettertype met herkomst, versie, hash en licentietekst. `lib/main.dart` meldt de licentie aan bij de app | **Met aanpassing**. Past op `main`: `pubspec.yaml` kent daar Inter en ArchivoBlack, geen Literata. Pas overzetten in B10 (stap 10.3), na het antwoord van de jurist, en alleen als de leesmotor een eigen lettertype aanneemt |
 
 De controle in dat README gaat uit van een gesloten app **[doc]**. Het boekenonderzoek zegt dat
 Pleya onder GPL-3.0 valt **[doc]**. Of dat iets verandert voor dit lettertype is niet beoordeeld. Het
@@ -187,7 +217,7 @@ hoort bij de vragen aan de jurist.
 | `test/books/*` (7 bestanden) | Logica: filter, zoeken, inhoudsopgave, lezer, detailmaten, rijen van Boeken-home | **Met aanpassing**, samen met het model. Ze importeren alleen de boekenmap |
 | `test/screens/*book*`, `reader_settings_sheet_test.dart`, `books_text_scale_test.dart` (11 bestanden) | Widgettests per scherm, op 393 bij 852. Ook tekstschaal 1,15 | **Met aanpassing**, per scherm mee. De maten opnieuw vaststellen onder de kop en balk van `main` |
 | `test/providers/books_library_provider_test.dart` | De drie standen | **Met aanpassing** |
-| `test/automation/books_search_result_ids_test.dart` | Elke soort zoekresultaat heeft een eigen id | **Zoals het is**, na de id's |
+| `test/automation/books_search_result_ids_test.dart` | Elke soort zoekresultaat heeft een eigen id | **Met aanpassing** aan het nieuwe model, na de id's |
 | `test/architecture/books_back_glyph_test.dart` | Elke terugknop in de boekenschermen is dezelfde glyph | **Zoals het is** |
 | `test/navigation/primary_mobile_destination_policy_test.dart`, `account_entry_point_test.dart`, `watchlist_navigation_test.dart` | De balk van de branch | **Vervalt**. Nieuwe tests horen bij `mainScreenBottomNavigationTabs` |
 | De overige twaalf gewijzigde tests (automation, discover, Mijn Pleya, zoeken, opstarten) | Horen bij schilwerk dat vervalt | **Vervalt** voor B9. Zie [onderdeel 1.12](#112-bijvangst-op-de-branch) |
@@ -202,7 +232,7 @@ De widgettests van de branch gebruiken geen gedeelde testhulp. `main` heeft die 
 | --- | --- | --- |
 | Tien scenario's `books.*.yaml` | Per scherm: openen, wachten, onderdelen binnen beeld, schermbeeld. Ze openen schermen met `open: screen.book_detail` en vragen `PLEYA_VERIFY_BOOKS=1` | **Met aanpassing**: de stappen `open` op een gepushte route worden `tap` op een id (V9). De omgevingsvariabele vervalt met de schakelaar |
 | `mobile.nav.primary.yaml` | De vijfdelige balk van de branch | **Vervalt** |
-| De 35 id's voor boeken in `automation_ids.dart` en het yaml-bestand | Schermen, rijen, acties | **Met aanpassing**: opnieuw toevoegen op `main` en het yaml-bestand opnieuw genereren. Het kopje in `automation_ids.dart` noemt een gesloten lijst domeinen zonder `books`. `main` heeft al id's buiten die lijst (`catalog.*`, `landing.*`), dus de lijst wordt niet afgedwongen; het kopje moet wel mee |
+| De 36 id's voor boeken in `automation_ids.dart` en het yaml-bestand (daar 37, met `nav.books`) | Schermen, rijen, acties | **Met aanpassing**: opnieuw toevoegen op `main` en het yaml-bestand opnieuw genereren. Het kopje in `automation_ids.dart` noemt een gesloten lijst domeinen zonder `books`. `main` heeft al id's buiten die lijst (`catalog.*`, `landing.*`), dus de lijst wordt niet afgedwongen; het kopje moet wel mee |
 | Wijzigingen aan de runner en het contract (`verify_api_v1.md`, `ios_simulator_driver.dart`, `ambiguous_ids.dart`, `node_assertions.dart`) | Typen in de simulator, het veld `visible`, een dubbel id weigeren | **Vervalt** voor B9. `main` kan typen (`typeText` in de driver) en tikken op id. Het veld `visible` en het weigeren van een dubbel id staan niet op `main`; zie 1.12 |
 
 Een fixture met boeken voor de nagebootste server bestaat nergens. Dat is nieuw werk in B9. **[code]**
@@ -222,12 +252,17 @@ Een fixture met boeken voor de nagebootste server bestaat nergens. Dat is nieuw 
 Kanttekening bij de beelden. De samengestelde mockup toont covers die op bestaande uitgaven lijken
 **[beeld]**. Het manifest zegt zelf dat commerciële covers niet als ontwerp in de repo horen en dat
 de schermontwerpen daarom eigen tekenwerk gebruiken **[doc]**. De dertig schermontwerpen heb ik niet
-geopend. Of de mockup zo naar `main` mag, is niet beoordeeld. Voorstel: de reviewer van de eerste
-overzetstap kijkt ernaar, en bij twijfel gaat de vraag naar Michel.
+geopend. Het manifest en de schermontwerpen noemen wel dezelfde bestaande titels als de demogegevens; het
+manifest noemt ze in zijn tabel **[code]**. Stap V-b zou ze naar `main` brengen; zie
+[2.9](#29-afwijkingen-van-goedgekeurde-ontwerpen). Of de mockup zo naar `main` mag, is niet
+beoordeeld. Voorstel: de reviewer van de eerste overzetstap kijkt ernaar, en bij twijfel gaat de vraag
+naar Michel.
 
 ### 1.12 Bijvangst op de branch
 
-Negentien van de 59 commits dragen geen boekenlabel: Verify, automation, navigatie, zoeken, gereedschap en documenten. Geen ervan staat gelijk op `main` (`git cherry`).
+Twintig van de 59 commits dragen geen boekenlabel (`ebooks` of `boeken` als scope): Verify, automation,
+navigatie, zoeken, gereedschap en documenten. Een van de twintig is de commit die de balk met Boeken
+invoert (`95b1108aa`). Geen ervan staat gelijk op `main` (`git cherry`).
 **[code]** Ze horen niet bij D-01. Dit is alleen een melding; er volgt hier geen werk uit.
 
 | Wat | Stand op main [code] |
@@ -245,12 +280,15 @@ hoort. Dat is een keuze voor de regie, niet voor B9.
 ## 2. Wat mist tegenover het plan
 
 Het plan staat in [spoor 3](PLAN.md#spoor-3-e-books) en de [antwoorden](ANTWOORDEN.md#e-books-en-audioboeken-15)
-**[doc]**. Wat de branch heeft is **[code]**.
+**[doc]**. Wat de branch heeft is **[code]**. Het model en de drie formaten (2.1, 2.2) zijn Boek 4:
+advies tot Michel het bevestigt. Voortgang (2.3, Onderzoek 3), identiteit (2.4, Onderzoek 2), geen
+lezer op tv (2.5, Boek 6) en online alleen (2.7, Boek 7) zijn werkaannames van de regie. Alles volgens
+DEC-240, groep van 39. Dit onderdeel beschrijft een verschil; het maakt geen omvang vast.
 
 ### 2.1 Werk, editie, bestand
 
 - De branch heeft een klasse `Book`. Er is geen werk, geen editie en geen bestand.
-- Taal, jaar en pagina's staan op het boek zelf. In het plan horen ze bij de editie.
+- Taal, jaar en pagina's staan op het boek zelf. In het uitgangspunt van het plan horen ze bij de editie.
 - Er is een auteur, als een tekst. Geen lijst van makers, geen rol.
 - Een reeks is een id plus een volgnummer. Dat past.
 - Het detailscherm kan niet kiezen tussen twee edities of twee bestanden van hetzelfde werk. Daar is
@@ -318,7 +356,7 @@ schermontwerp, drie niet.
 
 Verder ontbreekt, volgens het manifest zelf **[doc]** en de code **[code]**:
 
-- Elk ontwerp voor de iPad en voor de liggende stand. Het manifest noemt "vijf iPad-ontwerpen die nog
+- Elk ontwerp voor de iPad en voor de liggende stand. Het manifest noemt "de vijf iPad-goldens die nog
   komen".
 - De lege stand, de stand "niets gevonden", de laadstand en de foutstand, voor elk scherm.
 - De melding voor een beveiligd boek.
@@ -332,7 +370,9 @@ Verder ontbreekt, volgens het manifest zelf **[doc]** en de code **[code]**:
 
 Het plan zegt: eerst alleen online. De branch heeft drie sporen van offline: het veld
 `Book.isDownloaded`, de filterkeuze "Gedownload" en de actie Downloaden op het detailscherm. De tab
-staat op de branch ook als bruikbaar zonder verbinding. In golf 1 vervallen die vier.
+staat op de branch ook als bruikbaar zonder verbinding. Onder de werkaanname van Boek 7 passen die
+vier niet in golf 1. Twee ervan staan in een goedgekeurd ontwerp; zie
+[2.9](#29-afwijkingen-van-goedgekeurde-ontwerpen).
 
 ### 2.8 De plek in de balk
 
@@ -341,7 +381,33 @@ Pleya. **[code]** Komt Boeken erbij, dan zijn er zes kandidaten voor vijf plekke
 ook Live TV heeft. De branch loste dat op met een wisselende vierde plek. Het goedgekeurde ontwerp 00
 tekent Boeken op die vierde plek. Het besluit daarover draagt op `main` een nummer dat iets anders
 betekent (V13). Er is dus een nieuw besluit nodig: geldt ontwerp 00 nog, en waar gaat Live TV dan
-heen. Dat is een productkeuze en hoort bij Michel.
+heen. Dat is een productkeuze en hoort bij Michel. De vraag staat op
+[Voor Michel](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#boeken-in-de-app), samen met de vraag waar
+Boeken op de iPad komt ([2.5](#25-geen-lezer-op-tv)). Ze blokkeren nu niets; ze zijn nodig voor B9
+begint.
+
+### 2.9 Afwijkingen van goedgekeurde ontwerpen
+
+Een goedgekeurd ontwerp vervangen blijft bij Michel (DEC-240, Grenzen). Dit document beslist hier
+niets. Vier punten wijken af van wat de goedgekeurde ontwerpen tekenen:
+
+| # | Afwijking | Ontwerp | Waarom het speelt |
+| --- | --- | --- | --- |
+| A1 | Geen actie Downloaden op het detailscherm | 05 | Eerst alleen online (Boek 7, werkaanname) |
+| A2 | Geen filterkeuze "Gedownload" | 03 | Zelfde reden |
+| A3 | Geen voortgang in de catalogus zolang B7 er niet is: geen rij verder lezen, geen voortgangsbalk, geen keuze gelezen of ongelezen, geen actie die een lezer opent | 01b, 03, 05 | De leespositie komt met B7 en de lezer met B10; zie onderdeel 3 |
+| A4 | Verzonnen titels en eigen covers in plaats van de titels in de ontwerpen | 01b tot en met 09 | De demogegevens en de ontwerpen dragen titels van bestaande boeken |
+
+Voor A1 en A2 is een akkoord van Michel nodig, of een bijgewerkt ontwerp. Voor A3 is de vraag of de
+catalogus zonder lezer naar gebruikers mag, of achter de servervlag blijft tot B10 klaar is. Voor A4
+is het voorstel: de ontwerpen opnieuw renderen uit `src/` met de verzonnen titels, waarna de visuele
+review vastlegt dat alleen tekst en cover verschillen. Alle vier staan als vraag op
+[Voor Michel](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#boeken-in-de-app).
+
+**Beeldbewijs ontbreekt tot dat is beslist.** Zolang een afwijking open staat, kan Pleya Verify een
+scherm niet gelijk aan zijn ontwerp tonen. Verify vergelijkt dan op opbouw en maten, niet op inhoud,
+en de PR zegt welk beeldbewijs ontbreekt. Een visuele review keurt geen afwijking goed die niemand
+heeft besloten.
 
 ## 3. Voorstel: overzetten in kleine stappen
 
@@ -355,63 +421,74 @@ Vaste regels voor elke stap:
   mergen, niet rebasen, geen autoriteitsbestand van de branch overnemen.
 - Per stap: gerichte tests, een negatieve controle per gedragsregel, een groene `scripts/ci_checks.sh`.
 - Schermwerk krijgt Pleya Verify met beeld naast het goedgekeurde ontwerp. Dat kan alleen een
-  Mac-sessie. Kan het niet, dan staat erbij welk bewijs ontbreekt.
+  Mac-sessie. Kan het niet, dan staat erbij welk bewijs ontbreekt. Waar een afwijking uit
+  [2.9](#29-afwijkingen-van-goedgekeurde-ontwerpen) open staat, is "naast het ontwerp" een vergelijking
+  op opbouw en maten.
 - Elke PR noemt het roadmap-ID en de Unified impact.
+- Elke stap laat `main` heel achter. Geen stap merget een soort, een tab of een actie die nog nergens
+  heen leidt of die een toestel iets laat tonen dat het niet hoort te tonen.
+- Wie zich op een antwoord beroept, noemt DEC-240, het vraagnummer en de groep.
 
 ### Vooraf, buiten B9
 
 | Stap | Wat | Poort ervoor | Bewijs |
 | --- | --- | --- | --- |
-| V-a | Besluit over de plek in de balk en over Boeken op de iPad ([2.8](#28-de-plek-in-de-balk), [2.5](#25-geen-lezer-op-tv)) | Michel | Een besluit met `DEC-XXX` |
-| V-b | De ontwerpmap inert naar `main`, met het manifest bijgewerkt (1.11) | Blik op de mockup; docs-review | Linkcontrole; de reviewer legt het manifest naast de beelden |
+| V-a | Besluit over de plek in de balk en over Boeken op de iPad ([2.8](#28-de-plek-in-de-balk), [2.5](#25-geen-lezer-op-tv)), en over de afwijkingen A1 tot en met A4 ([2.9](#29-afwijkingen-van-goedgekeurde-ontwerpen)) | Michel | Een besluit met `DEC-XXX` |
+| V-b | De ontwerpmap inert naar `main`, met het manifest bijgewerkt (1.11) | V-a voor A4 (de titels); blik op de mockup; docs-review | Linkcontrole; de reviewer legt het manifest naast de beelden |
 
 ### B9: bron en catalogus
 
 Poort uit het plan: B3 en B4 draaien op de testserver, en de app-stroom heeft geen wachtend
-releasewerk.
+releasewerk. Daarbovenop: de bevestiging van Michel op Boek 1 en Boek 4, en V-a.
+
+**B9 heeft niets uit B7 nodig.** Zonder B7 is er geen leespositie. In B9 blijven daarom verborgen: de
+rij verder lezen, de voortgangsbalk, de filterkeuze gelezen of ongelezen, en de actie die een lezer
+opent. Elk met een test dat het niet getoond wordt. Ze gaan aan in 10.1 en 10.2. De catalogus leest
+geen voortgang uit proefgegevens of eigen opslag; dat zou een tweede bron zijn.
 
 | Stap | Wat | Uit de branch | Bewijs |
 | --- | --- | --- | --- |
-| 9.1 | Model: werk, editie, bestand, formaat, volgens het goedgekeurde venstervoorstel | `book.dart` als voorbeeld, `BookArtwork` zoals het is | Unittests op het model. Negatieve controle: een editie zonder bestand wordt niet als leesbaar getoond |
-| 9.2 | De naad en de lege bron. Proefgegevens met verzonnen titels | `books_source.dart` met aanpassing | Unittests. Zoeken op de oude demotitels in `lib/` en `test/` geeft niets |
-| 9.3 | De bedrading: soort `books`, de vlaggen, de serverbron met bladeren, filteren en zoeken | Nieuw | Tests tegen de nagebootste server. Negatieve controle: zonder vlag geen boeken; een onbekende soort blijft verborgen (de bestaande test in `test/pleya_server/pleya_server_browse_test.dart` blijft groen) |
-| 9.4 | Tv en Mac: de boekenbibliotheek is geen bestemming | Nieuw | Test per platform dat er geen tab, geen rij en geen zoekresultaat naar een lezer leidt. Negatieve controle: de test faalt als de gate weg is |
-| 9.5 | Vertalingen in zestien talen | `books` en `navigation.books` uit `nl` en `en` | `scripts/codegen.sh`; de poort toont verse gegenereerde bestanden |
-| 9.6 | Automation-id's voor boeken en het yaml-bestand | De 35 id's, opnieuw toegevoegd | `test/architecture/automation_ids_test.dart` en `automation_ids_yaml_test.dart` groen; de test op eigen id's per soort zoekresultaat |
-| 9.7 | Beschikbaarheid in drie standen en de bestemming in de balk, volgens V-a | `books_library_provider.dart` met aanpassing | Tests op `mainScreenBottomNavigationTabs`. Negatieve controle: bij "onbekend" wisselt de balk niet twee keer. Verify met beeld naast ontwerp 00 |
-| 9.8 | Cover, rijen en kaart | `book_cover.dart`, `book_rail.dart`, `continue_reading_card.dart` | Widgettests op tekstschaal 1,0 en 1,15; de covertitel breekt niet midden in een woord |
-| 9.9 | Boeken-home | `books_home_screen.dart` op `MobilePageHeader` | Widgettest met de veilige rand op 59 (achtergrond begint op 0). Verify met beeld naast 01b. Lege, laad- en foutstand getoetst |
-| 9.10 | Alle boeken en het filterblad | `all_books_screen.dart`, `book_filter_sheet*.dart` | Widgettests; test op bladeren per pagina. Verify met beeld naast 02 en 03 |
-| 9.11 | Boeken zoeken | `books_search_screen.dart`, `book_search_row.dart` | Test tegen de nagebootste server; test "niets gevonden". Verify met typen en beeld naast 04 |
-| 9.12 | Boekdetail, zonder downloadactie | `book_detail_screen.dart` en widgets | Widgettests voor gelezen en ongelezen; de test "twee tikken, een lezer". Verify met beeld naast 05 |
-| 9.13 | Slot: Verify-scenario voor de boekenbron (S14.6), de controle op tv en Mac op een draaiende build | Scenario's met aanpassing | Bewijsbundel met beeld. Daarna een echte iPhone, door de eigenaar |
+| 9.1 | Model volgens het goedgekeurde venstervoorstel: werk, editie, bestand en formaat als Boek 4 is bevestigd | `book.dart` als voorbeeld, `BookArtwork` zoals het is | Unittests op het model. Negatieve controle: een editie zonder bestand wordt niet als leesbaar getoond |
+| 9.2 | De naad en de lege bron. Proefgegevens voor tests | `books_source.dart` met aanpassing | Unittests. Met A4 besloten: zoeken op de oude demotitels in `lib/` en `test/` geeft niets |
+| 9.3 | In een PR, in deze volgorde: eerst de gate (een boekenbibliotheek is op tv en Mac geen bestemming), dan de soort `books`, de vlaggen en de serverbron met bladeren, filteren en zoeken. De soort merget nooit zonder de gate | Nieuw | Test per platform dat er geen tab, geen rij en geen zoekresultaat naar boeken leidt; die test faalt als de gate weg is. Tests tegen de nagebootste server. Negatieve controle: zonder vlag geen boeken; een onbekende soort blijft verborgen (de bestaande test in `test/pleya_server/pleya_server_browse_test.dart` blijft groen) |
+| 9.4 | Vertalingen in zestien talen | `books` en `navigation.books` uit `nl` en `en` | `scripts/codegen.sh`; de poort toont verse gegenereerde bestanden |
+| 9.5 | Automation-id's voor boeken en het yaml-bestand | De 36 id's, opnieuw toegevoegd | `test/architecture/automation_ids_test.dart` en `automation_ids_yaml_test.dart` groen; de test op eigen id's per soort zoekresultaat |
+| 9.6 | Cover en rijen. De kaart verder lezen niet; die komt in 10.1 | `book_cover.dart`, `book_rail.dart` | Widgettests op tekstschaal 1,0 en 1,15; de covertitel breekt niet midden in een woord |
+| 9.7 | Boeken-home en de bestemming in de balk, samen in een PR, volgens V-a. De bestemming verschijnt alleen waar de server de vlag en een boekenbibliotheek meldt | `books_home_screen.dart` op `MobilePageHeader`; `books_library_provider.dart` met aanpassing | Widgettest met de veilige rand op 59 (achtergrond begint op 0). Tests op `mainScreenBottomNavigationTabs`; negatieve controle: bij "onbekend" wisselt de balk niet twee keer. Test dat de rij verder lezen niet getoond wordt. Lege, laad- en foutstand getoetst. Verify met beeld naast 00 en 01b |
+| 9.8 | Alle boeken en het filterblad, zonder de statusgroep | `all_books_screen.dart`, `book_filter_sheet*.dart` | Widgettests; test op bladeren per pagina; test dat de statusgroep niet getoond wordt. Verify met beeld naast 02 en 03 |
+| 9.9 | Boeken zoeken | `books_search_screen.dart`, `book_search_row.dart` | Test tegen de nagebootste server; test "niets gevonden". Verify met typen en beeld naast 04 |
+| 9.10 | Boekdetail: cover, feiten en beschrijving. Geen voortgang en geen actie die een lezer opent | `book_detail_screen.dart` en widgets | Widgettests; test dat voortgang en leesactie niet getoond worden. Verify met beeld naast 05 |
+| 9.11 | Slot: Verify-scenario voor de boekenbron (S14.6), de controle op tv en Mac op een draaiende build | Scenario's met aanpassing | Bewijsbundel met beeld. Daarna een echte iPhone, door de eigenaar |
 
-Stap 9.1 tot en met 9.6 hebben geen scherm en kunnen in een cloudsessie. Vanaf 9.7 is een Mac-sessie
-nodig voor het beeld.
+Stap 9.1 tot en met 9.6 hebben geen heel scherm en kunnen in een cloudsessie. Vanaf 9.7 is een
+Mac-sessie nodig voor het beeld. Na B9 kan een gebruiker boeken vinden en nog niet lezen; of dat zo
+naar gebruikers mag is afwijking A3.
 
 ### B10: de lezer
 
-Poort uit het plan: B7 en de lezerproef B2p.
+Poort uit het plan: B7 en de lezerproef B2p. Stap 10.6 wacht daarnaast op de weblezer (B8); het plan
+noemt B8 niet als poort voor B10.
 
 | Stap | Wat | Uit de branch | Bewijs |
 | --- | --- | --- | --- |
-| 10.1 | De Readium Locator als type, en lezen en schrijven van de leespositie | `BookLocator` en `BookReaderPosition` als voorbeeld | Tests tegen de nagebootste server. Negatieve controle: een oudere schrijfactie wordt geweigerd en de app springt niet terug. Een mislukte schrijfactie verdwijnt niet stil ([H.5](../../pleya-server-rebaseline/H-ebooks-gap.md), punt 5 **[doc]**) |
-| 10.2 | De leesmotor voor EPUB in de schil, volgens de uitkomst van B2p | De schil van `book_reader_screen.dart` en `book_reader_chrome.dart`. De eigen pagina vervalt | Widgettests op de schil: de kolom verschuift niet als de bediening verschijnt. Verify met beeld naast 07. Een zelfgemaakt proefboek |
-| 10.3 | Leesinstellingen: vertalen naar de motor en bewaren | `reader_settings*.dart`, `book_reader_theme.dart` | Test dat een instelling een herstart overleeft. Verify met beeld naast 08 |
+| 10.1 | De Readium Locator als type, lezen en schrijven van de leespositie, en wat in B9 verborgen bleef: de kaart en de rij verder lezen, de voortgangsbalk, de filterkeuze gelezen of ongelezen | `BookLocator` en `BookReaderPosition` als voorbeeld; `continue_reading_card.dart` | Tests tegen de nagebootste server. Negatieve controle: een oudere schrijfactie wordt geweigerd en de app springt niet terug. Een mislukte schrijfactie verdwijnt niet stil ([H.5](../../pleya-server-rebaseline/H-ebooks-gap.md), punt 5 **[doc]**). Widgettests voor gelezen en ongelezen |
+| 10.2 | De leesmotor voor EPUB in de schil, volgens de uitkomst van B2p, en de actie op het detailscherm die de lezer opent | De schil van `book_reader_screen.dart` en `book_reader_chrome.dart`. De eigen pagina vervalt | Widgettests op de schil: de kolom verschuift niet als de bediening verschijnt. De test "twee tikken, een lezer". Verify met beeld naast 07. Een zelfgemaakt proefboek |
+| 10.3 | Leesinstellingen: vertalen naar de motor en bewaren. Het leeslettertype met licentiemelding, na het antwoord van de jurist | `reader_settings*.dart`, `book_reader_theme.dart`, het lettertype uit 1.8 | Test dat een instelling een herstart overleeft. Verify met beeld naast 08 |
 | 10.4 | Inhoudsopgave uit het boek | `book_toc*.dart`, `books_toc_screen.dart` | Tests op een boek met en zonder paginalijst. Verify met beeld naast 06 |
 | 10.5 | Zoeken in boek via de motor | `book_text_search*.dart` | Tests; test "niets gevonden". Verify met beeld naast 09 |
-| 10.6 | De positie reist | Nieuw | Web naar iPhone en terug op de testserver. Een echt boek op een echte iPhone, door de eigenaar |
-| 10.7 | PDF | Nieuw; eerst ontwerp en akkoord | Zoals 10.2, met de positie als pagina |
-| 10.8 | CBZ | Nieuw; eerst ontwerp en akkoord | Zoals 10.7 |
+| 10.6 | De positie reist. Wacht op B8 | Nieuw | Web naar iPhone en terug op de testserver. Een echt boek op een echte iPhone, door de eigenaar |
+| 10.7 | PDF, als Boek 4 is bevestigd | Nieuw; eerst ontwerp en akkoord | Zoals 10.2, met de positie als pagina |
+| 10.8 | CBZ, als Boek 4 is bevestigd | Nieuw; eerst ontwerp en akkoord | Zoals 10.7 |
 | 10.9 | Melding voor een beveiligd boek | Nieuw; eerst ontwerp | Test met een proefbestand dat als beveiligd is gemarkeerd; geen poging tot openen |
 
-De controle uit 9.4 loopt in B10 mee: geen route naar de lezer op tv.
+De gate uit 9.3 loopt in B10 mee: geen route naar de lezer op tv.
 
 ### Wat niet wordt overgezet
 
 De balkregel en zijn tests, de wijzigingen aan de schil, de route-openers, de schakelaar
-`PLEYA_BOOKS`, de demopagina en de demotreffers, de eigen paginering, de vier offline-sporen, de
-wijzigingen aan autoriteitsbestanden, de sessieverslagen en de handleidingteksten.
+`PLEYA_BOOKS`, de demopagina en de demotreffers, de eigen paginering, de
+wijzigingen aan autoriteitsbestanden, de sessieverslagen en de handleidingteksten. Over de vier
+offline-sporen beslist V-a.
 
 ## 4. De ontwerpindex
 
@@ -437,7 +514,9 @@ Dat vraagt een draaiende build.
 
 In [`docs/ROADMAP.md`](../../ROADMAP.md) stond bij D-01 "Status herijken" en bij D-02 "Volgens actueel
 branchmanifest vast te stellen". Beide regels zeggen nu dat de herijking is gedaan en verwijzen
-hierheen. Prioriteit, volgorde en omvang zijn niet gewijzigd. Er is niets gebouwd en niets
+hierheen. "Herijkt" geldt pas na de onafhankelijke review van deze PR; dat is de poort van B0.
+Prioriteit, volgorde en omvang zijn niet gewijzigd. Wat onderdeel 2 noemt als verschil met het advies
+van 28 december, rekt D-02 niet op. Er is niets gebouwd en niets
 afgerond; dat staat er ook. De masterlijst is niet aangeraakt.
 
 ## Niet vastgesteld
@@ -451,3 +530,4 @@ afgerond; dat staat er ook. De masterlijst is niet aangeraakt.
 - Hoe het venstervoorstel (B2) werk, editie en bestand precies noemt. Stap 9.1 wacht daarop.
 - Of de zoekfout met autocorrectie op `main` nog speelt.
 - Het gedrag op de iPad. Er is geen ontwerp en geen besluit.
+- Of Michel Boek 1 en Boek 4 bevestigt. Daar hangen het model en de stappen 9.1, 10.7 en 10.8 aan.
