@@ -25,7 +25,6 @@ import '../../focus/focus_memory_tracker.dart';
 import '../../i18n/strings.g.dart';
 import '../../media/pleya_profile_language_preferences.dart';
 import '../../media/track_language_choice.dart';
-import '../../media/media_backend.dart';
 import '../../media/ids.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../services/multi_server_manager.dart';
@@ -235,14 +234,17 @@ class _LanguageSettingsScreenState extends State<LanguageSettingsScreen> {
     final client = serverId == null ? null : manager?.getClient(ServerId(serverId));
     final account = provenance?.serverAccountId;
     // Older app versions never mirrored these choices to a Pleya account.
-    if (account == null || !(client is PleyaServerClient || provenance?.backend == MediaBackend.pleyaServer)) {
+    if (account == null) return null;
+    // A server this device no longer has, or is signed in to with another
+    // account, cannot be asked and will not hand this choice back here. The
+    // row must still go: skipping it is what keeps such a row removable.
+    if (client is! PleyaServerClient ||
+        client.connection.accountUserId != account ||
+        !client.capabilities.trackPreferencePersistence) {
       return null;
     }
     return () async {
-      if (client is! PleyaServerClient ||
-          client.connection.accountUserId != account ||
-          !client.capabilities.trackPreferencePersistence ||
-          !identical(manager?.getClient(ServerId(serverId!)), client)) {
+      if (!identical(manager?.getClient(ServerId(serverId!)), client)) {
         throw StateError('Server preference is unavailable');
       }
       if (storage.activeUserScope() != scope) throw StateError('Profile changed');

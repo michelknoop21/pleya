@@ -202,8 +202,8 @@ class TrackPreferenceStore {
     return keys;
   }
 
-  /// Moves the copies of [replaced] along with [by], the write that replaces
-  /// it under the show's numbers: each keeps the fields [by] still agrees
+  /// Moves every entry of the choice [replaced] along with [by], the write that
+  /// replaces it under the show's numbers: each keeps the fields [by] still agrees
   /// with, under the new stamp, so it stays part of that choice and its
   /// server still reads it before the numbers are known. A copy [by] leaves
   /// nothing of goes.
@@ -215,9 +215,9 @@ class TrackPreferenceStore {
     TrackLanguageChoice by,
     int now,
   ) {
-    for (final entry in stored.entries) {
+    for (final key in _choiceKeys(stored, scope, replaced)) {
+      final entry = MapEntry(key, stored[key]!);
       final copy = entry.value;
-      if (!entry.key.startsWith('$scope|') || copy.isEmpty || copy.fromServer || !_sameWrite(copy, replaced)) continue;
       final audio = copy.hasAudio && copy.audioLanguage == by.audioLanguage;
       final subtitle =
           copy.hasSubtitle &&
@@ -658,13 +658,13 @@ class TrackPreferenceStore {
               '$scope|$number',
         ].nonNulls.toList();
         if (taken == null && behind.isEmpty) return;
-        // What stood under a number is replaced, so the copies of it go too,
-        // unless it was another show's.
+        // What stood under a number is replaced, so the copies of it move
+        // along with what still holds, unless it was another show's.
         for (final key in behind) {
           final replaced = stored[key];
           if (replaced == null || replaced.isEmpty || replaced.fromServer) continue;
           if (_contradicts(stored, scope, key.substring(scope.length + 1), replaced, numbers)) continue;
-          _removeWrite(next, stored, scope, replaced, now);
+          _carryOver(next, stored, scope, replaced, merged, now);
         }
         if (taken != null) {
           if (own != null) _removeWrite(next, stored, scope, own, now);
@@ -939,12 +939,14 @@ class TrackPreferenceStore {
         // field the viewer did not choose here is still the other copy's.
         final forNumbers = updated.isEmpty ? updated : _filled(updated, found.shared);
         // The entry it replaces there may be another copy's: that copy keeps
-        // what still holds, as part of the new choice.
+        // what still holds, as part of the new choice. A choice made on a
+        // server that keeps it itself always carries the other copy along,
+        // also when its own entry already held the whole choice.
         final replaced = found.shared;
         if (shared.isNotEmpty &&
             !forNumbers.isEmpty &&
             replaced != null &&
-            !(current != null && _sameWrite(replaced, current))) {
+            (ownOnly || !(current != null && _sameWrite(replaced, current)))) {
           _carryOver(next, stored, scope, replaced, forNumbers, now);
         }
         // One stamp for the own entry and the numbers, so the two read as one

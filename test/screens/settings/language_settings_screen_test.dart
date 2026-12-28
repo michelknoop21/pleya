@@ -23,7 +23,15 @@ import 'package:pleya/services/pleya_profile_language_preference_store.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/services/storage_service.dart';
 import 'package:pleya/services/track_preference_store.dart';
+import 'package:pleya/connection/connection.dart';
+import 'package:pleya/media/ids.dart';
+import 'package:pleya/media/server_capabilities.dart';
+import 'package:pleya/providers/multi_server_provider.dart';
+import 'package:pleya/services/data_aggregation_service.dart';
+import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/pleya_server_client.dart';
 import 'package:pleya/theme/mono_theme.dart';
+import 'package:provider/provider.dart';
 import 'package:pleya/utils/external_ids.dart';
 
 import '../../test_helpers/prefs.dart';
@@ -39,20 +47,101 @@ MediaItem _episode({String show = 'show7', String title = 'Severance'}) => Media
   index: 4,
 );
 
-Future<void> _pumpPage(WidgetTester tester) async {
+/// Een Pleya Server die de taalkeuze per account bewaart. [answer] is wat hij
+/// op een wisverzoek zegt; [cleared] houdt bij welke series hij moest wissen.
+class _PleyaServer implements PleyaServerClient {
+  _PleyaServer({this.account = 'acct', this.answer = true});
+  final String account;
+  final bool answer;
+  final List<String> cleared = [];
+
+  @override
+  ServerId get serverId => ServerId('pleya');
+  @override
+  MediaBackend get backend => MediaBackend.pleyaServer;
+  @override
+  PleyaServerConnection get connection => PleyaServerConnection(
+    id: pleyaServerConnectionId(serverId: 'pleya', userId: account),
+    baseUrl: 'http://pleya.test',
+    serverId: 'pleya',
+    serverName: 'Pleya',
+    userName: 'kijker',
+    refreshToken: 'x',
+    createdAt: DateTime(2026, 1, 1),
+  );
+  @override
+  ServerCapabilities get capabilities => const ServerCapabilities(trackPreferencePersistence: true);
+  @override
+  Future<bool> clearItemTrackPreference(String itemId, {String? expectedAccountId}) async {
+    cleared.add(itemId);
+    return answer;
+  }
+
+  @override
+  // De beheerder hangt er bij het aanmelden zijn rechtencontroles aan.
+  dynamic noSuchMethod(Invocation invocation) => invocation.isSetter ? null : super.noSuchMethod(invocation);
+}
+
+MediaItem _pleyaEpisode() => MediaItem(
+  id: 'ep-uuid',
+  backend: MediaBackend.pleyaServer,
+  kind: MediaKind.episode,
+  grandparentId: 'show-uuid',
+  grandparentTitle: 'Severance',
+  serverId: 'pleya',
+  parentIndex: 2,
+  index: 5,
+);
+
+const _numbers = ExternalIds(tmdb: 95396, tvdb: 371980);
+
+/// Plex heeft de audiotaal, op Pleya Server koos de kijker een ondertitel.
+Future<void> _seriesOnTwoServers() async {
+  await TrackPreferenceStore.saveAudio(_episode(), language: 'nl', seriesIds: _numbers);
+  await Future<void>.delayed(const Duration(milliseconds: 3));
+  await TrackPreferenceStore.saveSubtitle(
+    _pleyaEpisode(),
+    language: 'en',
+    serverAccountId: 'acct',
+    seriesIds: _numbers,
+    ownOnly: true,
+  );
+}
+
+Future<void> _pumpPage(WidgetTester tester, {MediaServerClientForTest? server}) async {
   tester.view.physicalSize = const Size(1280, 900);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
+  final app = MaterialApp(theme: monoTheme(dark: true), home: const LanguageSettingsScreen());
   await tester.pumpWidget(
     InputModeTracker(
-      child: MaterialApp(theme: monoTheme(dark: true), home: const LanguageSettingsScreen()),
+      child: server == null
+          ? app
+          : ChangeNotifierProvider<MultiServerProvider>.value(value: _servers(server), child: app),
     ),
   );
   // The page's own load is async (profile scope, stored preferences) and the
   // preference stores go through `SharedPreferencesWithCache`, which testWidgets
   // will not drive on its own.
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+  await tester.pumpAndSettle();
+}
+
+typedef MediaServerClientForTest = _PleyaServer;
+
+MultiServerProvider _servers(_PleyaServer server) {
+  final manager = MultiServerManager()..debugRegisterClientForTesting(server);
+  final provider = MultiServerProvider(manager, DataAggregationService(manager));
+  addTearDown(provider.dispose);
+  return provider;
+}
+
+/// "Gebruik globale voorkeur" op de rij van Severance, met de afstandsbediening.
+Future<void> _clearSeverance(WidgetTester tester) async {
+  await _selectByText(tester, 'Severance');
+  await _selectByText(tester, 'Use global preference');
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
   await tester.pumpAndSettle();
 }
 
@@ -173,33 +262,70 @@ void main() {
   // kijker alleen een ondertitel, en de pagina toonde drie rijen waarvan een
   // zonder titel.
   testWidgets('CONTROL T — een serie op twee servers is een rij met titel en de hele keuze', (tester) async {
-    const numbers = ExternalIds(tmdb: 95396, tvdb: 371980);
-    await tester.runAsync(() async {
-      await TrackPreferenceStore.saveAudio(_episode(), language: 'nl', seriesIds: numbers);
-      await Future<void>.delayed(const Duration(milliseconds: 3));
-      await TrackPreferenceStore.saveSubtitle(
-        MediaItem(
-          id: 'ep-uuid',
-          backend: MediaBackend.pleyaServer,
-          kind: MediaKind.episode,
-          grandparentId: 'show-uuid',
-          grandparentTitle: 'Severance',
-          serverId: 'pleya',
-          parentIndex: 2,
-          index: 5,
-        ),
-        language: 'en',
-        serverAccountId: 'acct',
-        seriesIds: numbers,
-        ownOnly: true,
-      );
-    });
+    await tester.runAsync(_seriesOnTwoServers);
 
     await _pumpPage(tester);
 
     expect(find.text('Severance'), findsOneWidget);
     expect(find.text('Audio: Dutch · Subtitles: English'), findsOneWidget);
     expect(find.textContaining('Audio:'), findsOneWidget, reason: 'geen tweede of titelloze rij');
+  });
+
+  // ────────────────────────────────────────────────────────────────
+  // CONTROL U — wissen van een rij met een Pleya Server erin
+  // ────────────────────────────────────────────────────────────────
+  //
+  // Review 28 december 2026: was de Pleya Server van de rij verwijderd, dan
+  // gaf wissen een fout en bleef de rij voorgoed staan.
+  testWidgets('CONTROL U1 — de Pleya Server van de rij is weg: de rij is toch te wissen', (tester) async {
+    await tester.runAsync(_seriesOnTwoServers);
+    await _pumpPage(tester);
+    await _clearSeverance(tester);
+
+    expect(find.text('Severance'), findsNothing);
+    expect(await tester.runAsync(TrackPreferenceStore.readAllForActiveScope), isEmpty);
+  });
+
+  testWidgets('CONTROL U2 — de server is nu van een ander account: overslaan en lokaal wissen', (tester) async {
+    final server = _PleyaServer(account: 'iemand-anders');
+    await tester.runAsync(_seriesOnTwoServers);
+    await _pumpPage(tester, server: server);
+    await _clearSeverance(tester);
+
+    expect(server.cleared, isEmpty, reason: 'geen verzoek voor een account dat niet verbonden is');
+    expect(await tester.runAsync(TrackPreferenceStore.readAllForActiveScope), isEmpty);
+  });
+
+  testWidgets('CONTROL U3 — de server van de rij wist zijn deel, ook als Plex de rij leidt', (tester) async {
+    final server = _PleyaServer();
+    await tester.runAsync(() async {
+      // Gekozen op Plex; de Pleya Server nam bij afspelen alleen de ondertitel over.
+      await TrackPreferenceStore.saveAudio(_episode(), language: 'nl', seriesIds: _numbers);
+      await TrackPreferenceStore.saveSubtitle(_episode(), language: 'en', seriesIds: _numbers);
+      await TrackPreferenceStore.alignShared(
+        _pleyaEpisode(),
+        _numbers,
+        serverAccountId: 'acct',
+        serverChoice: const TrackLanguageChoice(audioLanguage: 'en', updatedAt: 0),
+      );
+      expect((await TrackPreferenceStore.readAllForActiveScope()).single.key, 'show7');
+    });
+    await _pumpPage(tester, server: server);
+    await _clearSeverance(tester);
+
+    expect(server.cleared, ['show-uuid']);
+    expect(await tester.runAsync(TrackPreferenceStore.readAllForActiveScope), isEmpty);
+  });
+
+  testWidgets('CONTROL U4 — de server is bekend maar weigert: de rij blijft en er volgt een melding', (tester) async {
+    final server = _PleyaServer(answer: false);
+    await tester.runAsync(_seriesOnTwoServers);
+    await _pumpPage(tester, server: server);
+    await _clearSeverance(tester);
+
+    expect(server.cleared, ['show-uuid']);
+    expect(await tester.runAsync(TrackPreferenceStore.readAllForActiveScope), hasLength(1));
+    expect(find.text('Severance'), findsOneWidget);
   });
 
   // ────────────────────────────────────────────────────────────────

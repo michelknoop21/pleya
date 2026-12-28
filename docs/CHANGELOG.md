@@ -11,11 +11,15 @@ Roadmap A-12. Vervolg op [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-ser
 - Had de ene server een audiotaal en koos je op Pleya Server alleen een ondertitel, dan stond de serie drie keer in de
   lijst, een keer zonder titel. Wissen liet een regel staan en de gewiste regel kwam bij afspelen terug.
 - De regels van een serie zijn nu een rij met titel, die de hele keuze toont. Wissen haalt ze allemaal weg en vraagt
-  elke Pleya Server van de rij zijn deel te wissen, zodat er bij afspelen niets terugkomt.
-- De andere kopie houdt de taal die niet veranderde, ook voordat de nummers van de serie bekend zijn.
+  elke Pleya Server van de rij zijn deel te wissen.
+- Een Pleya Server die het toestel niet meer kent of die nu een ander account heeft, wordt bij wissen overgeslagen:
+  de rij is dan toch te wissen. Alleen een bekende server die weigert houdt de rij tegen, met de bestaande melding.
+- Een keuze op Pleya Server neemt de regel van de andere kopie mee met wat nog klopt, ook bij een tweede en derde
+  keuze. De andere kopie leest de taal die niet veranderde dus ook zonder de nummers van de serie.
 - De detailpagina bewaart voor een Pleya Server die de keuze zelf bijhoudt alleen het gekozen veld, net als de speler.
-- Blijft: kiest de andere kopie daarna iets anders, dan staat de keuze van de Pleya Server apart tot die server de
-  serie weer afspeelt. Wat een Pleya Server zelf bewaart zonder keuze op dit toestel, blijft een eigen rij.
+- Blijft: kiest de andere kopie iets anders nadat op Pleya Server gekozen is, dan staat de keuze van de Pleya Server
+  apart tot die server de serie weer afspeelt. Wie dan alleen de andere rij wist, krijgt die keuze bij afspelen terug.
+  Wat een Pleya Server zelf bewaart zonder keuze op dit toestel, blijft een eigen rij.
 - Niet op een toestel geprobeerd; geen Pleya Verify-run (het scenario kan geen seriekeuze klaarzetten).
 - Unified impact: geldt voor elke serie die op meer dan een server staat; alleen Pleya Server bewaart een deel.
 
