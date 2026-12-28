@@ -341,6 +341,42 @@ void main() {
     });
   });
 
+  // V44: the page says when the list has no room left.
+  group('full', () {
+    TrackLanguageChoice choice(int i) => TrackLanguageChoice(audioLanguage: 'en', updatedAt: 1000 + i);
+    Map<String, TrackLanguageChoice> shows(int count) => {for (var i = 0; i < count; i++) '|show$i': choice(i)};
+
+    test('not before the cap, and from the cap on', () {
+      expect(TrackPreferenceStore.fullForTesting(const {}), isFalse);
+      expect(TrackPreferenceStore.fullForTesting(shows(TrackPreferenceStore.maxEntries - 1)), isFalse);
+      expect(TrackPreferenceStore.fullForTesting(shows(TrackPreferenceStore.maxEntries)), isTrue);
+    });
+
+    test('counts what the cap counts: copies of one choice once, removed entries not', () {
+      final entries = {
+        ...shows(TrackPreferenceStore.maxEntries - 1),
+        // The same write under the show's number.
+        '|show:tmdb:1': choice(0),
+        // Cleared series.
+        for (var i = 0; i < 50; i++) '|gone$i': TrackLanguageChoice(updatedAt: 5000 + i),
+      };
+      expect(TrackPreferenceStore.fullForTesting(entries), isFalse);
+    });
+
+    test('a map the cap just took an entry from is full', () {
+      final capped = TrackPreferenceStore.cappedForTesting(shows(TrackPreferenceStore.maxEntries + 1));
+      expect(capped.values.where((v) => !v.isEmpty), hasLength(TrackPreferenceStore.maxEntries));
+      expect(TrackPreferenceStore.fullForTesting(capped), isTrue);
+    });
+
+    test('isFull reads the stored map', () async {
+      final settings = await SettingsService.getInstance();
+      expect(await TrackPreferenceStore.isFull(), isFalse);
+      await settings.write(SettingsService.trackLanguagePreferences, shows(TrackPreferenceStore.maxEntries));
+      expect(await TrackPreferenceStore.isFull(), isTrue);
+    });
+  });
+
   group('storage hygiene', () {
     test('the map is capped, dropping the least recently written entries', () async {
       final settings = await SettingsService.getInstance();

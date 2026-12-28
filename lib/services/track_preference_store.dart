@@ -1008,10 +1008,7 @@ class TrackPreferenceStore {
     final kept = <MapEntry<String, TrackLanguageChoice>>[];
     final evicted = <MapEntry<String, TrackLanguageChoice>>[];
     for (final e in live) {
-      final v = e.value;
-      final choice =
-          '${profileScopeOfMapKey(e.key)}|${v.updatedAt}|${v.fromServer}|${v.audioLanguage}|${v.subtitleLanguage}|'
-          '${v.subtitlesOff}|${v.subtitleForced}';
+      final choice = _choiceId(e);
       final known = choices.contains(choice);
       final weight = _wireWeight(e);
       if ((!known && choices.length >= maxEntries) || bytes + weight > maxLiveBytes) {
@@ -1033,6 +1030,44 @@ class TrackPreferenceStore {
         if (e.value.isEmpty && e.value.updatedAt >= expiredBefore) e.key: e.value,
     }.entries.toList()..sort(_newestFirst);
     return {for (final e in kept) e.key: e.value, for (final e in tombstones.take(maxEntries)) e.key: e.value};
+  }
+
+  /// What [_capped] counts as one choice: the same write under a server's own
+  /// key, under the show's numbers and as the copy on another server is one.
+  static String _choiceId(MapEntry<String, TrackLanguageChoice> e) {
+    final v = e.value;
+    return '${profileScopeOfMapKey(e.key)}|${v.updatedAt}|${v.fromServer}|${v.audioLanguage}|${v.subtitleLanguage}|'
+        '${v.subtitlesOff}|${v.subtitleForced}';
+  }
+
+  /// Room [isFull] keeps free for one more entry: a live entry costs up to
+  /// about 490 bytes on the wire (kvs_footprint_test).
+  static const int _oneEntryBytes = 512;
+
+  /// True when [_capped] has no room left, so the next new choice pushes the
+  /// oldest one out. What the page under Taal en ondertitels says below its
+  /// list (V44). The cap is one for the whole map, every profile together.
+  static Future<bool> isFull() async {
+    try {
+      final settings = await SettingsService.getInstance();
+      return fullForTesting(settings.read(SettingsService.trackLanguagePreferences));
+    } catch (e) {
+      appLogger.w('Failed to measure the remembered track languages', error: e);
+      return false;
+    }
+  }
+
+  /// [isFull] over a given map.
+  @visibleForTesting
+  static bool fullForTesting(Map<String, TrackLanguageChoice> entries) {
+    final choices = <String>{};
+    var bytes = 0;
+    for (final e in entries.entries) {
+      if (e.value.isEmpty) continue;
+      choices.add(_choiceId(e));
+      bytes += _wireWeight(e);
+    }
+    return choices.length >= maxEntries || bytes + _oneEntryBytes > maxLiveBytes;
   }
 
   /// What the live entries may take of the 100 KB an iCloud value holds, as

@@ -2610,6 +2610,7 @@
     "seriesCount": "${count} series · they appear by themselves when you pick another language during a series",
     "seriesEmpty": "Series preferences appear by themselves when you pick another language during a series.",
     "seriesFootnote": "Select a series to see its preference or to put it back to the global one. An episode that is missing the language changes nothing here.",
+    "seriesFull": "This list is full. A new choice drops the oldest one.",
     "rowLanguages": "Audio: ${audio} · Subtitles: ${subtitles}",
     "rowOrigin": "Chosen on ${date} at ${episode} · ${device}",
     "rowOriginNoEpisode": "Chosen on ${date} · ${device}",

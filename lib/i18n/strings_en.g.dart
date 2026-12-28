@@ -6657,6 +6657,9 @@ class TranslationsLanguageSettingsEn {
 	/// en: 'Select a series to see its preference or to put it back to the global one. An episode that is missing the language changes nothing here.'
 	String get seriesFootnote => 'Select a series to see its preference or to put it back to the global one. An episode that is missing the language changes nothing here.';
 
+	/// en: 'This list is full. A new choice drops the oldest one.'
+	String get seriesFull => 'This list is full. A new choice drops the oldest one.';
+
 	/// en: 'Audio: ${audio} · Subtitles: ${subtitles}'
 	String rowLanguages({required Object audio, required Object subtitles}) => 'Audio: ${audio} · Subtitles: ${subtitles}';
 
@@ -13470,6 +13473,7 @@ extension on Translations {
 			'languageSettings.seriesCount' => ({required Object count}) => '${count} series · they appear by themselves when you pick another language during a series',
 			'languageSettings.seriesEmpty' => 'Series preferences appear by themselves when you pick another language during a series.',
 			'languageSettings.seriesFootnote' => 'Select a series to see its preference or to put it back to the global one. An episode that is missing the language changes nothing here.',
+			'languageSettings.seriesFull' => 'This list is full. A new choice drops the oldest one.',
 			'languageSettings.rowLanguages' => ({required Object audio, required Object subtitles}) => 'Audio: ${audio} · Subtitles: ${subtitles}',
 			'languageSettings.rowOrigin' => ({required Object date, required Object episode, required Object device}) => 'Chosen on ${date} at ${episode} · ${device}',
 			'languageSettings.rowOriginNoEpisode' => ({required Object date, required Object device}) => 'Chosen on ${date} · ${device}',
@@ -13649,9 +13653,9 @@ extension on Translations {
 			'assistant.memory.screen.list.kidsAges' => 'Children\'s ages',
 			'assistant.memory.screen.list.kidsAgesNote' => 'Managed under Children\'s profile',
 			'assistant.memory.screen.list.and' => 'and',
-			'assistant.memory.screen.list.add' => 'Add memory',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.screen.list.add' => 'Add memory',
 			'assistant.memory.screen.sources.userExplicit' => 'Asked by you',
 			'assistant.memory.screen.sources.assistantConfirmed' => 'Proposed by Big P, confirmed by you',
 			'assistant.memory.screen.sources.settingsManual' => 'Added by you',
@@ -14163,9 +14167,9 @@ extension on Translations {
 			'settingsStudio.lightMode' => 'Light mode',
 			'settingsStudio.darkMode' => 'Dark mode',
 			'settingsStudio.oledMode' => 'OLED mode',
-			'settingsStudio.systemMode' => 'System mode',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.systemMode' => 'System mode',
 			'settingsStudio.posterView' => 'Poster view',
 			'settingsStudio.listView' => 'List view',
 			'settingsStudio.libraries' => 'Libraries',

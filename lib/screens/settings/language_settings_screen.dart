@@ -77,6 +77,10 @@ class _LanguageSettingsScreenState extends State<LanguageSettingsScreen> {
   List<SeriesLanguagePreference> _series = const [];
   bool _loading = true;
 
+  /// The store has no room for one more choice: the next one pushes the
+  /// oldest out, and the page says so below the list (V44).
+  bool _seriesFull = false;
+
   @override
   void initState() {
     super.initState();
@@ -98,9 +102,11 @@ class _LanguageSettingsScreenState extends State<LanguageSettingsScreen> {
       mounted ? context.read<UserProfileProvider?>()?.profileSettings : null,
     );
     final entries = await TrackPreferenceStore.readAllForActiveScope();
+    final full = await TrackPreferenceStore.isFull();
     if (!mounted) return;
     setState(() {
       _series = entries;
+      _seriesFull = full;
       _loading = false;
     });
   }
@@ -365,6 +371,7 @@ class _LanguageSettingsScreenState extends State<LanguageSettingsScreen> {
         else ...[
           for (final entry in _series) SeriesLanguageRow(entry: entry, onSelect: () => _openSeries(entry, global)),
           SettingsFootnote(t.languageSettings.seriesFootnote),
+          if (_seriesFull) SettingsFootnote(t.languageSettings.seriesFull),
         ],
       ],
     );

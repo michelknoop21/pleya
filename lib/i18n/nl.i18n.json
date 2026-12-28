@@ -2610,6 +2610,7 @@
     "seriesCount": "${count} series · ontstaan vanzelf als je tijdens een serie een andere taal kiest",
     "seriesEmpty": "Serievoorkeuren ontstaan vanzelf als je tijdens een serie een andere taal kiest.",
     "seriesFootnote": "Selecteer een serie om de voorkeur te bekijken of terug te zetten naar de globale voorkeur. Een aflevering die de taal mist, verandert hier niets aan.",
+    "seriesFull": "De lijst is vol. Bij een nieuwe keuze valt de oudste weg.",
     "rowLanguages": "Audio: ${audio} · Ondertitels: ${subtitles}",
     "rowOrigin": "Gekozen op ${date} bij ${episode} · ${device}",
     "rowOriginNoEpisode": "Gekozen op ${date} · ${device}",

@@ -2717,6 +2717,7 @@ class _TranslationsLanguageSettingsNl extends TranslationsLanguageSettingsEn {
 	@override String seriesCount({required Object count}) => '${count} series · ontstaan vanzelf als je tijdens een serie een andere taal kiest';
 	@override String get seriesEmpty => 'Serievoorkeuren ontstaan vanzelf als je tijdens een serie een andere taal kiest.';
 	@override String get seriesFootnote => 'Selecteer een serie om de voorkeur te bekijken of terug te zetten naar de globale voorkeur. Een aflevering die de taal mist, verandert hier niets aan.';
+	@override String get seriesFull => 'De lijst is vol. Bij een nieuwe keuze valt de oudste weg.';
 	@override String rowLanguages({required Object audio, required Object subtitles}) => 'Audio: ${audio} · Ondertitels: ${subtitles}';
 	@override String rowOrigin({required Object date, required Object episode, required Object device}) => 'Gekozen op ${date} bij ${episode} · ${device}';
 	@override String rowOriginNoEpisode({required Object date, required Object device}) => 'Gekozen op ${date} · ${device}';
@@ -7235,6 +7236,7 @@ extension on TranslationsNl {
 			'languageSettings.seriesCount' => ({required Object count}) => '${count} series · ontstaan vanzelf als je tijdens een serie een andere taal kiest',
 			'languageSettings.seriesEmpty' => 'Serievoorkeuren ontstaan vanzelf als je tijdens een serie een andere taal kiest.',
 			'languageSettings.seriesFootnote' => 'Selecteer een serie om de voorkeur te bekijken of terug te zetten naar de globale voorkeur. Een aflevering die de taal mist, verandert hier niets aan.',
+			'languageSettings.seriesFull' => 'De lijst is vol. Bij een nieuwe keuze valt de oudste weg.',
 			'languageSettings.rowLanguages' => ({required Object audio, required Object subtitles}) => 'Audio: ${audio} · Ondertitels: ${subtitles}',
 			'languageSettings.rowOrigin' => ({required Object date, required Object episode, required Object device}) => 'Gekozen op ${date} bij ${episode} · ${device}',
 			'languageSettings.rowOriginNoEpisode' => ({required Object date, required Object device}) => 'Gekozen op ${date} · ${device}',
@@ -7414,9 +7416,9 @@ extension on TranslationsNl {
 			'assistant.memory.screen.list.kidsAges' => 'Leeftijden kinderen',
 			'assistant.memory.screen.list.kidsAgesNote' => 'Beheerd bij Kinderprofiel',
 			'assistant.memory.screen.list.and' => 'en',
-			'assistant.memory.screen.list.add' => 'Herinnering toevoegen',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.screen.list.add' => 'Herinnering toevoegen',
 			'assistant.memory.screen.sources.userExplicit' => 'Door jou gevraagd',
 			'assistant.memory.screen.sources.assistantConfirmed' => 'Voorgesteld door Big P, door jou bevestigd',
 			'assistant.memory.screen.sources.settingsManual' => 'Zelf toegevoegd',
@@ -7928,9 +7930,9 @@ extension on TranslationsNl {
 			'settingsStudio.lightMode' => 'Lichte modus',
 			'settingsStudio.darkMode' => 'Donkere modus',
 			'settingsStudio.oledMode' => 'OLED-modus',
-			'settingsStudio.systemMode' => 'Systeemmodus',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.systemMode' => 'Systeemmodus',
 			'settingsStudio.posterView' => 'Posterweergave',
 			'settingsStudio.listView' => 'Lijstweergave',
 			'settingsStudio.libraries' => 'Bibliotheken',
