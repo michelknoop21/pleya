@@ -10,7 +10,16 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/media/ids.dart';
+import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
+import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/media/media_server_client.dart';
+import 'package:pleya/media/server_capabilities.dart';
+import 'package:pleya/media/unified/canonical_media_identity.dart';
+import 'package:pleya/media/unified/source_coverage_state.dart';
+import 'package:pleya/media/unified/unified_media_source.dart';
+import 'package:pleya/media/unified/unified_route_context.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/playback_state_provider.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
@@ -18,9 +27,38 @@ import 'package:pleya/services/episode_navigation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/pleya_server_client.dart';
 import 'package:pleya/services/unified_catalog/unified_adjacent_episodes.dart';
+import 'package:pleya/services/unified_catalog/unified_title_playback.dart';
 import 'package:provider/provider.dart';
 
 import 'pleya_fake_server.dart';
+
+/// A second server with the same series, in the Jellyfin shape.
+class _Jellyfin implements MediaServerClient {
+  _Jellyfin(this.episodes);
+
+  final List<MediaItem> episodes;
+
+  @override
+  ServerId get serverId => ServerId('jf');
+
+  @override
+  MediaBackend get backend => MediaBackend.jellyfin;
+
+  @override
+  ServerCapabilities get capabilities => ServerCapabilities.jellyfin;
+
+  @override
+  Future<List<MediaItem>> fetchPlayableDescendants(String parentId) async => episodes;
+
+  @override
+  Future<List<MediaItem>?> fetchClientSideEpisodeQueue(String seriesId) async => episodes;
+
+  @override
+  void close() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   late BuildContext context;
@@ -28,6 +66,7 @@ void main() {
   late PleyaFakeServer server;
   late PleyaServerClient pleya;
   late EpisodeNavigationService navigation;
+  late MultiServerManager manager;
 
   /// A show with [seasons] as `{season number: episode count}`. Episode ids are
   /// `s<season>e<number>`.
@@ -55,7 +94,7 @@ void main() {
       await pleya.refreshCapabilities();
     });
     addTearDown(pleya.close);
-    final manager = MultiServerManager()..debugRegisterClientForTesting(pleya);
+    manager = MultiServerManager()..debugRegisterClientForTesting(pleya);
     playback = PlaybackStateProvider();
     navigation = EpisodeNavigationService();
     final multiServer = MultiServerProvider(manager, DataAggregationService(manager));
@@ -81,7 +120,7 @@ void main() {
   Future<MediaItem> read(WidgetTester tester, String id) async => (await tester.runAsync(() => pleya.fetchItem(id)))!;
 
   /// What the player shows around [current], without a title context.
-  Future<AdjacentEpisodes> adjacentOf(WidgetTester tester, MediaItem current) async {
+  Future<AdjacentEpisodes> adjacentOf(WidgetTester tester, MediaItem current, {UnifiedTitlePlayback? title}) async {
     final queued = (await tester.runAsync(() => navigation.loadAdjacentEpisodes(context: context, metadata: current)))!;
     return (await tester.runAsync(
       () =>
@@ -163,6 +202,70 @@ void main() {
     expect((await adjacentOf(tester, await read(tester, 's0e2'))).next, isNull);
   });
 
+  testWidgets('two sources, Pleya Server chosen: its own order decides, Specials after the regular run', (
+    tester,
+  ) async {
+    await pumpHost(tester, () => seedShow({0: 2, 1: 2}));
+    manager.debugRegisterClientForTesting(
+      _Jellyfin([
+        for (final n in [1, 2])
+          MediaItem(
+            id: 'jf-e$n',
+            backend: MediaBackend.jellyfin,
+            kind: MediaKind.episode,
+            title: 'S1E$n',
+            grandparentId: 'jf-show',
+            parentIndex: 1,
+            index: n,
+            serverId: 'jf',
+          ),
+      ]),
+    );
+    final sources = [
+      UnifiedMediaSource.fromItem(
+        MediaItem(
+          id: 'show',
+          backend: MediaBackend.pleyaServer,
+          kind: MediaKind.show,
+          title: 'Show',
+          serverId: pleya.serverId.toString(),
+        ),
+      ),
+      UnifiedMediaSource.fromItem(
+        MediaItem(id: 'jf-show', backend: MediaBackend.jellyfin, kind: MediaKind.show, title: 'Show', serverId: 'jf'),
+      ),
+    ];
+    final title = UnifiedTitlePlayback(
+      routeContext: UnifiedMediaRouteContext(
+        groupId: 'g',
+        identity: CanonicalMediaIdentity.show(title: 'Show'),
+        sourceKey: sources.first.sourceKey,
+        titleSources: sources,
+        availableSourceKeys: [for (final s in sources) s.sourceKey],
+        coverage: SourceCoverageState.none,
+        intent: UnifiedActivationIntent.play,
+      ),
+      sources: sources,
+      gate: UnifiedSourceGate(
+        clientFor: manager.getClient,
+        isOnline: manager.isServerOnline,
+        isAuthRejected: (_) => false,
+        isVisible: (_) => true,
+        isOwn: (_) => true,
+        hiddenLibraryKeys: () => const {},
+        isRestrictedProfile: () async => false,
+      ),
+    );
+    Future<String?> nextOf(String id) async =>
+        (await adjacentOf(tester, await read(tester, id), title: title)).next?.id;
+
+    expect(await nextOf('s1e1'), 's1e2');
+    // The same answer as with one source and as a local folder gives.
+    expect(await nextOf('s1e2'), 's0e1');
+    expect(await nextOf('s0e1'), 's0e2');
+    expect(await nextOf('s0e2'), isNull);
+  });
+
   testWidgets('an episode without a number does not break the neighbours', (tester) async {
     await pumpHost(tester, () {
       seedShow({1: 3});
@@ -205,6 +308,43 @@ void main() {
     }
     expect((await adjacentOf(tester, await read(tester, 's3e59'))).next?.id, 's3e60');
     expect(childReads(), reads, reason: 'the list of the series is kept for the play');
+  });
+
+  testWidgets('a season that could not be read is not skipped, and the next try reads again', (tester) async {
+    await pumpHost(tester, () => seedShow({1: 2, 2: 2, 3: 2}));
+    final current = await read(tester, 's1e2');
+    server.queueFailure(pathPrefix: '/items/season2/children', status: 503);
+
+    // Not the first episode of season 3: a list with a hole is no list.
+    expect((await adjacentOf(tester, current)).next, isNull);
+
+    final reads = childReads();
+    expect((await adjacentOf(tester, current)).next?.id, 's2e1');
+    expect(childReads(), greaterThan(reads), reason: 'the failed list was not kept');
+    // And the list that did arrive is kept.
+    final kept = childReads();
+    expect((await adjacentOf(tester, await read(tester, 's2e2'))).next?.id, 's3e1');
+    expect(childReads(), kept);
+  });
+
+  testWidgets('the season that plays could not be read: the next try finds the next episode', (tester) async {
+    await pumpHost(tester, () => seedShow({1: 3, 2: 2}));
+    final current = await read(tester, 's1e1');
+    server.queueFailure(pathPrefix: '/items/season1/children', status: 503);
+
+    expect((await adjacentOf(tester, current)).next, isNull);
+    expect((await adjacentOf(tester, current)).next?.id, 's1e2');
+  });
+
+  testWidgets('a failed read is not repeated on its own', (tester) async {
+    await pumpHost(tester, () => seedShow({1: 2, 2: 2}));
+    final current = await read(tester, 's1e2');
+    server.queueFailure(pathPrefix: '/items/season2/children', status: 503);
+
+    await adjacentOf(tester, current);
+
+    // One read of the show's seasons and one per season, the failed one included.
+    expect(childReads(), 3);
   });
 
   testWidgets('a server that does not answer gives no next episode and no error', (tester) async {

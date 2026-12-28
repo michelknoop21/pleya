@@ -804,6 +804,9 @@ ids:
   - id: player.play_pause
     role: button
     instanceable: false
+  - id: player.next_item
+    role: button
+    instanceable: false
   - id: offline_home.action
     role: button
     instanceable: true

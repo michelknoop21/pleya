@@ -15,17 +15,31 @@ afleveringen aan dat pad.
   `null`, het antwoord dat "de wachtrij staat op de server" betekent, terwijl het protocol geen wachtrij kent. Er was
   dus geen wachtrij: geen knop in de bediening, geen kaart bij de aftiteling of aan het eind, niet automatisch door
   en geen vorige aflevering. Alleen een titel met twee bronnen werkte, omdat die de afleveringen zelf ophaalt.
-- **Herstel.** `PleyaServerClient.fetchClientSideEpisodeQueue` geeft de afleveringen die `fetchPlayableDescendants`
-  al las (bestaande routes, geen wijziging aan het protocol), in de gedeelde kijkvolgorde. De lijst wordt per
-  afspeelscherm één keer gelezen. Wat de server een profiel niet toont staat er niet in.
+- **Herstel.** `PleyaServerClient.fetchClientSideEpisodeQueue` leest de afleveringen langs dezelfde weg als
+  `fetchPlayableDescendants` (bestaande routes, geen wijziging aan het protocol) en geeft ze in de gedeelde
+  kijkvolgorde. De lijst wordt per afspeelscherm één keer gelezen. Wat de server een profiel niet toont staat er niet
+  in.
+- **Een mislukte leesronde.** Komt een pagina niet aan, dan gooit de lezing een fout, zoals Jellyfin dat doet. De
+  speler bewaart dan niets en leest bij de volgende aflevering opnieuw. Een lijst met een gat zou anders de hele
+  speelsessie blijven staan: een seizoen overgeslagen, of geen volgende aflevering meer. Binnen dezelfde aflevering
+  wordt niet opnieuw geprobeerd; die aflevering heeft dan geen knop en geen kaart. De start van het afspelen wacht
+  nergens op.
 - **Bekend.** Pleya Server geeft de app geen uitzenddatum per aflevering, dus Specials komen na de gewone seizoenen,
   zoals bij een lokale map en bij downloads. Na de laatste gewone aflevering volgt daardoor de eerste Special.
   Dat geldt nu ook als Pleya Server de gekozen bron van een titel met twee bronnen is; daar volgde eerst niets.
-- **Niet bewezen.** Of dit de melding over build 474 is staat niet vast: dat hangt af van het toestel en van hoe de
-  aflevering gestart is. Niet op een toestel bekeken en geen Pleya Verify gedraaid; de rij staat in de
+  Of doorspelen na een finale in de Specials gewenst is, is een vraag voor de eigenaar.
+- **De melding.** De eigenaar bevestigde zijn geval: Apple TV, via Pleya Server, gestart vanuit Verder kijken. Dat
+  is het pad van dit gat als de serie één bron heeft. Waarom hij het pas in build 474 zag staat niet vast; tussen
+  473 en 474 is op dit pad geen verschil nagebootst.
+- **Tests.** `test/pleya_server/pleya_server_next_episode_test.dart` (13 tests, 12 rood zonder het herstel; de twee
+  voor een mislukte leesronde ook rood zonder de strikte lezing), `test/screens/tv/tv_continue_watching_next_episode_test.dart`
+  (kort Select op de kaart in het echte tv-overzicht, met één en met twee bronnen; die met één bron is rood zonder
+  het herstel, de speler zelf wordt niet opgebouwd) en `test/services/episode_navigation_backends_test.dart` voor Plex
+  en een lokale map, die al werkten.
+- **Pleya Verify.** Nieuw scenario `tvos.player.next-episode-continue-watching`, met een nieuw id `player.next_item`
+  op de knop voor het volgende item. Geschreven en door `verify validate`, **niet gedraaid**: geen simulator in deze
+  omgeving. Niet op een toestel bekeken. Het scenario en de toestelproef staan in de
   [toestelcontroles](unified-2026-closure.md#toestelcontroles-bundel-1).
-- **Tests.** `test/pleya_server/pleya_server_next_episode_test.dart` (rood zonder het herstel) en
-  `test/services/episode_navigation_backends_test.dart` voor Plex en een lokale map, die al werkten.
 
 ## [2026-12-28] Vier kleine verbeteringen met een ja: wachtende start, Zoeken, taallijst en afmeldvraag
 

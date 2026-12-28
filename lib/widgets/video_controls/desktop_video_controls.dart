@@ -1446,13 +1446,19 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
                   // Next item
                   Opacity(
                     opacity: _canControl ? 1.0 : 0.5,
-                    child: _buildFocusableButton(
+                    child: AutomationNode(
+                      id: AutomationIds.playerNextItem,
+                      role: 'button',
                       focusNode: _nextItemFocusNode,
-                      index: 6,
-                      icon: Symbols.skip_next_rounded,
-                      color: widget.onNext != null && _canControl ? Colors.white : Colors.white54,
-                      onPressed: _canControl ? widget.onNext : null,
-                      semanticLabel: t.videoControls.nextButton,
+                      state: () => {'enabled': widget.onNext != null},
+                      child: _buildFocusableButton(
+                        focusNode: _nextItemFocusNode,
+                        index: 6,
+                        icon: Symbols.skip_next_rounded,
+                        color: widget.onNext != null && _canControl ? Colors.white : Colors.white54,
+                        onPressed: _canControl ? widget.onNext : null,
+                        semanticLabel: t.videoControls.nextButton,
+                      ),
                     ),
                   ),
                 ],
