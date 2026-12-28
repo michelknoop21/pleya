@@ -5,6 +5,7 @@ import 'media_item.dart';
 import 'media_kind.dart';
 import 'media_server_client.dart';
 import 'unified/identity_evidence.dart';
+import 'watch_progress.dart';
 
 /// Collect every episode of a show into [out] using the backend's one-shot
 /// recursive-leaves call ([MediaServerClient.fetchPlayableDescendants] —
@@ -123,16 +124,39 @@ int? firstUnwatchedSeasonIndex(List<MediaItem> seasons) {
   return firstSpecial;
 }
 
-/// First episode that is unwatched or still in progress, in list order.
-/// Same predicate as [_collectPlayable]'s `unwatchedOnly` filter, returned in
-/// the order the episodes are displayed so the highlight matches the list.
-MediaItem? firstUnwatchedEpisode(List<MediaItem> episodes) {
-  for (final episode in episodes) {
-    if (episode.kind != MediaKind.episode) continue;
-    if (!episode.isUnwatchedOrInProgress) continue;
-    return episode;
+/// What the Play/Resume action should start, rather than the first unwatched
+/// row. A later active viewing takes precedence over untouched earlier rows,
+/// including a previously watched episode being watched again. For a series
+/// with completed episodes, advance after the last completed one; an explicitly
+/// cleared earlier row is still reachable as the fallback. The caller provides
+/// the episode list in its own watch order.
+MediaItem? episodeToContinue(List<MediaItem> episodes, {double watchedThreshold = 0.9}) {
+  final rows = episodes.where((item) => item.kind == MediaKind.episode).toList();
+  if (rows.isEmpty) return null;
+  bool resumable(MediaItem item) =>
+      item.hasActiveProgress &&
+      !(item.isWatched &&
+          isWatchedProgress(positionMs: item.viewOffsetMs!, durationMs: item.durationMs!, threshold: watchedThreshold));
+  final done = rows.lastIndexWhere((item) => item.isWatched && !resumable(item));
+  final active = rows.where(resumable).toList();
+  if (active.isNotEmpty) {
+    // Prefer an actual recent viewing. Missing timestamps cannot displace a
+    // known newer viewing; otherwise keep the furthest active episode.
+    final resume = active.reduce((a, b) => (a.lastViewedAt ?? 0) > (b.lastViewedAt ?? 0) ? a : b);
+    final resumeAt = rows.indexOf(resume);
+    final resumedAt = resume.lastViewedAt;
+    final doneAt = done < 0 ? null : rows[done].lastViewedAt;
+    if (resumeAt > done || (resumedAt != null && doneAt != null && resumedAt > doneAt)) {
+      return resume;
+    }
   }
-  return null;
+  if (done >= 0) {
+    final next = rows.skip(done + 1).where((item) => !item.isWatched || resumable(item)).firstOrNull;
+    if (next != null) return next;
+  }
+  // No later episode: earlier intentionally-unwatched or resumable rows stay
+  // reachable. A completely watched series has no Continue Watching target.
+  return rows.where((item) => !item.isWatched || resumable(item)).firstOrNull;
 }
 
 /// Orders episodes into the **aired watch order** — the sequence they're meant

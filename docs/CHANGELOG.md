@@ -4,6 +4,10 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-28] De afspeelknop volgt de aflevering die aan de beurt is
+
+Roadmap A-12 / A-25. De serie- en seizoensknop toont de aflevering die je aan het kijken bent, met voortgang en resterende tijd. Als je klaar bent, schuift de knop door naar de volgende aflevering. Ook bij een langere seizoenslijst klopt het doel met de actie. Op Pleya Server kan de app de eigen kijkvoortgang na een lange pauze hervatten als niemand anders intussen de status heeft gewijzigd. Een trage opvraag houdt de detailpagina niet tegen. Zie het [bewijs](reports/2026-12-28-pleya-current-episode.md); de fysieke toestelproef blijft open.
+
 ## [2026-12-28] Kleine verbeteringen met een ja, tweede reeks: downloads over mobiel, externe spelers en Emby op de privacypagina
 
 REL-7 in het [plan voor alles wat open staat](plans/2026-12-28-alles-open/PLAN.md), tweede reeks. Roadmap A-08, A-24

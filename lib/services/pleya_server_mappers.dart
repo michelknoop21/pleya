@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../media/external_rating.dart';
 import '../media/media_backend.dart';
 import '../media/media_item.dart';
@@ -287,7 +289,9 @@ class PleyaServerMappers {
       clearLogoPath: _logoPath(wire) ?? _logoPath(grandparent) ?? _logoPath(parent),
       durationMs: wire.durationMs,
       viewOffsetMs: userState?.positionMs,
-      viewCount: userState?.playCount,
+      // The neutral model derives watched from viewCount; Pleya's historical
+      // play count survives an explicit mark-unwatched and is not that flag.
+      viewCount: userState == null ? null : (userState.watched ? math.max(userState.playCount, 1) : 0),
       // The audience's score sits where Jellyfin's community score sits, and is
       // the same number from the same catalogue. The app only names a source it
       // knows, so a score from another one is the bare number.

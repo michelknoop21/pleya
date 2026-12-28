@@ -563,7 +563,7 @@ mixin _PleyaServerPlaybackMethods on _PleyaServerRequests, _PleyaServerStreamSes
     int? subtitleStreamIndex,
   }) async {
     final session = _watchLedger.openSession(itemId, _mintSessionId);
-    await _applyWatchState(
+    final state = await _applyWatchState(
       itemId: itemId,
       sessionId: session,
       position: position,
@@ -571,6 +571,7 @@ mixin _PleyaServerPlaybackMethods on _PleyaServerRequests, _PleyaServerStreamSes
       action: 'playback_started',
       cause: 'user_started',
     );
+    _watchLedger.rememberPlaybackOwnership(itemId, session, state?.ownedByThisSession == true ? state?.revision : null);
   }
 
   /// A position on a watched copy is refused with `copy`, for the reason above
@@ -655,12 +656,36 @@ mixin _PleyaServerPlaybackMethods on _PleyaServerRequests, _PleyaServerStreamSes
     int? audioStreamIndex,
     int? subtitleStreamIndex,
   }) async {
-    await _applyWatchState(
-      itemId: itemId,
-      sessionId: _watchLedger.sessionFor(itemId, _mintSessionId),
-      position: position,
-      duration: duration,
-    );
+    final session = _watchLedger.sessionFor(itemId, _mintSessionId);
+    final ownedRevision = _watchLedger.ownedPlaybackRevision(itemId, session);
+    var state = await _applyWatchState(itemId: itemId, sessionId: session, position: position, duration: duration);
+    // A passive tick cannot acquire ownership, including after a long pause.
+    // An unchanged revision proves that nothing newer took over the last state
+    // this viewing owned. Reclaim that session only while actually playing.
+    // The server still checks the revision and refuses another live lease.
+    if (wireCapabilities.watchStateOwnership &&
+        !isPaused &&
+        ownedRevision != null &&
+        state?.ownedByThisSession == false &&
+        state?.revision == ownedRevision &&
+        _watchLedger.revisionOf(itemId) == ownedRevision &&
+        _watchLedger.ownedPlaybackRevision(itemId, session) == ownedRevision) {
+      state = await _applyWatchState(
+        itemId: itemId,
+        sessionId: session,
+        position: position,
+        duration: duration,
+        action: 'playback_started',
+        cause: 'reclaim',
+      );
+    }
+    if (state?.ownedByThisSession == true) {
+      _watchLedger.rememberPlaybackOwnership(itemId, session, state?.revision);
+    } else if (state?.revision != null && state?.revision != ownedRevision) {
+      // A newer revision may belong to another device or an explicit mark.
+      // Forget the prior claim rather than retrying as its new owner.
+      _watchLedger.rememberPlaybackOwnership(itemId, session, null);
+    }
   }
 
   /// The last tick of a viewing.
@@ -910,7 +935,7 @@ mixin _PleyaServerPlaybackMethods on _PleyaServerRequests, _PleyaServerStreamSes
         // Not an error, and not something the user should see. Another device
         // holds the lease, and this client keeps reporting so it can take over
         // when the lease runs out.
-        appLogger.d('PleyaServerClient: another session owns $itemId');
+        appLogger.d('PleyaServerClient: watch-state lease not owned for $itemId');
       }
       return state;
     } on PleyaWireFormatException catch (e) {

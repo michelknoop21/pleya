@@ -235,6 +235,19 @@ void main() {
       expect(episode.grandparentTitle, isNull);
     });
 
+    test('an explicitly unwatched episode stays unwatched despite a historical play count', () {
+      final json = load('item_episode.json');
+      final state = (json['user_state'] as Map<String, dynamic>);
+      final episode = PleyaServerMappers.mediaItem(
+        PleyaItem.fromJson({
+          ...json,
+          'user_state': {...state, 'watched': false, 'position_ms': 0, 'play_count': 2},
+        }),
+        serverId: serverId,
+      );
+      expect(episode.isWatched, isFalse);
+    });
+
     test('a watched episode maps play count and the watched flag', () {
       final episode = mapFixture('item_episode.json');
       expect(episode.viewCount, 2);

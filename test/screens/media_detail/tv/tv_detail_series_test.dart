@@ -740,6 +740,68 @@ void main() {
       expect(played, ['e1-1']);
     });
 
+    testWidgets('the season play pill prioritises a later in-progress episode over an untouched earlier one', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        _Client(
+          episodes: {
+            'season_1': [_episode(1, 1), _episode(1, 2, offset: 1500000), _episode(1, 3)],
+            'season_2': const [],
+          },
+        ),
+      );
+      await _press(tester, LogicalKeyboardKey.arrowRight);
+      final pill = tester.widget<TvDetailPlayPill>(find.byType(TvDetailPlayPill));
+      expect(pill.label, 'Resume · S1 E2 · 25 min left');
+      expect(pill.progress, closeTo(0.5, 0.001));
+    });
+
+    testWidgets('season resume uses the later episode outside the lazy first page and starts that episode', (
+      tester,
+    ) async {
+      final played = <String>[];
+      MediaDetailScreen.debugOnPlayEpisode = (episode) => played.add(episode.id);
+      final client = _Client(
+        seasons: [_season(1, leafs: 202, watched: 0), _season(2)],
+        episodes: {
+          'season_1': [for (var e = 1; e <= 202; e++) _episode(1, e, offset: e == 201 ? 1500000 : null)],
+        },
+      );
+      await pumpDetail(tester, client);
+      await _press(tester, LogicalKeyboardKey.arrowRight);
+      final pill = tester.widget<TvDetailPlayPill>(find.byType(TvDetailPlayPill));
+      expect(pill.label, 'Resume · S1 E201 · 25 min left');
+      expect(pill.progress, closeTo(0.5, 0.001));
+      expect(client.pageCalls.where((id) => id == 'season_1'), hasLength(1));
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      expect(_focus, 'play_button');
+      await _press(tester, LogicalKeyboardKey.enter);
+      expect(played, ['e1-201']);
+    });
+
+    testWidgets('a watched episode with partial progress can be resumed during a rewatch', (tester) async {
+      await pumpDetail(
+        tester,
+        _Client(
+          episodes: {
+            'season_1': [
+              _episode(1, 1).copyWith(viewCount: 1),
+              _episode(1, 2, offset: 1500000).copyWith(viewCount: 1),
+              _episode(1, 3).copyWith(viewCount: 1),
+            ],
+            'season_2': const [],
+          },
+        ),
+      );
+      await _press(tester, LogicalKeyboardKey.arrowRight);
+      final pill = tester.widget<TvDetailPlayPill>(find.byType(TvDetailPlayPill));
+      expect(pill.label, 'Resume · S1 E2 · 25 min left');
+      expect(pill.progress, closeTo(0.5, 0.001));
+    });
+
     testWidgets('the ring on the play button reads the episode it resumes', (tester) async {
       await pumpDetail(
         tester,

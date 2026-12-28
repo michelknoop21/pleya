@@ -516,15 +516,34 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
     return accepted;
   }
 
-  /// An item plus the episode to resume.
-  ///
-  /// The second half is always null until PS-4. `next_up` is a home-screen hub
-  /// and not a per-series answer, and the server reports
-  /// `capabilities.watch_state: false`, so there is nothing to resume from.
-  /// Synthesising "first unwatched episode" from a catalogue with no watch
-  /// state would mean always the first episode, dressed as a resume point.
-  Future<({MediaItem? item, MediaItem? onDeckEpisode})> fetchItemWithOnDeck(String id) async =>
-      (item: await fetchItem(id), onDeckEpisode: null);
+  /// The protocol exposes watch state per episode, not a per-series Next Up
+  /// endpoint. A detail page can fetch metadata first and ask this independently
+  /// rather than blocking on every season. The caller can abort on route changes.
+  Future<MediaItem?> fetchResumeEpisode(MediaItem item, {AbortController? abort}) async {
+    if ((item.kind != MediaKind.show && item.kind != MediaKind.season) || !wireCapabilities.watchState) return null;
+    final direct = await _everyChild(item.id, abort, strictSnapshot: true);
+    final episodes = <MediaItem>[];
+    for (final child in direct) {
+      if (child.kind == MediaKind.season) {
+        episodes.addAll(
+          (await _everyChild(child.id, abort, strictSnapshot: true)).where((e) => e.kind == MediaKind.episode),
+        );
+      } else if (child.kind == MediaKind.episode) {
+        episodes.add(child);
+      }
+    }
+    sortEpisodesByWatchOrder(episodes);
+    final regular = episodes.where((episode) => !isSpecialSeasonNumber(episode.parentIndex)).toList();
+    return episodeToContinue(regular.isNotEmpty ? regular : episodes, watchedThreshold: 0.9);
+  }
+
+  Future<({MediaItem? item, MediaItem? onDeckEpisode})> fetchItemWithOnDeck(String id) async {
+    final item = await fetchItem(id);
+    if (item == null) return (item: item, onDeckEpisode: null);
+    // Long-press Watch needs the actual target before starting. Do not turn an
+    // unsuccessful episode read into a confident first-episode answer.
+    return (item: item, onDeckEpisode: await fetchResumeEpisode(item));
+  }
 
   Future<List<MediaItem>> fetchChildren(String parentId) async {
     final page = await fetchChildrenPage(parentId, start: 0, size: _maxPageSize);
@@ -589,10 +608,16 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
   }
 
   /// A long-running series has more episodes than one page holds.
-  Future<List<MediaItem>> _everyChild(String parentId, AbortController? abort) async {
+  Future<List<MediaItem>> _everyChild(String parentId, AbortController? abort, {bool strictSnapshot = false}) async {
     final children = <MediaItem>[];
     while (true) {
-      final page = await fetchChildrenPage(parentId, start: children.length, size: _maxPageSize, abort: abort);
+      final page = await fetchChildrenPage(
+        parentId,
+        start: children.length,
+        size: _maxPageSize,
+        abort: abort,
+        strictSnapshot: strictSnapshot,
+      );
       children.addAll(page.items);
       if (page.items.isEmpty || children.length >= page.totalCount) return children;
     }

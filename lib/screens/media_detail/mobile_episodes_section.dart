@@ -27,10 +27,59 @@ extension _MobileEpisodesSection on _MediaDetailScreenState {
     return _buildMobileEpisodesSection(context, metadata);
   }
 
-  /// First episode of this season not yet watched, else the first one: what
-  /// the season page's main button and tech table are about.
-  MediaItem? get _seasonNextEpisode =>
-      _episodes.where((episode) => !episode.isWatched).firstOrNull ?? _episodes.firstOrNull;
+  /// One target for the season's play action, progress and tech table.
+  MediaItem? get _seasonPlaybackContainer => _metadata.isSeason
+      ? _metadata
+      : _selectedSeasonIndex >= 0 && _selectedSeasonIndex < _seasons.length
+      ? _seasons[_selectedSeasonIndex]
+      : null;
+
+  String? get _currentSeasonPlaybackKey =>
+      _seasonPlaybackContainer == null ? null : '${_seasonPlaybackContainer!.globalKey}:$_episodesLoadGeneration';
+
+  MediaItem? get _seasonNextEpisode {
+    final fresh = _freshAll(_episodes);
+    final season = _seasonPlaybackContainer;
+    // The backend can know the episode to resume even when it is outside the
+    // currently visible (lazy) episode page. It must be from this season and
+    // this source; never carry a target from a different season.
+    final onDeck = _episodeListHasMore ? _serverOnDeckEpisode : _onDeckEpisode;
+    if (season != null && onDeck != null && onDeck.parentId == season.id && onDeck.serverId == season.serverId) {
+      final current = _fresh(onDeck);
+      final fromPage = episodeToContinue(fresh);
+      if (_episodeListHasMore || fromPage?.globalKey == current.globalKey) return current;
+    }
+    if (season != null && !widget.isOffline && _episodeListHasMore) {
+      // Let the Pleya on-deck lookup finish before starting a second long read.
+      if (_deferredResume != null) return null;
+      _resolvePagedSeasonPlayback(season);
+      if (_seasonPlaybackLookupKey != _currentSeasonPlaybackKey) return null;
+      return _seasonPlaybackResolved == null ? null : _fresh(_seasonPlaybackResolved!);
+    }
+    return episodeToContinue(fresh) ?? fresh.firstOrNull;
+  }
+
+  void _resolvePagedSeasonPlayback(MediaItem season) {
+    final key = '${season.globalKey}:$_episodesLoadGeneration';
+    if (_seasonPlaybackLookupKey == key) return;
+    final client = _getMediaClientForMetadata(context);
+    if (client == null) return;
+    _seasonPlaybackLookupKey = key;
+    _seasonPlaybackResolved = null;
+    final lookup = Future<MediaItem?>.microtask(() => resolveWatchTarget(client, season)).then(
+      (episode) {
+        if (mounted && _seasonPlaybackLookupKey == key && _currentSeasonPlaybackKey == key) {
+          setStateIfMounted(() => _seasonPlaybackResolved = episode);
+        }
+        return episode;
+      },
+      onError: (Object error, StackTrace stack) {
+        appLogger.d('Season resume target could not be resolved', error: error, stackTrace: stack);
+        return null;
+      },
+    );
+    _seasonPlaybackLookup = lookup;
+  }
 
   Widget _buildMobileEpisodesSection(BuildContext context, MediaItem metadata) {
     return Column(

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
@@ -548,6 +550,57 @@ void main() {
       final second = server.watchEvents.last['session_id'];
 
       expect(second, isNot(first), reason: 'reusing the id would reuse a lease the server already granted');
+    });
+
+    test('resuming after own lease expires reclaims the same unchanged revision', () async {
+      server = PleyaFakeServer(watchState: true, watchStateOwnership: true);
+      final item = movie(server);
+      client = await connected(server);
+      final duration = Duration(milliseconds: item.durationMs!);
+      await client.reportPlaybackStarted(itemId: item.id, position: Duration.zero, duration: duration);
+      final sessionId = server.watchEvents.single['session_id'];
+      final state = server.watchStates[item.id]!;
+      server.watchStateRawAnswer = jsonEncode({...state, 'owned_by_this_session': false});
+
+      // Passive ticks while paused must not reacquire the lease.
+      await client.reportPlaybackProgress(
+        itemId: item.id,
+        position: const Duration(minutes: 5),
+        duration: duration,
+        isPaused: true,
+      );
+      expect(server.watchEvents, hasLength(2));
+      await client.reportPlaybackProgress(itemId: item.id, position: const Duration(minutes: 6), duration: duration);
+      expect(server.watchEvents, hasLength(4));
+      final reclaim = server.watchEvents.last;
+      expect(reclaim['explicit_action'], 'playback_started');
+      expect(reclaim['cause'], 'reclaim');
+      expect(reclaim['session_id'], sessionId);
+      expect(reclaim['base_revision'], state['revision']);
+      expect(reclaim['position_ms'], 360000);
+    });
+
+    test('a newer revision from another action is never reclaimed by an old viewing', () async {
+      server = PleyaFakeServer(watchState: true, watchStateOwnership: true);
+      final item = movie(server);
+      client = await connected(server);
+      final duration = Duration(milliseconds: item.durationMs!);
+      await client.reportPlaybackStarted(itemId: item.id, position: Duration.zero, duration: duration);
+      final state = server.watchStates[item.id]!;
+      server.watchStateRawAnswer = jsonEncode({
+        ...state,
+        'revision': (state['revision'] as int) + 1,
+        'owned_by_this_session': false,
+      });
+      for (var minute = 5; minute < 8; minute++) {
+        await client.reportPlaybackProgress(
+          itemId: item.id,
+          position: Duration(minutes: minute),
+          duration: duration,
+        );
+      }
+      expect(server.watchEvents, hasLength(4));
+      expect(server.watchEvents.skip(1).any((e) => e['cause'] == 'reclaim'), isFalse);
     });
 
     test('losing the lease is not an error and does not stop reporting', () async {

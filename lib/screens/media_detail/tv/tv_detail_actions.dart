@@ -197,6 +197,7 @@ extension _MediaDetailTvActionRow on _MediaDetailScreenState {
   /// of which say so themselves. A season that really is empty says why.
   VoidCallback? _tvDetailPlayAction(MediaItem target, VoidCallback? play) {
     if (!_tvDetailSeasonHasNoEpisode(target)) return play;
+    if (_episodeListHasMore) return play;
     if (_isLoadingSeasonEpisodes || _seasonEpisodesFirstPageError) return null;
     return () => showAppSnackBar(context, t.messages.noEpisodesFoundGeneral);
   }

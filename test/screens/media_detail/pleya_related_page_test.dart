@@ -3,7 +3,10 @@
 /// where the server does not offer them, and no title of a hidden library.
 library;
 
+import 'dart:async';
+
 import 'package:drift/native.dart';
+import 'package:http/testing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +22,7 @@ import 'package:pleya/providers/hidden_libraries_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/screens/actor_media_screen.dart';
 import 'package:pleya/screens/media_detail/tv/tv_detail_page.dart';
+import 'package:pleya/screens/media_detail/tv/tv_detail_hero_widgets.dart';
 import 'package:pleya/screens/media_detail_screen.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/download_manager_service.dart';
@@ -115,12 +119,15 @@ void main() {
     bool offered = true,
     Set<String> hides = const {},
     bool slow = false,
+    PleyaFakeServer? fixture,
+    PleyaServerClient? clientOverride,
+    String itemId = 'mist',
   }) async {
-    final fake = _server(offered: offered);
-    final PleyaServerClient client = fake.client();
+    final fake = fixture ?? _server(offered: offered);
+    final PleyaServerClient client = clientOverride ?? fake.client();
     addTearDown(client.close);
     await client.refreshCapabilities();
-    final film = (await client.fetchItem('mist'))!;
+    final film = (await client.fetchItem(itemId))!;
     TvDetectionService.debugSetAppleTVOverride(tv);
     final surface = tv ? const Size(1038, 584) : const Size(402, 874);
     final ratio = tv ? 1.0 : 3.0;
@@ -225,6 +232,142 @@ void main() {
           section.title: section.itemIds,
     };
   }
+
+  testWidgets('tv: slow resume lookup does not hide metadata or select an incorrect episode', (tester) async {
+    final fake = PleyaFakeServer(watchState: true)
+      ..addLibrary(id: 'series', title: 'Series', kind: 'shows')
+      ..addItem(id: 'show', kind: 'show', title: 'Example', libraryId: 'series')
+      ..addItem(id: 'season', kind: 'season', title: 'Season 1', parentId: 'show', index: 1)
+      ..addItem(id: 'e1', kind: 'episode', title: 'Episode 1', parentId: 'season', index: 1, durationMs: 3000000)
+      ..addItem(
+        id: 'e2',
+        kind: 'episode',
+        title: 'Episode 2',
+        parentId: 'season',
+        index: 2,
+        durationMs: 3000000,
+        userState: const {
+          'position_ms': 1500000,
+          'watched': false,
+          'play_count': 0,
+          'updated_at': '2026-12-28T20:00:00Z',
+        },
+      );
+    final gate = Completer<void>();
+    bool delayed = false;
+    final client = PleyaServerClient.create(
+      fake.connection(),
+      httpClientFactory: () => MockClient((request) async {
+        if (!delayed && request.url.path.endsWith('/items/show/children')) {
+          delayed = true;
+          await gate.future;
+        }
+        return fake.handle(request);
+      }),
+    );
+    await pumpPage(tester, tv: true, fixture: fake, clientOverride: client, itemId: 'show');
+    expect(delayed, isTrue);
+    expect(find.byType(TvDetailPage), findsOneWidget);
+    expect(tester.widget<TvDetailPlayPill>(find.byType(TvDetailPlayPill)).label, isNot(contains('E1')));
+    gate.complete();
+    await settle(tester);
+    final pill = tester.widget<TvDetailPlayPill>(find.byType(TvDetailPlayPill));
+    expect(pill.label, contains('S1 E2'));
+    expect(pill.progress, closeTo(0.5, 0.001));
+  });
+
+  testWidgets('tv: a waiting season play is cancelled after selecting another season', (tester) async {
+    final fake = PleyaFakeServer(watchState: true)
+      ..addLibrary(id: 'series', title: 'Series', kind: 'shows')
+      ..addItem(id: 'show', kind: 'show', title: 'Example', libraryId: 'series')
+      ..addItem(id: 's1', kind: 'season', title: 'Season 1', parentId: 'show', index: 1)
+      ..addItem(id: 's2', kind: 'season', title: 'Season 2', parentId: 'show', index: 2)
+      ..addItem(id: 'e1', kind: 'episode', title: 'Episode 1', parentId: 's1', index: 1, durationMs: 3000000)
+      ..addItem(id: 'e2', kind: 'episode', title: 'Episode 1', parentId: 's2', index: 1, durationMs: 3000000);
+    final gate = Completer<void>();
+    bool delayed = false;
+    final client = PleyaServerClient.create(
+      fake.connection(),
+      httpClientFactory: () => MockClient((request) async {
+        if (!delayed && request.url.path.endsWith('/items/show/children')) {
+          delayed = true;
+          await gate.future;
+        }
+        return fake.handle(request);
+      }),
+    );
+    final played = <String>[];
+    MediaDetailScreen.debugOnPlayEpisode = (episode) => played.add(episode.id);
+    addTearDown(() => MediaDetailScreen.debugOnPlayEpisode = null);
+    await pumpPage(tester, tv: true, fixture: fake, clientOverride: client, itemId: 'show');
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await settle(tester);
+    }
+
+    await press(LogicalKeyboardKey.arrowRight);
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'play_button');
+    await press(LogicalKeyboardKey.enter);
+    expect(played, isEmpty);
+    await press(LogicalKeyboardKey.arrowUp);
+    await press(LogicalKeyboardKey.arrowUp);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'season_tab_1');
+    gate.complete();
+    await settle(tester);
+    expect(played, isEmpty);
+  });
+
+  testWidgets('tv: a fresh client resumes the episode persisted by a previous viewing', (tester) async {
+    final fake = PleyaFakeServer(watchState: true, watchStateOwnership: true)
+      ..addLibrary(id: 'series', title: 'Series', kind: 'shows')
+      ..addItem(id: 'show', kind: 'show', title: 'Example', libraryId: 'series')
+      ..addItem(id: 'season', kind: 'season', title: 'Season 1', parentId: 'show', index: 1);
+    for (var episode = 1; episode <= 7; episode++) {
+      fake.addItem(
+        id: 'e$episode',
+        kind: 'episode',
+        title: 'Episode $episode',
+        parentId: 'season',
+        index: episode,
+        durationMs: 3000000,
+      );
+    }
+    // No resume state is seeded: it must be written through the watch API.
+    final first = fake.client();
+    await first.refreshCapabilities();
+    const duration = Duration(minutes: 50);
+    const offset = Duration(minutes: 12);
+    await first.reportPlaybackStarted(itemId: 'e6', position: Duration.zero, duration: duration);
+    await first.reportPlaybackProgress(itemId: 'e6', position: offset, duration: duration);
+    await first.reportPlaybackProgress(itemId: 'e6', position: offset, duration: duration, isPaused: true);
+    await first.reportPlaybackStopped(itemId: 'e6', position: offset, duration: duration);
+    expect(fake.watchStates['e6']?['position_ms'], offset.inMilliseconds);
+    first.close();
+
+    final played = <MediaItem>[];
+    MediaDetailScreen.debugOnPlayEpisode = played.add;
+    addTearDown(() => MediaDetailScreen.debugOnPlayEpisode = null);
+    await pumpPage(tester, tv: true, fixture: fake, itemId: 'show');
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await settle(tester);
+    }
+
+    await press(LogicalKeyboardKey.arrowRight);
+    await press(LogicalKeyboardKey.arrowDown);
+    // Browse the row at an earlier episode. The main CTA remains E6.
+    expect(tester.widget<TvDetailPlayPill>(find.byType(TvDetailPlayPill)).label, 'Resume · S1 E6 · 38 min left');
+    expect(tester.widget<TvDetailPlayPill>(find.byType(TvDetailPlayPill)).progress, closeTo(0.24, 0.001));
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'play_button');
+    await press(LogicalKeyboardKey.enter);
+    expect(played, hasLength(1));
+    expect(played.single.id, 'e6');
+    expect(played.single.viewOffsetMs, offset.inMilliseconds);
+  });
 
   testWidgets('phone: the related row, and the page of an actor', (tester) async {
     await pumpPage(tester, tv: false);

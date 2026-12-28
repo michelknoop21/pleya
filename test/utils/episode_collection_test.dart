@@ -202,24 +202,33 @@ void main() {
     expect(preferredSeasonIndex([special, season1, season2]), defaultPlaybackSeasonIndex([special, season1, season2]));
   });
 
-  test('firstUnwatchedEpisode skips watched but keeps in-progress episodes', () {
+  test('episodeToContinue skips watched but keeps in-progress episodes', () {
     final watched = _episode('e1', index: 1, viewCount: 1);
     final inProgress = _episode('e2', index: 2, viewCount: 1, viewOffsetMs: 500, durationMs: 1000);
     final unwatched = _episode('e3', index: 3);
 
     // In-progress is returned even though it is flagged watched.
-    expect(firstUnwatchedEpisode([watched, inProgress, unwatched]), same(inProgress));
+    expect(episodeToContinue([watched, inProgress, unwatched]), same(inProgress));
     // Otherwise the first fully-unwatched episode wins.
-    expect(firstUnwatchedEpisode([watched, unwatched]), same(unwatched));
+    expect(episodeToContinue([watched, unwatched]), same(unwatched));
     // Non-episode rows are ignored.
-    expect(firstUnwatchedEpisode([_season('season-1'), unwatched]), same(unwatched));
+    expect(episodeToContinue([_season('season-1'), unwatched]), same(unwatched));
   });
 
-  test('firstUnwatchedEpisode returns null when every episode is watched', () {
-    expect(
-      firstUnwatchedEpisode([_episode('e1', index: 1, viewCount: 1), _episode('e2', index: 2, viewCount: 2)]),
-      isNull,
-    );
+  test('episodeToContinue returns null when every episode is watched', () {
+    expect(episodeToContinue([_episode('e1', index: 1, viewCount: 1), _episode('e2', index: 2, viewCount: 2)]), isNull);
+  });
+
+  test('continue target prefers active progress, advances after completion and starts untouched series at E1', () {
+    final e1 = _episode('e1', index: 1);
+    final e2 = _episode('e2', index: 2);
+    final e3 = _episode('e3', index: 3);
+    final partial = e2.copyWith(viewOffsetMs: 500, durationMs: 1000);
+    expect(episodeToContinue([e1, e2, e3]), same(e1));
+    expect(episodeToContinue([e1, partial, e3]), same(partial));
+    expect(episodeToContinue([e1, e2.copyWith(viewCount: 1), e3]), same(e3));
+    expect(episodeToContinue([e1, e2.copyWith(viewCount: 1, viewOffsetMs: 950, durationMs: 1000), e3]), same(e3));
+    expect(episodeToContinue([e1.copyWith(viewCount: 1), e2.copyWith(viewCount: 1)]), isNull);
   });
 
   test('sortEpisodesByWatchOrder interleaves Specials into aired order by air date', () {
