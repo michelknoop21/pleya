@@ -4,9 +4,229 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-28] Bronnen beheren: een kaart om de lijst, niet twee
+
+Roadmap A-24. Melding van Michel met een schermbeeld van de iPhone ("Plex-servers beheren").
+
+- De lijst met bronnen stond in een kaart met een tweede kaart eromheen: twee randen, de binnenste ingesprongen. De
+  pagina stopte de lijst, die zelf al een kaart was, nog eens in een kaart. Zonder bronnen stond de uitleg ook in een
+  kaart.
+- De rijen zijn nu rechtstreeks rijen van de pagina, in een kaart; de uitleg bij een lege lijst staat los op de pagina.
+- Geldt voor alle soorten van dit scherm: Plex, Jellyfin, Emby, Pleya Server en de bronnen op dit toestel.
+- Apple TV: dezelfde rijen in dezelfde volgorde; de pagina is daar een eigen pagina, niet inline.
+- Niet op een toestel bekeken; geen Pleya Verify-scenario raakt dit scherm.
+- Unified impact: alleen presentatie, geen backend- of bronpad geraakt.
+
+## [2026-12-28] Een serie staat een keer in Taal en ondertitels, en wissen wist alles
+
+Roadmap A-12. Vervolg op [DEC-239 (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld), lid 6.
+
+- Had de ene server een audiotaal en koos je op Pleya Server alleen een ondertitel, dan stond de serie drie keer in de
+  lijst, een keer zonder titel. Wissen liet een regel staan en de gewiste regel kwam bij afspelen terug.
+- De regels van een serie zijn nu een rij met titel, die de hele keuze toont. Wissen haalt ze allemaal weg en vraagt
+  elke Pleya Server van de rij zijn deel te wissen.
+- Een Pleya Server die het toestel niet meer kent of die nu een ander account heeft, wordt bij wissen overgeslagen:
+  de rij is dan toch te wissen. Een bekende server die weigert of nog niet antwoordde houdt de rij tegen, met de
+  bestaande melding.
+- Een keuze op Pleya Server neemt de regel van de andere kopie mee met wat nog klopt, ook bij een tweede en derde
+  keuze. De andere kopie leest de taal die niet veranderde dus ook zonder de nummers van de serie.
+- De detailpagina bewaart voor een Pleya Server die de keuze zelf bijhoudt alleen het gekozen veld, net als de speler.
+- Blijft: kiest de andere kopie iets anders nadat op Pleya Server gekozen is, dan staat de keuze van de Pleya Server
+  apart tot die server de serie weer afspeelt. Wie dan alleen de andere rij wist, krijgt die keuze bij afspelen terug.
+  Wat een Pleya Server zelf bewaart zonder keuze op dit toestel, blijft een eigen rij.
+- Niet op een toestel geprobeerd; geen Pleya Verify-run (het scenario kan geen seriekeuze klaarzetten).
+- Unified impact: geldt voor elke serie die op meer dan een server staat; alleen Pleya Server bewaart een deel.
+
+## [2026-12-27] Pleya Server krijgt alleen de taalkeuze die je net maakte
+
+Roadmap A-12. Vervolg op [DEC-239 (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld), lid 8.
+
+- Koos je op Pleya Server alleen een ondertitel, dan ging de audiotaal van de andere kopie van de serie mee naar de
+  server en kwam ze ook op het toestel voor de keuze van de server te staan. Nu gaat alleen het gekozen veld naar de
+  server; wat de server voor het andere veld heeft blijft gelden. De andere kopie houdt haar eigen keuze.
+- Een keuze die niet verstuurd kon worden, gaat met de volgende keuze in dezelfde aflevering mee.
+- Onder de nummers van de serie blijft staan wat de andere kopie koos: een ondertitel kiezen op Pleya Server wist de
+  audiotaal van de andere kopie niet.
+- Niet gebouwd, beschreven in de PR: bescherming tegen een toestel op een oudere build dat via iCloud keuzes laat
+  vervallen, en een melding in Taal en ondertitels als de oudste keuzes wegvallen.
+- Niet op een toestel geprobeerd.
+- Unified impact: alleen Pleya Server bewaart de keuze zelf; Plex, Jellyfin en lokaal veranderen niet.
+
+## [2026-12-27] Jellyfin onthoudt een taalwissel via de bronlijst
+
+Roadmap A-12. Bijvangst van de melding over de audiotaal per serie.
+
+- Levert de server de sporen (bij transcoderen, of als de speler er maar een toont), dan loopt een wissel via de
+  bronlijst. Plex en Pleya Server onthielden die keuze, Jellyfin niet: de volgende aflevering begon weer in de oude taal.
+- Elke bron behalve Plex geeft de wissel nu door langs hetzelfde pad als een wissel in het geluidsmenu van de speler.
+- Niet gebouwd, met reden in de PR: een spoor zonder taalcode onthouden, en een extra spoorkeuze via Pleya Server bij
+  direct afspelen.
+- Niet op een toestel of tegen een echte Jellyfin-server geprobeerd.
+- Unified impact: Plex en Pleya Server ongewijzigd; Jellyfin en Emby krijgen het gedrag dat die twee al hadden.
+
+## [2026-12-27] Een taalkeuze op Pleya Server blijft bewaard als de server even niet bereikbaar is
+
+Roadmap A-12. Reparatie, gevonden bij de melding over de audiotaal per serie.
+
+- Koos je een audiotaal of ondertitel terwijl de app de server op dat moment niet als bereikbaar zag, dan werd de keuze
+  niet bewaard en gold ze ook niet voor de volgende aflevering.
+- Nu wordt de keuze altijd op het toestel bewaard en geldt ze voor de rest van de kijksessie. Naar de server gaat ze bij
+  de volgende keuze, zodra de server weer bereikbaar is.
+- Niet op een toestel geprobeerd.
+- Unified impact: alleen Pleya Server heeft deze controle; Plex, Jellyfin en lokaal veranderen niet.
+
+## [2026-12-27] De taal die je voor een serie kiest geldt ook op de andere server
+
+Roadmap A-12. Besluit: [DEC-239 (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld).
+
+- **Melding:** bij een Nederlandse serie het geluid op Nederlands gezet, en de volgende aflevering stond weer op Engels.
+  Nagebootst: staat dezelfde serie op twee servers en speelt de volgende aflevering via de andere, dan vond Pleya de
+  keuze niet terug en koos de profieltaal.
+- **Nu:** de keuze voor audio en ondertitels wordt ook bewaard onder het TMDB- of TVDB-nummer van de serie. De andere
+  kopie leest hem daar. Zonder nummer, of met alleen dezelfde titel en hetzelfde jaar, wordt niets gedeeld.
+- De keuze blijft binnen je Pleya-profiel. Een keuze die op een Pleya Server is gemaakt, hoort daar bij het account dat
+  haar maakte. In Taal en ondertitels staat de serie een keer; wissen haalt de keuze overal weg.
+- Audio en ondertitels worden per veld samengevoegd: een latere keuze voor alleen ondertitels wist de audiotaal niet.
+- Heeft Pleya Server zelf al een keuze voor de serie, dan blijft die gelden; alleen wat de server niet heeft wordt
+  aangevuld. Naar de server gaat pas iets als je daar zelf kiest.
+- Spreken de nummers elkaar tegen (zelfde TVDB-nummer, ander TMDB-nummer), dan wordt er niet gedeeld.
+- De grens van honderd onthouden keuzes telt keuzes, niet regels, en de ruimte heeft een eigen grens. De keuze die je
+  net maakte blijft altijd staan. Bij heel veel series vallen de oudste keuzes weg, zonder melding: staan al je series
+  op twee servers, dan blijven er ongeveer vijftig over.
+- Afspelen en kiezen wachten niet op het nummer. Komt het antwoord later, dan wordt de keuze alsnog gedeeld, of van de
+  andere kopie overgenomen en toegepast. De detailpagina leest en schrijft met dezelfde nummers.
+- Een overgenomen keuze gaat ook naar de serie-instelling op Plex, zodat een getranscodeerde stream haar volgt. Een
+  spoor dat je in die aflevering zelf koos, wordt nooit teruggezet.
+- Grens: kiest de server het spoor voor het openen en zijn de nummers er nog niet, dan geldt de keuze van de andere
+  kopie pas bij de volgende start.
+- Niet op een toestel geprobeerd.
+- Unified impact: de seriekeuze volgt de serie over Plex, Jellyfin, Emby en Pleya Server heen.
+
+## [2026-12-27] De app geeft zijn plaats op Pleya Server terug en zegt het als de grens bereikt is
+
+Roadmap C-05 (S14.8). App-kant van het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md), hoofdstuk 8.
+Alles hieronder geldt tegen een server met `capabilities.stream_session_end`; zonder die vlag blijft alles zoals het was.
+
+- Stopt een titel, dan geeft de app zijn streamsessie meteen terug. Een andere kwaliteit of ander geluid van dezelfde
+  versie houdt haar vast, en een antwoord dat de speler niet gebruikt gaat ook terug. Na een profielwissel gebeurt dat
+  met het account dat de sessie opende.
+- De app laat elke dertig seconden weten dat hij kijkt. Na zeven minuten onafgebroken pauze stopt hij daarmee, tot de
+  kijker hervat.
+- Neemt de server de sessie weg tijdens het kijken, dan opent de speler de titel een keer zelf opnieuw op dezelfde plek,
+  met dezelfde sporen. Op pauze wacht hij daarmee tot de kijker hervat of zoekt. Na vijf minuten gewoon afspelen mag het
+  opnieuw; anders stopt de speler met een melding en een knop om het nog eens te proberen.
+- Een antwoord van de server dat pas komt als de kijker al een andere titel of kwaliteit koos, telt niet meer: die titel
+  wordt niet als bekeken gemeld en de speler sluit niet.
+- Kijken er al zoveel toestellen als de server toelaat, dan start de titel niet. De melding noemt het aantal, in alle
+  talen, en is met de afstandsbediening te sluiten. Een omzetting die al gestart was wordt gestopt.
+- Downloads blijven op het accesstoken.
+- Unified impact: alleen de bron Pleya Server; Plex, Jellyfin en lokale bestanden veranderen niet.
+
+## [2026-12-27] Pleya Server en Pleya Web: de grens voor streams telt toestellen die kijken
+
+Roadmap C-05 (S14.8). [DEC-238 (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen), binnen het
+scoped venster van 27 december 2026.
+
+- Contract: `DELETE /auth/stream-session/{stream_session_id}` (`endStreamSession`), de vlag
+  `capabilities.stream_session_end`, de nieuwe alinea over de grens en het antwoord `429` bij `createStreamSession`, en de
+  beschrijving van `max_stream_sessions`. Geen migratie.
+- Server: de grens telt toestellen die kijken. Een toestel dat al kijkt krijgt zijn volgende sessie altijd, tot acht per
+  toestel. Een toestel dat drie minuten geen sessie gebruikte maakt plaats als een ander wil kijken; een toestel dat
+  kijkt nooit. De server controleert een sessie eerst en legt dan pas gebruik vast, en de telling leest alle sessies.
+  Beëindigt hij sessies voor een nieuwe, dan logt hij alleen het aantal.
+- Pleya Web: elke speler houdt een eigen sessie in het geheugen van de pagina, ook bij een omgezette film, gebruikt hem
+  elke 30 seconden en geeft hem terug bij sluiten. Na zeven minuten pauze stopt die hartslag. Beëindigde de server de
+  sessie van een rustende speler, dan gaat de speler één keer vanzelf verder op dezelfde plek; staat de film op pauze,
+  dan pas als de kijker hervat. Is de grens bereikt, dan
+  start de speler niet en noemt de melding de grens. De beheerschermen noemen de instelling "Toestellen die tegelijk
+  kijken, per gebruiker" tegen een server met de vlag, en houden de oude tekst tegen een oudere server.
+- Niet gemerged en niet uitgerold. De app volgt op een eigen branch. Niet gemeten: een echte browser tegen een echte
+  server (welke fout het videoelement geeft bij een geweigerde bron, en het vertragen van een tabblad op de
+  achtergrond).
+- Unified impact: geen; alleen de bron Pleya Server.
+
+## [2026-12-27] Voorstel: de grens voor streams telt toestellen die kijken
+
+Roadmap C-05 (S14.8). [DEC-238 (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen), vult DEC-051 aan.
+
+- Gemeld: op een server met een lage grens voor streamsessies start de volgende aflevering, maar valt het beeld na
+  ongeveer een kwartier weg.
+- Michel vroeg op 27 december 2026 om een plan op basis van hoe Jellyfin en Emby het doen. Het voorstel: de sessie per
+  bestand blijft, de grens telt toestellen die kijken, een toestel dat al kijkt krijgt de volgende aflevering altijd, en
+  een plaats komt vrij door teruggeven of door drie minuten stilte.
+- Alleen documenten: het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md) (vijfde versie), het voorgestelde besluit,
+  een nieuwe open regel S14.8 in de masterlijst en een aantekening boven het oudere voorstel voor beheerde
+  streamsessies. Geen code en geen wijziging aan `openapi.yaml` in deze stap.
+- Een vergeten pauze houdt een plaats hooguit tien minuten bezet: de hartslag stopt na zeven minuten pauze. De grens telt alleen toestellen die een
+  streamsessie gebruiken; de nieuwe app en Pleya Web doen dat bij elke manier van afspelen.
+- Drie versies zijn aanvalsgericht gereviewd en niet akkoord bevonden; de vijfde is akkoord. Die legt vast dat de
+  server eerst de sessie controleert en dan pas gebruik vastlegt, en dat tellen altijd alle sessies leest. Michel zei op
+  27 december 2026 ja op de vijf punten die de betekenis van de grens veranderen en koos tien minuten voor de
+  pauzetijd. Het venster is daarmee open, op grond van zijn ja, en staat in de masterlijst.
+- Unified impact: geen; alleen de bron Pleya Server.
+
+## [2026-12-27] Downloads: een server die de aanmelding weigert of fouten geeft, houdt alleen zichzelf op
+
+Roadmap A-02, vervolg op PR #891.
+
+- **Geweigerde aanmelding:** het wachten telt per account op een server in plaats van per download. Na vijf keer wachten,
+  samen 17,5 minuut, krijgt één download de fout "Authenticatie mislukt". De rest van dat account blijft in de wachtrij.
+  Pleya vraagt dan elke vijf minuten alleen nog of de aanmelding weer klopt, en gaat vanzelf verder zodra dat zo is. Een
+  ander account op dezelfde server gaat gewoon door.
+- **Drie echte fouten achter elkaar**, zoals een 403 of 404 op losse titels, stoppen alleen de downloads van die server.
+  Andere servers gaan door. Hervatten, Opnieuw proberen en een nieuwe start van de wachtrij werken als voorheen.
+- Wisselt het profiel of de aanmelding tijdens het wachten, dan gaat er geen nieuw verzoek uit met de oude aanmelding.
+- Unified impact: geldt voor alle servers. Een lokale map kent geen aanmelding. Geen protocol-, server- of
+  databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
+
+## [2026-12-27] Plex: een foutpagina telt als hetzelfde antwoord als JSON
+
+Roadmap A-02, vervolg op PR #888.
+
+- Antwoordt Plex op een titel met 401, 403 of 404, dan is er geen bestand, voor een download en voor afspelen. Dat gold al
+  bij een leeg antwoord of JSON; bij een HTML-pagina gebruikte Pleya nog het bestand uit de cache.
+- Serverfouten, time-outs, een verbroken verbinding en offline werken als voorheen. Wat in de cache staat, blijft daar.
+- **Downloads bij een geweigerde aanmelding:** zegt de server dat de aanmelding niet klopt, dan mislukken downloads niet
+  meer meteen. Die server wacht, andere gaan door, en na vijf keer wachten is het een fout: "Authenticatie mislukt". Dat
+  telt niet als een van de drie echte fouten waarna de wachtrij stopt. Een 404, of een 403 op alleen die titel, blijft
+  een echte fout.
+- Unified impact: het wachten geldt voor alle servers, de rest alleen voor Plex. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
+
+## [2026-12-27] Pleya Server: een test voor ondertitels las een waarde mee die hij zelf veranderde
+
+Roadmap C-05. Alleen een test; de server verandert niet.
+
+- `internal/transcode/subtitles_test.go`: de achtergrondvraag in de test krijgt haar eigen kopie van de parameters. Met
+  `go test -race` faalde die test 60 van de 60 keer, daarna 0 van de 60.
+- Unified impact: geen.
+
+## [2026-12-27] Kijklijst: het filter Beschikbaar volgt een wissel van servers
+
+Roadmap A-12. Vervolg op "de kijklijst telt een server die erbij komt, wegvalt of terugkomt meteen mee".
+
+- Met het filter Beschikbaar aan verdween een titel als zijn server werd verwijderd, ook als een andere server hem nog
+  had. Zo'n titel moet opnieuw worden opgezocht, maar dat vroeg alleen zijn kaart, en die stond niet meer in beeld.
+  Hetzelfde gold voor een server die erbij kwam en voor een lijst die opnieuw werd geladen: die bleef dan leeg.
+- Het scherm zoekt nu alles op wat nog niet bekend is, zolang het filter aan staat. Een opzoeking die mislukt, wordt
+  niet eindeloos herhaald.
+- Een titel die beschikbaar was, blijft tijdens het opnieuw opzoeken op zijn plek staan en verdwijnt pas als niemand hem
+  meer heeft. Op Apple TV en Android TV blijft de afstandsbediening daardoor op dezelfde titel. Na een wijziging in de
+  zichtbare bibliotheken wordt niets vastgehouden dat nog niet opnieuw is nagekeken.
+- Stond de afstandsbediening op de knop van een lege gefilterde pagina, dan gaat ze naar de eerste titel die verschijnt.
+- Verdwijnt een titel terwijl op tv zijn menu open staat, dan staat de afstandsbediening na het sluiten op een andere
+  titel, of op de knop van de lege pagina.
+- Het zoeken stopt als de pagina niet meer in beeld is, het filter uit gaat of een ander profiel wordt gekozen.
+- Een opzoeking die mislukte, wordt opnieuw gedaan als er een server bij komt.
+- Geldt voor telefoon, tablet en tv; ze delen het scherm.
+- Twee bestaande regels kregen een test: een lokale map zonder verbinding telt op een tv-rij en in Alle films niet als
+  een server die nog gevraagd moet worden, en een antwoord op een vraag van voor een wijziging in de zichtbare
+  bibliotheken telt niet.
+- Unified impact: Plex, Jellyfin, Emby en Pleya Server. Een lokale map wordt voor de kijklijst nooit gevraagd.
+- Niet bewezen: op een echt toestel of een simulator.
+
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand
 
-Roadmap C-05 (S7.7). Opvolging van [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-pwa).
+Roadmap C-05 (S7.7). Opvolging van [DEC-237 (web-app)](DECISIONS.md#dec-xxx-web-pwa).
 
 - De service worker bewaart een schilbestand alleen als het inhoudstype bij het soort bestand past. Tot nu toe weigerde
   hij alleen HTML; een laag voor de server die JSON teruggeeft voor een codebestand kwam nog in de schil.
@@ -18,6 +238,45 @@ Roadmap C-05 (S7.7). Opvolging van [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-
   `src/service-worker/index.ts`; die tests draaien niet in CI.
 - Vier testbestanden van Pleya Server en Pleya Web gebruiken neutrale testtitels. Geen gedrag veranderd.
 - Unified impact: geen; alleen de webclient en tests.
+
+## [2026-12-26] Een trage download houdt de andere van die server niet meer op
+
+Roadmap A-02, vervolg op PR #881.
+
+- **Eén trage download:** komt er bij het voorbereiden geen antwoord, dan vraagt Pleya eerst of de server er nog is. Zo ja,
+  dan wacht alleen die download en gaan de andere van dezelfde server door. Zo nee, of blijft het antwoord vijf seconden
+  uit, dan wacht alles van die server, zoals eerst.
+- **Eigen wachttijd:** elke download en elke server wacht de eigen tijd. Een server die later wegviel, wacht niet meer mee
+  met een andere.
+- **Meer trage downloads:** na twee verschillende trage downloads achter elkaar wacht de hele server een halve minuut,
+  zodat andere servers aan de beurt komen. Een trage download gaat daarna achter wat nog niet traag bleek.
+- De grens blijft vijf keer wachten achter elkaar, en zonder netwerk telt het niet mee. Wachten, en opgeven na die vijf keer,
+  telt niet als een van de drie echte fouten waarna de wachtrij stopt, en zet die telling niet terug.
+- **Tijdens het voorbereiden** annuleren, verwijderen, pauzeren of van profiel wisselen blijft staan, ook als de server
+  daarna geen antwoord geeft. Opnieuw toevoegen begint op nul.
+- **Plex:** geen antwoord, of een fout van de server, gold bij een download als "geen bestand" en is nu wat het is.
+  Kent de cache het bestand al, dan gebruikt een download dat.
+- Blijft: een Pleya Server die een download niet op tijd klaarzet, geldt als gewone fout.
+- Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
+
+## [2026-12-26] Downloads wachten op een server die wegvalt
+
+Roadmap A-02, vervolg op PR #874.
+
+- **Server valt weg:** een download die op dat moment wordt voorbereid of loopt, mislukt niet meer maar wacht en gaat
+  verder als de server terug is. Dat geldt ook voor hervatten en opnieuw proberen. Lukt voorbereiden vijf keer achter
+  elkaar niet doordat de server wegvalt, dan is de zesde keer wel een fout.
+- **Server die aan en uit gaat:** de wachtrij start pas als een server drie seconden online blijft. Andere servers gaan
+  ondertussen door.
+- **Na drie fouten** stond de wachtrij stil tot een download slaagde of de app herstartte. Een server die terugkomt of een
+  druk op Hervatten of Opnieuw proberen zet haar nu weer aan.
+- **Toestel zonder netwerk:** het wachten duurt zolang het netwerk weg is en telt niet als mislukte poging. Daarna gaat de
+  wachtrij vanzelf verder.
+- **Tekst:** een wachtende download van een server die dit profiel niet meer heeft, toont "Niet beschikbaar voor huidig
+  profiel" in plaats van "Wachten op netwerk". De tekst bestond al, en staat er niet zolang Pleya de servers van het
+  profiel nog verbindt.
+- De nagebootste server van Pleya Verify en enkele tests gebruiken dezelfde foutcodes als de echte server.
+- Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
 
 ## [2026-12-26] Verify ziet welke knop van een vraag de focus heeft
 
@@ -50,7 +309,7 @@ Roadmap A-12. Alleen testgereedschap; de app en Pleya Server veranderen niet.
 
 ## [2026-12-26] Pleya Web is als app te installeren
 
-Roadmap C-05 (S7.7), roadmap deviation: opdracht Michel 26 december 2026. [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-pwa).
+Roadmap C-05 (S7.7), roadmap deviation: opdracht Michel 26 december 2026. [DEC-237 (web-app)](DECISIONS.md#dec-xxx-web-pwa).
 
 - **Nieuw:** Pleya Web heeft een manifest en een service worker. Een browser kan hem als app installeren, en op iPhone
   en iPad kan hij op het beginscherm, zonder adresbalk.
@@ -894,7 +1153,7 @@ nagebootst. DEC-215 (Een seizoensnummer geldt alleen bij dezelfde indeling), Roa
 
 Melding: drie series met een nieuw seizoen of een nieuwe aflevering stonden op Home in
 "Onlangs toegevoegd in Series", maar niet bovenaan "Recent toegevoegde series" op de Series-tab.
-DEC-XXX (Series ordenen op de laatst toegevoegde inhoud), Roadmap A-06, branch
+DEC-235 (Series ordenen op de laatst toegevoegde inhoud), Roadmap A-06, branch
 `fix/series-recent-nieuwe-afleveringen`.
 
 - De rij sorteert op wanneer er voor het laatst iets bij een serie kwam (serie, seizoen of

@@ -14,6 +14,23 @@ Future<http.Response> _post(PleyaFakeServer server, String path, Object body) {
 }
 
 void main() {
+  test('playback.device-limit.v1 refuses a stream the way a full server does, and a reset clears it', () async {
+    final server = PleyaFakeServer(watchState: true);
+    Future<http.Response> open() => server.handle(
+      http.Request('POST', Uri.parse('http://fixture/pleya/v1/auth/stream-session'))
+        ..headers['Authorization'] = 'Bearer at-0'
+        ..body = jsonEncode({'version_id': 'v'}),
+    );
+    expect(applyNamedFixture(server, 'playback.device-limit.v1'), isTrue);
+    final refused = await open();
+    expect(refused.statusCode, 429);
+    expect((jsonDecode(refused.body) as Map)['error'], containsPair('details', {'limit': 2, 'active': 2}));
+
+    server.reset();
+    expect((await open()).statusCode, 200);
+    expect(server.streamSessionEndCapability, isFalse);
+  });
+
   test('the Verder kijken fixture holds one episode of a series that has a page to open', () {
     final server = PleyaFakeServer();
     expect(applyNamedFixture(server, 'catalog.continue-watching.v1'), isTrue);

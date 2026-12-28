@@ -14,6 +14,18 @@ export interface PlaybackApi {
   plan(body: PlaybackPlanRequest, signal?: AbortSignal): Promise<PlaybackPlan>;
   streamSession(versionId: string, signal?: AbortSignal): Promise<StreamSession>;
   streamToken(versionId: string, signal?: AbortSignal): Promise<StreamToken>;
+  /**
+   * Een lichte aanvraag op de bron met de streamsessie: het gebruik dat de
+   * server telt. Geeft de status terug. Zonder Authorization-header, zodat de
+   * server de sessie beoordeelt en niet het accesstoken.
+   */
+  streamBeat(versionId: string, streamSessionId: string): Promise<number>;
+  /**
+   * Geeft een eigen streamsessie terug (`capabilities.stream_session_end`).
+   * Synchroon gestart, net als `stop`; mislukt hij, dan komt de plaats na de
+   * rusttijd van de server vanzelf vrij.
+   */
+  endStreamSession(streamSessionId: string, keepalive: boolean): Promise<void>;
   heartbeat(sessionId: string): Promise<true>;
   /**
    * Stopt een omzetsessie. Met `keepalive` overleeft de aanvraag het sluiten
@@ -78,6 +90,23 @@ export function playbackApi(
       owned(() => client.request((raw) =>
         raw.POST('/auth/stream-token', { body: { version_id: versionId }, signal })
       )),
+
+    async streamBeat(versionId, streamSessionId) {
+      assertAccount();
+      const url = `${client.baseUrl}/stream/${encodeURIComponent(versionId)}?ss=${encodeURIComponent(streamSessionId)}`;
+      const response = await fetchImpl(url, { method: 'HEAD', credentials: 'same-origin' });
+      assertAccount();
+      return response.status;
+    },
+
+    endStreamSession(streamSessionId, keepalive) {
+      if (generation !== client.sessionGeneration) return Promise.resolve();
+      const headers = new Headers();
+      const access = client.tokens.accessToken;
+      if (access) headers.set('Authorization', `Bearer ${access}`);
+      const url = `${client.baseUrl}/auth/stream-session/${encodeURIComponent(streamSessionId)}`;
+      return fetchImpl(url, { method: 'DELETE', headers, keepalive }).then(() => undefined, () => undefined);
+    },
 
     heartbeat: (sessionId) =>
       owned(() => client.request<true>(async (raw) =>

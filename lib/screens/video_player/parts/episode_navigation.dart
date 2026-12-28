@@ -187,32 +187,21 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
     PlexClient? plexClient,
     bool Function()? isCurrent,
   }) async {
-    if (item.backend == MediaBackend.pleyaServer) {
+    // Plex writes the stream to the server itself, below. Every other backend
+    // remembers a switch from the source list the way it remembers one from
+    // the player's own track menu. Jellyfin had neither, so a language picked
+    // while it transcoded was gone on the next episode.
+    if (item.backend != MediaBackend.plex) {
       final manager = _trackManager;
       if (manager == null) return;
-      final audio = audioTracks.where((t) => t.id == audioStreamId).firstOrNull;
-      if (audio != null) {
-        await manager.onAudioTrackChanged(
-          AudioTrack(id: '${audio.id}', language: audio.languageCode, title: audio.title, codec: audio.codec),
-          isCurrent: isCurrent,
-        );
-      }
-      if (!(isCurrent?.call() ?? true)) return;
-      final subtitle = subtitleTracks.where((t) => t.id == subtitleStreamId).firstOrNull;
-      if (subtitleStreamId == 0 || subtitle != null) {
-        await manager.onSubtitleTrackChanged(
-          subtitleStreamId == 0
-              ? SubtitleTrack.off
-              : SubtitleTrack(
-                  id: '${subtitle!.id}',
-                  language: subtitle.languageCode,
-                  title: subtitle.title,
-                  codec: subtitle.codec,
-                  isForced: subtitle.forced,
-                ),
-          isCurrent: isCurrent,
-        );
-      }
+      await rememberSourceSwitchThroughManager(
+        manager,
+        audioTracks: audioTracks,
+        subtitleTracks: subtitleTracks,
+        audioStreamId: audioStreamId,
+        subtitleStreamId: subtitleStreamId,
+        isCurrent: isCurrent,
+      );
       return;
     }
     // Never let remembering break the switch it is attached to: the user asked
@@ -227,7 +216,12 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
         if (subtitleStreamId == 0) {
           // Turning subtitles off here is as much a decision as picking one.
           _recordSessionLanguageIntent(subtitlesOff: true);
-          await TrackPreferenceStore.saveSubtitle(item, off: true, isCurrent: isCurrent);
+          await TrackPreferenceStore.saveSubtitle(
+            item,
+            off: true,
+            isCurrent: isCurrent,
+            seriesIds: _trackManager?.knownSeriesIds(item),
+          );
           if (!(isCurrent?.call() ?? true)) return;
           await _trackManager?.announceRememberedChoice(kind: LanguageTrackKind.subtitles, subtitlesOff: true);
         } else {
@@ -244,6 +238,7 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
               title: choice.title,
               forced: choice.forced,
               isCurrent: isCurrent,
+              seriesIds: _trackManager?.knownSeriesIds(item),
             );
             if (!(isCurrent?.call() ?? true)) return;
             await _trackManager?.announceRememberedChoice(kind: LanguageTrackKind.subtitles, language: choice.language);
@@ -261,6 +256,7 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
             language: choice.language,
             title: choice.title,
             isCurrent: isCurrent,
+            seriesIds: _trackManager?.knownSeriesIds(item),
           );
           if (!(isCurrent?.call() ?? true)) return;
           await _trackManager?.announceRememberedChoice(kind: LanguageTrackKind.audio, language: choice.language);
@@ -303,7 +299,7 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
     if (seriesRatingKey == null || seriesRatingKey.isEmpty) return;
 
     try {
-      final choice = await TrackPreferenceStore.read(item);
+      final choice = await TrackPreferenceStore.read(item, seriesIds: _trackManager?.knownSeriesIds(item));
       if (!(isCurrent?.call() ?? true)) return;
       if (choice == null || choice.isEmpty) return;
 
@@ -402,7 +398,7 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
         if (!(isCurrent?.call() ?? true)) return;
       }
 
-      if (_currentMetadata.backend == MediaBackend.pleyaServer && (isAudioChange || isSubtitleChange)) {
+      if (_currentMetadata.backend != MediaBackend.plex && (isAudioChange || isSubtitleChange)) {
         await _rememberSwitchedSourceLanguages(
           item: switchedItem,
           subtitleTracks: switchedSubtitleTracks,
@@ -453,6 +449,8 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
     String reason = 'media reload',
     bool Function()? shouldContinue,
     bool reopeningFailedReload = false,
+    bool startPaused = false,
+    void Function(Object error)? onFailed,
   }) async {
     if (!(shouldContinue?.call() ?? true)) return false;
     if (widget.isLive) {
@@ -491,6 +489,8 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
         : null;
     final wasPlayingBeforeReload = _playbackIntentShouldPlay;
     var didOpenReplacement = false;
+    // The answer this reload got and has not handed to the player yet.
+    PlaybackInitializationResult? unopened;
     Duration? reopenAt;
 
     // Capture context-dependent values before async gaps. The neutral
@@ -511,7 +511,9 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
     final watchTogether = _activeWatchTogetherSession();
     final watchTogetherWasAttached = watchTogether?.hasAttachedPlayer ?? false;
     final cycleWatchTogetherAttachment = watchTogetherWasAttached;
-    final wtOwnsStart = _watchTogetherOwnsPlaybackStart();
+    // Watch Together starts the group itself; a reload that stays paused is
+    // opened the same way and started by the viewer.
+    final wtOwnsStart = startPaused || _watchTogetherOwnsPlaybackStart();
 
     if (!isCurrentReload()) return true;
 
@@ -574,6 +576,7 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
         transcodeSessionId: _playbackTranscodeSessionId,
         startAtViewOffset: currentPlayer.keepsAbsoluteTimestamps,
       );
+      unopened = playbackContext.result;
       if (!isCurrentReload()) return true;
       final result = playbackContext.result;
       final mediaClient = playbackContext.reportingClient;
@@ -675,6 +678,7 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
           // The player now owns the new file — publish the session at the
           // same boundary so identity and source state flip together.
           didOpenReplacement = true;
+          unopened = null;
           _commitPlaybackSession(session);
         },
       );
@@ -826,10 +830,15 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
       });
       if (isItemChange) _showChromeForSwappedItem();
       appLogger.e('Failed to reload media in-place during $reason', error: e);
-      if (mounted) {
+      // Past the open the caller has its new stream, so the viewer hears of it
+      // the usual way.
+      if (onFailed != null && !didOpenReplacement) {
+        onFailed(e);
+      } else if (mounted) {
         showErrorSnackBar(context, friendlyError(e));
       }
     } finally {
+      unopened?.release?.call();
       // Release the reload transition unless a newer flow already took
       // ownership (a non-reload attempt force-idles it; a newer reload can
       // then re-acquire it).
@@ -886,5 +895,43 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
       );
     }
     return true;
+  }
+}
+
+/// Hands a switch made in the source list to [manager] as the deliberate
+/// choice it is: the same call a pick in the player's own track menu makes, so
+/// it becomes the session intent and, with "Onthoud keuzes per serie" on, the
+/// series preference.
+@visibleForTesting
+Future<void> rememberSourceSwitchThroughManager(
+  TrackManager manager, {
+  required List<MediaAudioTrack> audioTracks,
+  required List<MediaSubtitleTrack> subtitleTracks,
+  int? audioStreamId,
+  int? subtitleStreamId,
+  bool Function()? isCurrent,
+}) async {
+  final audio = audioTracks.where((t) => t.id == audioStreamId).firstOrNull;
+  if (audio != null) {
+    await manager.onAudioTrackChanged(
+      AudioTrack(id: '${audio.id}', language: audio.languageCode, title: audio.title, codec: audio.codec),
+      isCurrent: isCurrent,
+    );
+  }
+  if (!(isCurrent?.call() ?? true)) return;
+  final subtitle = subtitleTracks.where((t) => t.id == subtitleStreamId).firstOrNull;
+  if (subtitleStreamId == 0 || subtitle != null) {
+    await manager.onSubtitleTrackChanged(
+      subtitleStreamId == 0
+          ? SubtitleTrack.off
+          : SubtitleTrack(
+              id: '${subtitle!.id}',
+              language: subtitle.languageCode,
+              title: subtitle.title,
+              codec: subtitle.codec,
+              isForced: subtitle.forced,
+            ),
+      isCurrent: isCurrent,
+    );
   }
 }

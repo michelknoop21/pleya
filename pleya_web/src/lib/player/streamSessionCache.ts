@@ -1,14 +1,19 @@
 /**
  * Hergebruik van browser-streamsessies per versie, binnen dit tabblad.
  *
- * Het contract begrenst een subject op acht actieve streamsessies
- * (`session.stream_session_limit`) en kent geen route waarmee een client zijn
- * eigen streamsessie beëindigt; een sessie verloopt alleen vanzelf. Een nieuwe
- * sessie per druk op afspelen zou die acht dus binnen een half uur opmaken,
- * terwijl de cookie van de vorige nog geldig in de browser staat. Daarom: zelfde
- * versie, nog niet bijna verlopen, dan dezelfde id. De server verlengt de
- * sessie bij elke aanvraag, dus `expires_at` van het aanmaken is hier de
- * voorzichtige ondergrens.
+ * Dit is het pad voor een server zonder `capabilities.stream_session_end`. Zo'n
+ * server begrenst een subject op een aantal actieve streamsessies
+ * (`session.stream_session_limit`) en heeft geen route waarmee een client zijn
+ * eigen streamsessie beëindigt; een sessie verloopt daar alleen vanzelf. Een
+ * nieuwe sessie per druk op afspelen zou die grens dus binnen een half uur
+ * opmaken, terwijl de cookie van de vorige nog geldig in de browser staat.
+ * Daarom: zelfde versie, nog niet bijna verlopen, dan dezelfde id. De server
+ * verlengt de sessie bij elke aanvraag, dus `expires_at` van het aanmaken is
+ * hier de voorzichtige ondergrens.
+ *
+ * Met de vlag telt de server toestellen en houdt elke speler zijn eigen
+ * sleutel in het geheugen van de pagina; zie `streamKeyHold.ts`. Dit bestand
+ * doet dan niet mee.
  *
  * Wat bewaard wordt is alleen de niet-geheime id, die het contract zelf in
  * URL's, browsergeschiedenis en logs toelaat. Hij staat in `sessionStorage`

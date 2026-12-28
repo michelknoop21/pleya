@@ -584,6 +584,12 @@
     "switchingToCompatiblePlayer": "Passaggio al lettore compatibile...",
     "serverLimitTitle": "Riproduzione non riuscita",
     "serverLimitBody": "Errore server (HTTP 500). Un limite di banda/transcodifica probabilmente ha rifiutato questa sessione. Chiedi al proprietario di modificarlo.",
+    "deviceLimitBody": {
+      "one": "Su questo server può guardare ${n} dispositivo alla volta con questo account, e questo numero è stato raggiunto. Ferma o chiudi il lettore su un altro dispositivo e riprova.",
+      "other": "Su questo server possono guardare ${n} dispositivi alla volta con questo account, e questo numero è stato raggiunto. Ferma o chiudi il lettore su un altro dispositivo e riprova."
+    },
+    "deviceLimitBodyUnknown": "Su questo server non possono guardare altri dispositivi contemporaneamente con questo account. Ferma o chiudi il lettore su un altro dispositivo e riprova.",
+    "streamLostBody": "Il server non fornisce più questo video a questo dispositivo. Riprova per continuare da dove eri.",
     "logsUploaded": "Log caricati",
     "logsUploadFailed": "Caricamento log fallito",
     "logId": "ID log"

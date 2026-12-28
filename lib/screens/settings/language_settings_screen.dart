@@ -25,9 +25,9 @@ import '../../focus/focus_memory_tracker.dart';
 import '../../i18n/strings.g.dart';
 import '../../media/pleya_profile_language_preferences.dart';
 import '../../media/track_language_choice.dart';
-import '../../media/media_backend.dart';
 import '../../media/ids.dart';
 import '../../providers/multi_server_provider.dart';
+import '../../services/multi_server_manager.dart';
 import '../../services/pleya_server_client.dart';
 import '../../services/storage_service.dart';
 import '../../utils/app_logger.dart';
@@ -193,39 +193,65 @@ class _LanguageSettingsScreenState extends State<LanguageSettingsScreen> {
     if (!mounted) return;
     final cleared = await showSeriesLanguageSheet(context, entry: entry, global: global);
     if (cleared != true || !mounted || storage.activeUserScope() != scope) return;
-    final provenance = entry.choice.provenance;
     final manager = context.read<MultiServerProvider?>()?.serverManager;
-    final serverId = provenance?.serverId;
-    final client = serverId == null ? null : manager?.getClient(ServerId(serverId));
-    final account = provenance?.serverAccountId;
-    // Older app versions never mirrored these choices to a Pleya account.
-    final remote = account != null && (client is PleyaServerClient || provenance?.backend == MediaBackend.pleyaServer);
+    // The row stands for every server's entry of this choice, so each Pleya
+    // Server that keeps it is asked to drop it. Left there, the server would
+    // hand its old language back on the next episode.
+    final members = await TrackPreferenceStore.readGroup(entry.key);
+    if (!mounted || storage.activeUserScope() != scope) return;
+    final remotes = [
+      for (final member in members.isEmpty ? [entry] : members)
+        if (_remoteClear(member, manager, storage, scope) case final clear?) clear,
+    ];
     try {
       await TrackPreferenceStore.clearKey(
         entry.key,
-        clearRemote: remote
-            ? () async {
-                if (client is! PleyaServerClient ||
-                    client.connection.accountUserId != account ||
-                    !client.capabilities.trackPreferencePersistence ||
-                    !identical(manager?.getClient(ServerId(serverId!)), client)) {
-                  throw StateError('Server preference is unavailable');
+        clearRemote: remotes.isEmpty
+            ? null
+            : () async {
+                for (final clear in remotes) {
+                  await clear();
                 }
-                if (storage.activeUserScope() != scope) throw StateError('Profile changed');
-                if (!await client.clearItemTrackPreference(
-                  provenance?.serverItemId ?? entry.key,
-                  expectedAccountId: account,
-                )) {
-                  throw StateError('Server preference could not be cleared');
-                }
-              }
-            : null,
+              },
       );
       if (mounted && storage.activeUserScope() == scope) await _load();
     } catch (e) {
       appLogger.w('Failed to clear server language preference', error: e);
       if (mounted && storage.activeUserScope() == scope) showErrorSnackBar(context, t.states.errorTitle);
     }
+  }
+
+  /// How to drop what a Pleya Server keeps for [entry], or null when the
+  /// entry is not on such a server.
+  Future<void> Function()? _remoteClear(
+    SeriesLanguagePreference entry,
+    MultiServerManager? manager,
+    StorageService storage,
+    String? scope,
+  ) {
+    final provenance = entry.choice.provenance;
+    final serverId = provenance?.serverId;
+    final client = serverId == null ? null : manager?.getClient(ServerId(serverId));
+    final account = provenance?.serverAccountId;
+    // Older app versions never mirrored these choices to a Pleya account.
+    if (account == null) return null;
+    // A server this device no longer has, or is signed in to with another
+    // account, cannot be asked and will not hand this choice back here. The
+    // row must still go: skipping it is what keeps such a row removable.
+    if (client is! PleyaServerClient || client.connection.accountUserId != account) return null;
+    // Likewise one that answered and does not keep the choice. Until it has
+    // answered, "does not keep" only means nobody knows yet, and the row stays.
+    if (client.identityCapabilitiesKnown && !client.capabilities.trackPreferencePersistence) return null;
+    return () async {
+      if (!client.capabilities.trackPreferencePersistence ||
+          !identical(manager?.getClient(ServerId(serverId!)), client)) {
+        throw StateError('Server preference is unavailable');
+      }
+      if (storage.activeUserScope() != scope) throw StateError('Profile changed');
+      if (!await client.clearItemTrackPreference(provenance?.serverItemId ?? entry.key, expectedAccountId: account)) {
+        throw StateError('Server preference could not be cleared');
+      }
+    };
   }
 
   // ── Value lines ────────────────────────────────────────────────────

@@ -751,6 +751,12 @@ class _TranslationsMessagesPt extends TranslationsMessagesEn {
 	@override String get switchingToCompatiblePlayer => 'Alternando para player compatível...';
 	@override String get serverLimitTitle => 'Falha na reprodução';
 	@override String get serverLimitBody => 'Erro do servidor (HTTP 500). Um limite de largura de banda/transcodificação provavelmente rejeitou esta sessão. Peça ao dono para ajustar.';
+	@override String deviceLimitBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('pt'))(n,
+		one: 'Neste servidor, ${n} dispositivo pode assistir ao mesmo tempo com esta conta, e esse número foi atingido. Pare ou feche o reprodutor em outro dispositivo e tente novamente.',
+		other: 'Neste servidor, ${n} dispositivos podem assistir ao mesmo tempo com esta conta, e esse número foi atingido. Pare ou feche o reprodutor em outro dispositivo e tente novamente.',
+	);
+	@override String get deviceLimitBodyUnknown => 'Neste servidor, não podem assistir mais dispositivos ao mesmo tempo com esta conta. Pare ou feche o reprodutor em outro dispositivo e tente novamente.';
+	@override String get streamLostBody => 'O servidor não fornece mais este vídeo a este dispositivo. Tente novamente para continuar de onde estava.';
 	@override String get logsUploaded => 'Logs enviados';
 	@override String get logsUploadFailed => 'Falha ao enviar logs';
 	@override String get logId => 'ID do Log';
@@ -2976,6 +2982,9 @@ extension on TranslationsPt {
 			'messages.switchingToCompatiblePlayer' => 'Alternando para player compatível...',
 			'messages.serverLimitTitle' => 'Falha na reprodução',
 			'messages.serverLimitBody' => 'Erro do servidor (HTTP 500). Um limite de largura de banda/transcodificação provavelmente rejeitou esta sessão. Peça ao dono para ajustar.',
+			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('pt'))(n, one: 'Neste servidor, ${n} dispositivo pode assistir ao mesmo tempo com esta conta, e esse número foi atingido. Pare ou feche o reprodutor em outro dispositivo e tente novamente.', other: 'Neste servidor, ${n} dispositivos podem assistir ao mesmo tempo com esta conta, e esse número foi atingido. Pare ou feche o reprodutor em outro dispositivo e tente novamente.', ), 
+			'messages.deviceLimitBodyUnknown' => 'Neste servidor, não podem assistir mais dispositivos ao mesmo tempo com esta conta. Pare ou feche o reprodutor em outro dispositivo e tente novamente.',
+			'messages.streamLostBody' => 'O servidor não fornece mais este vídeo a este dispositivo. Tente novamente para continuar de onde estava.',
 			'messages.logsUploaded' => 'Logs enviados',
 			'messages.logsUploadFailed' => 'Falha ao enviar logs',
 			'messages.logId' => 'ID do Log',
@@ -3453,11 +3462,11 @@ extension on TranslationsPt {
 			'downloads.editSyncFilter' => 'Filtro de sincronização',
 			'downloads.syncAllItems' => 'Sincronizando todos os itens',
 			'downloads.syncUnwatchedItems' => 'Sincronizando itens não vistos',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Servidor: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Disponível',
 			'downloads.syncRuleOffline' => 'Offline',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Início de sessão necessário',
 			'downloads.syncRuleNotAvailableForProfile' => 'Indisponível para o perfil atual',
 			'downloads.syncRuleUnknownServer' => 'Servidor desconhecido',
@@ -3967,11 +3976,11 @@ extension on TranslationsPt {
 			'settingsStudio.linkPlex' => 'Vincular conta Plex',
 			'settingsStudio.addJellyfin' => 'Adicionar Jellyfin',
 			'settingsStudio.addEmby' => 'Adicionar Emby',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.addPleyaServer' => 'Adicionar Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Menu: voltar · Selecionar: abrir ou alternar',
 			'settingsStudio.video' => 'Vídeo',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.controls' => 'Controles',
 			'settingsStudio.diagnostics' => 'Diagnóstico',
 			'settingsStudio.activeProfile' => 'Perfil ativo',

@@ -34,6 +34,8 @@ Nothing user-facing since the last published build.
 - **The title menu in collections and on person pages on Apple TV.** Hold the select button on a title to open it.
 - **Titles from a Pleya Server show their rating, logo and studio**, in the places where Pleya already shows them for
   Plex and Jellyfin. This needs a Pleya Server that sends them.
+- **Actors and related titles for a Pleya Server.** On the page of a title, an actor opens their own page and More
+  like this fills up. Apple TV also shows rows with more from the cast. This needs a Pleya Server that sends them.
 - **All series can be sorted by Latest episode.** The series that most recently got something new comes first. The
   option is there when every library in the list can sort this way: Plex, Jellyfin and Emby can, a Pleya Server
   or a local folder cannot yet. On Jellyfin 10.10 a series keeps its place after a new episode.
@@ -84,6 +86,16 @@ Nothing user-facing since the last published build.
   to try again, instead of an empty list.
 - **Switching profiles and signing out start clean.** Home and the row on the Apple TV Home Screen fill up again with
   what the next profile loads. If signing out fails, the screen stays as it was.
+- **Continue Watching on Jellyfin 10.10 no longer lists series you have not started.** It showed the first episode of
+  every series to someone who had not watched any.
+- **Home and Libraries load after a slow profile switch.** When connecting took longer than fifteen seconds they
+  stayed empty.
+- **A watchlist title that is on Plex opens straight away.** It could show as not on your servers for up to six
+  hours, with Request first. A title that was marked that way before you updated can still show Request for up to
+  six hours.
+- **A network with a sign-in page, such as in a hotel, no longer confuses Pleya.** A title is not marked as missing
+  from your servers because of it, and a downloaded film keeps its details and stays in Downloads.
+- **Adding a Pleya Server asks for the address again** when the address you typed cannot be right.
 - **A waiting download continues when its server comes online later** or comes back.
 - **The watchlist notices a server you add or remove.** A title that was not found on your servers is looked up again
   when a server is added or comes back, and on the others when one is removed.

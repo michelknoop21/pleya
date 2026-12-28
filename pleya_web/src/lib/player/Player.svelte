@@ -210,8 +210,9 @@
 
   function toggle(): void {
     if (!video || session.phase !== 'ready') return;
-    if (video.paused) void video.play().catch(() => undefined);
-    else video.pause();
+    if (!video.paused) return video.pause();
+    // Was de streamsessie op pauze beëindigd, dan hervat de speler via een nieuwe start.
+    if (!session.resume()) void video.play().catch(() => undefined);
   }
 
   /** Zoeken in filmtijd. Vóór het begin van deze stream ligt niets: dat wordt een nieuw plan vanaf dat punt. */
@@ -253,15 +254,18 @@
   // Het menu: wisselen in de browser als het element de sporen draagt, anders een nieuw plan. Direct play
   // hervat op de positie, en een omzetting ook als de server een startpositie kent; zonder begint hij
   // bij het begin, en het menu zegt dat erbij.
-  function pickAudio(index: number): void {
+  async function pickAudio(index: number): Promise<void> {
     if (audioSwitchable) return chooseAudio(index);
     if (!planAudioSelection || index === audioIndex) return;
+    // Is de grens voor toestellen bereikt, dan blijft de lopende film staan en komt er alleen een mededeling.
+    if (!(await session.readyToSwitch())) return;
     audioPick = audio[index]?.id ?? null;
     start(here());
   }
 
-  function pickQuality(option: QualityOption): void {
+  async function pickQuality(option: QualityOption): Promise<void> {
     if (option.id === (quality?.id ?? 'original')) return;
+    if (!(await session.readyToSwitch())) return;
     quality = option;
     start(here());
   }
@@ -345,6 +349,15 @@
     const q = infoOpen ? video.getVideoPlaybackQuality?.() : null;
     frames = q ? { dropped: q.droppedVideoFrames, total: q.totalVideoFrames } : null;
   }
+
+  // De server beëindigde de streamsessie van een rustende speler: verder op dezelfde plek, langs de gewone start.
+  // svelte-ignore state_referenced_locally
+  session.onRepair = () => start(here());
+  $effect(() => {
+    if (!session.notice) return;
+    const timer = setTimeout(() => (session.notice = null), 12_000);
+    return () => clearTimeout(timer);
+  });
 
   const onPageHide = () => { subtitles.abort(); progress?.finish(true); progress = null; session.dispose(true); };
   const onPageShow = (e: PageTransitionEvent) => {
@@ -528,6 +541,9 @@
         <button type="button" onclick={() => subtitles.retry()}>{t('player.subtitleRetry')}</button>
       {/if}
     </div>
+  {/if}
+  {#if session.notice}
+    <div class="player-toast" role="status"><span>{session.notice}</span></div>
   {/if}
   {#if showEnd && end}
     <div class="end">

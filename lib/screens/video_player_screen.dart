@@ -35,6 +35,7 @@ import '../media/episode_collection.dart';
 import '../media/live_tv_support.dart';
 import '../models/livetv_channel.dart';
 import '../services/live_seek_accumulator.dart';
+import '../services/lost_stream_recovery.dart';
 import '../services/plex_client.dart';
 import '../services/pleya_server_client.dart';
 import '../utils/session_identifier.dart';
@@ -98,6 +99,7 @@ import '../services/unified_catalog/unified_title_playback.dart';
 import '../providers/shader_provider.dart';
 import '../providers/user_profile_provider.dart';
 import '../utils/app_logger.dart';
+import '../utils/external_ids.dart';
 import '../utils/dialogs.dart';
 import '../utils/error_message_utils.dart';
 import '../utils/log_redaction_manager.dart';
@@ -576,6 +578,16 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   // through its own path). The getters below denormalize it for the many
   // existing read sites.
   PlaybackSession? _playbackSession;
+
+  /// Brings the player back when the server took its stream away.
+  late final LostStreamRecovery _lostStream = LostStreamRecovery(
+    epoch: () => (_playbackGeneration, player),
+    reopen: _reopenLostStream,
+    giveUp: _askAboutLostStream,
+    leave: () {
+      if (mounted && !_isExiting.value) unawaited(_handleBackButton());
+    },
+  );
   VoidCallback? _releaseAssistantPlayback;
   final String _assistantPlaybackSessionId = generateSessionIdentifier();
   final AssistantPlaybackRevision _assistantPlaybackChanges = AssistantPlaybackRevision();
@@ -760,6 +772,27 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
     return context.read<MultiServerProvider>().serverManager.getClient(ServerId(id));
   }
 
+  /// The TMDB and TVDB numbers of the show [item] belongs to, as [client]
+  /// reports them: what a series language choice is shared on across servers
+  /// (DEC-XXX). Asked once a show; a server that does not answer in time
+  /// leaves the choice on its own server and is asked again next time.
+  final Map<String, Future<ExternalIds?>> _seriesIds = {};
+
+  Future<ExternalIds?> _seriesIdsOf(MediaServerClient client, MediaItem item) {
+    final showId = item.grandparentId;
+    if (!item.isEpisode || showId == null || client.serverId.value != item.serverId) return Future.value();
+    final key = '${item.serverId}:$showId';
+    return _seriesIds[key] ??= () async {
+      try {
+        return await client.fetchExternalIds(showId).timeout(const Duration(seconds: 3));
+      } catch (e) {
+        unawaited(_seriesIds.remove(key));
+        appLogger.d('No provider numbers for the series of ${item.id}', error: e);
+        return null;
+      }
+    }();
+  }
+
   MediaServerClient? _getOnlineMediaServerClient(BuildContext context) {
     final id = _currentMetadata.serverId;
     if (id == null) return null;
@@ -792,7 +825,13 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   void _commitPlaybackSession(PlaybackSession session) {
     final previous = _playbackSession;
     _playbackSession = session;
-    PlaybackSession.handOver(previous: previous, next: session, playerAlive: mounted);
+    PlaybackSession.handOver(
+      previous: previous,
+      next: session,
+      playerAlive: mounted,
+      lostStream: _lostStream,
+      playing: _playbackIntentShouldPlay,
+    );
     _effectiveSelectedMediaIndex = session.mediaIndex;
     _requestedMediaSourceId = session.mediaSourceId;
     _selectedQualityPreset = session.qualityPreset;
@@ -1585,6 +1624,9 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
     // Whatever the report decision above, the stream credential's keep-alive
     // ends with the player: a held one counts against the server's cap.
     _playbackSession?.result.release?.call();
+    _lostStream.dispose();
+    // Resolved but never taken, because the player left first.
+    _playbackDataFuture?.then((context) => context.result.release?.call()).ignore();
     _sendLiveTimeline('stopped');
     _stopLiveTimelineUpdates();
 
@@ -1779,6 +1821,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   }
 
   static final RegExp _server500Pattern = RegExp(r'\b(?:HTTP error |Response code: )500\b');
+  static final RegExp _http401Pattern = RegExp(r'\b(?:HTTP error |Response code: )401\b');
 
   // OS Media Controls Integration
 

@@ -1,0 +1,46 @@
+name: tvos.pleya.device-limit
+target: tvos-sim
+# C-05: a server that counts devices refuses this one. Nothing plays, the message
+# names the limit, and the remote closes it with the focus back on the title.
+setup:
+  - reset_app
+  - seed: catalog.mixed.v1
+  - seed: playback.app.v1
+  - seed: playback.device-limit.v1
+  - launch
+  - sign_in: {base_url: "{{fixture}}", username: verify-owner, password: verify-password, setup_code: "{{fixture_setup_code}}"}
+steps:
+  - wait_until: {id: screen.discover, timeout: 30000}
+  - settle: 3500
+  - wait_until: {id: discover.hero, timeout: 15000}
+  - press: down
+  - settle: 800
+  - press: down
+  - settle: 800
+  - press: {key: select, holdMs: 900}
+  - wait_until: {id: sheet.context_menu, timeout: 8000}
+  - settle: 600
+  - press: down
+  - press: down
+  - press: select
+  - wait_until: {id: screen.media_detail, timeout: 20000}
+  - settle: 1500
+  - assert: {id: media-detail.play, focused: true}
+  - press: select
+  - wait_until: {id: player.refused, timeout: 25000}
+  - settle: 700
+  - assert: {id: "player.refused.button[close]", focused: true, insideViewport: true}
+  - snapshot: 01-device-limit
+  - press: select
+  - wait_until: {id: media-detail.play, focused: true, timeout: 15000}
+  - settle: 700
+  - assert: {id: player.refused, present: false}
+  - assert: {id: player.surface, present: false}
+  - snapshot: 02-back-on-the-title
+  # Menu closes it as well, and only it.
+  - press: select
+  - wait_until: {id: "player.refused.button[close]", timeout: 25000}
+  - settle: 700
+  - press: menu
+  - wait_until: {id: media-detail.play, focused: true, timeout: 15000}
+  - assert: {id: player.refused, present: false}

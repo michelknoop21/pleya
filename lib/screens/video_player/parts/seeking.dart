@@ -6,6 +6,7 @@ extension _VideoPlayerSeekingMethods on VideoPlayerScreenState {
     if (!mounted || currentPlayer == null) return;
 
     final target = clampSeekPosition(currentPlayer, position);
+    if (_lostStream.seek(target)) return;
     if (seekNeedsNewStream(streamStart: _playbackSession?.result.streamStart, target: target)) {
       // Same item, same choices, a stream from the target: the reload stops the
       // old conversion before it plans the new one, and rebinds the reports.

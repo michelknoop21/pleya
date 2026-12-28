@@ -123,7 +123,7 @@ func TestBatchesNeverDispatch(t *testing.T) {
 func TestMutationAndCredentialToolsAbsent(t *testing.T) {
 	// Klasse C bestaat alleen als voorbereidtool, nooit als directe mutatie.
 	onlyPrepare := map[string]bool{"restoreBackup": true, "deleteUser": true, "patchSettings": true}
-	forbidden := map[string]bool{"createApiToken": true, "createUser": true, "login": true, "refresh": true, "completeSetup": true, "createStreamSession": true, "issueStreamToken": true, "getBackup": true, "getStream": true, "getSubtitle": true}
+	forbidden := map[string]bool{"createApiToken": true, "createUser": true, "login": true, "refresh": true, "completeSetup": true, "createStreamSession": true, "endStreamSession": true, "issueStreamToken": true, "getBackup": true, "getStream": true, "getSubtitle": true}
 	for _, operation := range Operations() {
 		if forbidden[operation.Name] || (onlyPrepare[operation.Name] && (operation.Kind != KindPrepare || !slices.Equal(operation.Classes, []string{"c"}))) {
 			t.Fatalf("unsafe tool exposed: %s", operation.Name)

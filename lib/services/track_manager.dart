@@ -14,6 +14,7 @@ import '../services/storage_service.dart';
 import '../services/track_preference_store.dart';
 import '../services/track_selection_service.dart';
 import '../utils/app_logger.dart';
+import '../utils/external_ids.dart';
 import '../utils/language_codes.dart';
 import '../utils/track_label_builder.dart';
 
@@ -65,6 +66,11 @@ class TrackManager {
   final bool Function()? isServerLanguageCurrent;
   final Future<TrackLanguageChoice?> Function(String itemId)? readServerLanguage;
   final Future<void> Function(String itemId, TrackLanguageChoice choice)? persistServerLanguage;
+
+  /// Asks the server that plays for the show's TMDB and TVDB numbers, so a
+  /// deliberate choice is also kept where the other copy of the series finds
+  /// it (DEC-XXX). Null where there is no server to ask, as offline.
+  final Future<ExternalIds?> Function(MediaItem item)? readSeriesIds;
 
   /// Resolves the user's profile settings (may be null during loading).
   final MediaServerUserProfile? Function() getProfileSettings;
@@ -128,6 +134,7 @@ class TrackManager {
     this.isServerLanguageCurrent,
     this.readServerLanguage,
     this.persistServerLanguage,
+    this.readSeriesIds,
     required this.getProfileSettings,
     required this.waitForProfileSettings,
     required this.metadata,
@@ -138,7 +145,9 @@ class TrackManager {
     this.preferredSecondarySubtitleTrack,
     this.showMessage,
     this.onLanguageNotice,
-  });
+  }) {
+    _lookUpSeriesIds(metadata);
+  }
 
   // ── External subtitles ─────────────────────────────────────────────
 
@@ -296,7 +305,16 @@ class TrackManager {
     // Re-read per item: episode navigation swaps [metadata] underneath us,
     // and the choice may have arrived from another device via iCloud since
     // the last item started.
-    final storedChoice = await TrackPreferenceStore.read(metadata, serverAccountId: serverAccountId);
+    final storedChoice = await TrackPreferenceStore.read(
+      metadata,
+      serverAccountId: serverAccountId,
+      // A server that keeps the choice itself is read under its own key only:
+      // what the other copy chose reaches it through [_lookUpSeriesIds], which
+      // leaves alone what the server holds.
+      seriesIds: readServerLanguage == null ? knownSeriesIds() : null,
+    );
+    if (!live()) return null;
+    _selectionReadFor = metadata;
     final localChoice = storedChoice?.fromServer == true ? null : storedChoice;
     TrackLanguageChoice? serverChoice = storedChoice?.fromServer == true ? storedChoice : null;
     var answered = false;
@@ -430,6 +448,11 @@ class TrackManager {
       appLogger.w('Failed to apply track selection', error: e);
     } finally {
       _isApplyingTrackSelection = false;
+      // The other copy's choice came in while this selection ran, after it
+      // had read the store: once more, with that choice.
+      final again = _reselectFor;
+      _reselectFor = null;
+      if (again != null && _mayReselect(again)) applyTrackSelectionWhenReady();
     }
   }
 
@@ -515,6 +538,7 @@ class TrackManager {
   /// stream is playing: a resolution is never written back as a wish.
   Future<void> onAudioTrackChanged(AudioTrack track, {bool userInitiated = true, bool Function()? isCurrent}) async {
     if (!(isCurrent?.call() ?? true)) return;
+    if (userInitiated) _viewerChoseOn = metadata;
     if (userInitiated) await _rememberAudioLanguage(track, isCurrent: isCurrent);
     if (!(isCurrent?.call() ?? true)) return;
 
@@ -557,6 +581,7 @@ class TrackManager {
     bool Function()? isCurrent,
   }) async {
     if (!(isCurrent?.call() ?? true)) return;
+    if (userInitiated) _viewerChoseOn = metadata;
     if (userInitiated) await _rememberSubtitleLanguage(track, isCurrent: isCurrent);
     if (!(isCurrent?.call() ?? true)) return;
 
@@ -618,7 +643,7 @@ class TrackManager {
   /// a server-side stream write (Jellyfin), which would otherwise never
   /// remember anything at all.
   Future<void> _rememberAudioLanguage(AudioTrack track, {bool Function()? isCurrent}) async {
-    isCurrent = await _languageGuard(isCurrent);
+    isCurrent = await _languageGuard(isCurrent, server: false);
     if (!isCurrent()) return;
     final language = track.language;
     // A track without a language code says nothing about what to pick on the
@@ -636,14 +661,16 @@ class TrackManager {
       title: track.title,
       isCurrent: isCurrent,
       serverAccountId: serverAccountId,
+      seriesIds: knownSeriesIds(),
+      ownOnly: readServerLanguage != null,
     );
     if (!isCurrent()) return;
     await announceRememberedChoice(kind: LanguageTrackKind.audio, language: language);
-    await _mirrorSeriesLanguageToServer(isCurrent: isCurrent);
+    await _mirrorSeriesLanguageToServer(isCurrent: isCurrent, chosen: LanguageTrackKind.audio);
   }
 
   Future<void> _rememberSubtitleLanguage(SubtitleTrack track, {bool Function()? isCurrent}) async {
-    isCurrent = await _languageGuard(isCurrent);
+    isCurrent = await _languageGuard(isCurrent, server: false);
     if (!isCurrent()) return;
     if (track.id == 'no') {
       sessionIntent = _mergeSessionIntent(subtitlesOff: true);
@@ -652,6 +679,8 @@ class TrackManager {
         off: true,
         isCurrent: isCurrent,
         serverAccountId: serverAccountId,
+        seriesIds: knownSeriesIds(),
+        ownOnly: readServerLanguage != null,
       );
       if (!isCurrent()) return;
       await announceRememberedChoice(kind: LanguageTrackKind.subtitles, subtitlesOff: true);
@@ -670,11 +699,13 @@ class TrackManager {
         forced: track.isForced,
         isCurrent: isCurrent,
         serverAccountId: serverAccountId,
+        seriesIds: knownSeriesIds(),
+        ownOnly: readServerLanguage != null,
       );
       if (!isCurrent()) return;
       await announceRememberedChoice(kind: LanguageTrackKind.subtitles, language: language);
     }
-    await _mirrorSeriesLanguageToServer(isCurrent: isCurrent);
+    await _mirrorSeriesLanguageToServer(isCurrent: isCurrent, chosen: LanguageTrackKind.subtitles);
   }
 
   /// Tell the viewer what just happened to their choice — mockup 31 C.
@@ -740,16 +771,41 @@ class TrackManager {
 
   /// Push the remembered choice onto the show's own Plex preferences. Episodes
   /// only: movies have no per-item language override.
-  Future<void> _mirrorSeriesLanguageToServer({bool Function()? isCurrent}) async {
+  ///
+  /// A server that keeps the choice itself gets only [chosen], the field the
+  /// viewer just picked, and what an earlier pick could not send. The rest of
+  /// the stored choice may come from the other copy of the series, and the
+  /// server may hold something else for it.
+  Future<void> _mirrorSeriesLanguageToServer({bool Function()? isCurrent, LanguageTrackKind? chosen}) async {
     if (!(isCurrent?.call() ?? true)) return;
     if (!(await PleyaProfileLanguagePreferenceStore.read()).rememberPerSeries) return;
     if (!(isCurrent?.call() ?? true)) return;
     final personal = persistServerLanguage;
     if (personal != null) {
-      final choice = await TrackPreferenceStore.read(metadata, serverAccountId: serverAccountId);
-      if (!(isCurrent?.call() ?? true) || choice == null || choice.isEmpty) return;
+      if (chosen == null) return;
+      _unsentToServer.add(chosen);
+      // Kept on this device either way; the next choice sends it along.
+      if (!(isServerLanguageCurrent?.call() ?? true)) return;
+      final stored = await TrackPreferenceStore.read(metadata, serverAccountId: serverAccountId);
+      if (!(isCurrent?.call() ?? true) || stored == null) return;
+      // Only what goes out now is ticked off: a field picked while this is
+      // under way still has to follow.
+      final sending = {..._unsentToServer};
+      final audio = sending.contains(LanguageTrackKind.audio);
+      final subtitle = sending.contains(LanguageTrackKind.subtitles);
+      final choice = TrackLanguageChoice(
+        audioLanguage: audio ? stored.audioLanguage : null,
+        audioTitle: audio ? stored.audioTitle : null,
+        subtitleLanguage: subtitle ? stored.subtitleLanguage : null,
+        subtitleTitle: subtitle ? stored.subtitleTitle : null,
+        subtitleForced: subtitle && stored.subtitleForced,
+        subtitlesOff: subtitle && stored.subtitlesOff,
+        updatedAt: stored.updatedAt,
+      );
+      if (choice.isEmpty) return;
       try {
         await personal(TrackPreferenceStore.serverSeriesKeyFor(metadata), choice);
+        _unsentToServer.removeAll(sending);
       } catch (e) {
         appLogger.w('Failed to save server language preference', error: e);
       }
@@ -760,7 +816,11 @@ class TrackManager {
     if (persist == null || seriesRatingKey == null || seriesRatingKey.isEmpty) return;
     if (!isActive()) return;
 
-    final choice = await TrackPreferenceStore.read(metadata, serverAccountId: serverAccountId);
+    final choice = await TrackPreferenceStore.read(
+      metadata,
+      serverAccountId: serverAccountId,
+      seriesIds: knownSeriesIds(),
+    );
     if (!(isCurrent?.call() ?? true)) return;
     if (choice == null || choice.isEmpty) return;
 
@@ -776,7 +836,112 @@ class TrackManager {
     }
   }
 
-  Future<bool Function()> _languageGuard(bool Function()? upstream) async {
+  /// The show's TMDB and TVDB numbers for [item] as far as they are known
+  /// now, null otherwise. They are what lets the other copy of a series find
+  /// this choice ([TrackPreferenceStore.sharedSeriesKeysFor]).
+  ///
+  /// Never waits: asking the server is a request, and neither the start of
+  /// playback nor a choice the viewer just made may hang on it. The answer is
+  /// asked for when the manager is built; when it comes, [_lookUpSeriesIds]
+  /// brings the stored entries in line.
+  ExternalIds? knownSeriesIds([MediaItem? item]) {
+    final target = item ?? metadata;
+    _lookUpSeriesIds(target);
+    return _seriesIds[_showKey(target)];
+  }
+
+  final Map<String, ExternalIds> _seriesIds = {};
+  final Set<String> _seriesIdLookups = {};
+
+  /// The item whose stored choice the last selection read.
+  MediaItem? _selectionReadFor;
+
+  /// The item to select tracks for once more when the running selection ends.
+  MediaItem? _reselectFor;
+
+  /// The item the viewer picked a track on by hand. A choice taken over from
+  /// the other copy is never applied over that, whether or not the track
+  /// carried a language code.
+  MediaItem? _viewerChoseOn;
+
+  bool _disposed = false;
+
+  /// What the viewer chose here and a server that keeps the choice itself has
+  /// not received yet.
+  final Set<LanguageTrackKind> _unsentToServer = {};
+
+  bool _mayReselect(MediaItem item) =>
+      !_disposed && isActive() && identical(metadata, item) && !identical(_viewerChoseOn, item);
+
+  static String? _showKey(MediaItem item) {
+    final show = item.grandparentId;
+    return show == null ? null : '${item.serverId}|$show';
+  }
+
+  /// Asks once a show, a failed answer included. A choice saved meanwhile sits
+  /// under the server's own key; the answer shares it. A newer choice from the
+  /// other copy is taken over, sent to the server like any choice, and applied
+  /// if this item already started without it.
+  void _lookUpSeriesIds(MediaItem item) {
+    final read = readSeriesIds;
+    final key = _showKey(item);
+    if (read == null || key == null || !_seriesIdLookups.add(key)) return;
+    unawaited(() async {
+      try {
+        // Asked before anything is awaited, so the request is under way while
+        // playback opens.
+        final answer = read(item);
+        unawaited(answer.then<void>((_) {}, onError: (_) {}));
+        final storage = await StorageService.getInstance();
+        final scope = storage.activeUserScope();
+        final ids = await answer;
+        if (ids == null) return;
+        _seriesIds[key] = ids;
+        // What a server that keeps the choice itself holds for this account.
+        // Without its answer nothing is taken over: only sharing is safe.
+        TrackLanguageChoice? serverChoice;
+        var takeOver = true;
+        final readServer = readServerLanguage;
+        if (readServer != null) {
+          try {
+            serverChoice = await readServer(item.id);
+          } catch (e) {
+            takeOver = false;
+            appLogger.d('No server language preference to compare with', error: e);
+          }
+        }
+        if (_disposed) return;
+        final tookOver = await TrackPreferenceStore.alignShared(
+          item,
+          ids,
+          serverAccountId: serverAccountId,
+          takeOver: takeOver,
+          serverChoice: serverChoice,
+          isCurrent: () => storage.activeUserScope() == scope && (isServerLanguageCurrent?.call() ?? true),
+        );
+        if (!tookOver || !_mayReselect(item)) return;
+        // To the Plex series, where a transcode picks its stream. Not to a
+        // server that keeps the choice itself: it gives no stamp, so this
+        // choice is not provably newer than the one it has.
+        if (persistServerLanguage == null) {
+          await _mirrorSeriesLanguageToServer(isCurrent: () => _mayReselect(item));
+        }
+        if (!identical(_selectionReadFor, item) || !_mayReselect(item)) return;
+        if (_isApplyingTrackSelection) {
+          _reselectFor = item;
+        } else {
+          applyTrackSelectionWhenReady();
+        }
+      } catch (e) {
+        appLogger.d('No provider numbers for the series language preference', error: e);
+      }
+    }());
+  }
+
+  /// [server] false leaves out whether the server is the current one: a
+  /// choice the viewer makes is kept on this device and holds for the session
+  /// whatever the server is doing, and only sending it there waits.
+  Future<bool Function()> _languageGuard(bool Function()? upstream, {bool server = true}) async {
     final item = metadata;
     final storage = await StorageService.getInstance();
     final scope = storage.activeUserScope();
@@ -784,7 +949,7 @@ class TrackManager {
         isActive() &&
         identical(metadata, item) &&
         storage.activeUserScope() == scope &&
-        (isServerLanguageCurrent?.call() ?? true) &&
+        (!server || (isServerLanguageCurrent?.call() ?? true)) &&
         (upstream?.call() ?? true);
   }
 
@@ -869,6 +1034,7 @@ class TrackManager {
 
   /// Clean up subscriptions.
   void dispose() {
+    _disposed = true;
     _expectedExternalSubtitleUris.clear();
     _externalSubtitleAddsInFlight = false;
     _externalSubtitleSelectionScope = null;

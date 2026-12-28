@@ -2185,6 +2185,8 @@ latere fase, omdat ze alle drie op `GET /stream` of op `/watch-state` landen:
 - **de zwakke validator** (DEC-050), inclusief het gedrag dat `If-Range` de `Range` negeert;
 - **de browser-streamsessie** (DEC-051): `POST /auth/stream-session`, de `ss`-parameter op
   `GET /stream`, de vijf validaties per aanvraag en de grens van acht actieve sessies per subject.
+  Sinds het venster van 27 december 2026 telt die grens toestellen die kijken en kan een client zijn
+  eigen sessie teruggeven; zie DEC-238 (streamsessie per toestel) in `docs/DECISIONS.md`.
   De queryparameter zit op een PS-4-endpoint, dus het validatiepad hoort hier en niet in PS-4W.
 
 **Poorten vóór deze fase begint:** poort 3, 4 en 5 staan alle drie dicht, met DEC-049, DEC-050 en
@@ -2214,7 +2216,9 @@ meedragen.
    `ETag` iets over de bytes bewijst.
 7. Twee gelijktijdige browser-streamsessies breken elkaar niet, verlengen onafhankelijk, en de
    negende actieve sessie wordt geweigerd in plaats van dat de oudste stil sneuvelt. Geen geheim komt
-   voor in een teruggegeven URL of in een logregel.
+   voor in een teruggegeven URL of in een logregel. (Dit is de regel zoals hij in deze fase gold. Sinds
+   het venster van 27 december 2026 telt de grens toestellen die kijken: een toestel dat al kijkt
+   krijgt zijn volgende sessie, en alleen een toestel dat drie minuten niets afspeelde maakt plaats.)
 
 **Stopcriterium.** Een huishouden kan een avond films kijken vanaf Pleya Server, mits de bestanden
 direct speelbaar zijn. Gemeten op de DS920+ en niet op een wegwerpstack: de fase raakt de NAS, en

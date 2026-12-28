@@ -72,12 +72,51 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
         libraryTitle: target.libraryTitle ?? _metadata.libraryTitle,
       );
       _updateDetailAudioState(() => _detailAudioTarget = described);
+      // Asked while the file loads, never waited for: the table shows what
+      // is known and is set again when the numbers bring another choice.
+      final show = _detailShowKey(described);
+      _detailSeriesIds = null;
+      final numbers = _fetchDetailSeriesIds(client, described);
       final fileInfo = await client.getFileInfo(described);
       if (fileInfo == null || superseded()) return;
       await _showDetailTracksPlaybackStartsWith(described, fileInfo);
+      unawaited(
+        numbers.then((ids) async {
+          if (ids == null || show == null || superseded()) return;
+          _detailSeriesIds = (show: show, ids: ids);
+          await _showDetailTracksPlaybackStartsWith(described);
+        }),
+      );
     } catch (e) {
       appLogger.d('Failed to load detail audio tracks', error: e);
     }
+  }
+
+  static String? _detailShowKey(MediaItem target) {
+    final show = target.grandparentId;
+    return target.isEpisode && show != null ? '${target.serverId}|$show' : null;
+  }
+
+  /// The show's TMDB and TVDB numbers, asked of the server that will play
+  /// while the file loads. Under them stands a choice made on another copy
+  /// of the series, which the player reads too.
+  Future<ExternalIds?> _fetchDetailSeriesIds(MediaServerClient client, MediaItem target) async {
+    final show = target.grandparentId;
+    if (_detailShowKey(target) == null || show == null) return null;
+    try {
+      return await client.fetchExternalIds(show).timeout(const Duration(seconds: 3));
+    } catch (e) {
+      appLogger.d('No provider numbers for the series of ${target.id}', error: e);
+      return null;
+    }
+  }
+
+  /// The numbers of [target]'s show as far as they are known, never those of
+  /// another title the page loaded since. A pick made before they are known
+  /// stands under the server's own key; the player shares it.
+  ExternalIds? _detailSeriesIdsOf(MediaItem target) {
+    final known = _detailSeriesIds;
+    return known != null && known.show == _detailShowKey(target) ? known.ids : null;
   }
 
   /// Sets the table to the tracks the next playback from this page starts
@@ -87,7 +126,13 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
     final info = loaded ?? _detailFileInfo;
     if (info == null) return;
     final pick = _detailTrackPickFor(target);
-    final resolved = await resolveDetailTracks(target, info, audioPick: pick.audio, subtitlePick: pick.subtitle);
+    final resolved = await resolveDetailTracks(
+      target,
+      info,
+      audioPick: pick.audio,
+      subtitlePick: pick.subtitle,
+      seriesIds: _detailSeriesIdsOf(target),
+    );
     if (!mounted || !_isDetailAudioTarget(target)) return;
     _updateDetailAudioState(() {
       _detailFileInfo = info;
@@ -136,6 +181,16 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
       ? t.discover.trackScopeSeries(title: target.grandparentTitle ?? target.title ?? '')
       : t.discover.trackScopeMovie(title: target.title ?? '');
 
+  /// True for a Pleya Server that keeps the language choice per account, the
+  /// same test the player makes before it starts.
+  bool _detailServerKeepsChoice(MediaItem target) {
+    final serverId = target.serverId ?? _metadata.serverId;
+    final client = serverId == null ? null : context.tryGetMediaClientForServer(ServerId(serverId));
+    return client is PleyaServerClient &&
+        client.connection.accountUserId != null &&
+        client.capabilities.trackPreferencePersistence;
+  }
+
   /// Stores the track as the series preference when "per serie onthouden" is
   /// on (the store checks), keeps it as this page's pick for the player, and
   /// shows what playback will then start with. Starts nothing.
@@ -155,10 +210,12 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
 
   /// What a pick does, whichever picker it came from.
   Future<void> _applyDetailAudioTrack(MediaItem target, MediaAudioTrack track) async {
-    final language = track.languageCode ?? track.language;
-    if (language != null && language.isNotEmpty) {
-      await TrackPreferenceStore.saveAudio(target, language: language, title: track.title);
-    }
+    await rememberDetailAudio(
+      target,
+      track,
+      seriesIds: _detailSeriesIdsOf(target),
+      keepsOwn: _detailServerKeepsChoice(target),
+    );
     if (!mounted) return;
     _updateDetailAudioState(() => _detailAudioPickId = track.id);
     await _showDetailTracksPlaybackStartsWith(target);
@@ -180,11 +237,12 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
 
   /// [track] null is subtitles off.
   Future<void> _applyDetailSubtitleTrack(MediaItem target, MediaSubtitleTrack? track) async {
-    if (track == null) {
-      await TrackPreferenceStore.saveSubtitle(target, off: true);
-    } else if ((track.languageCode ?? track.language) case final language? when language.isNotEmpty) {
-      await TrackPreferenceStore.saveSubtitle(target, language: language, title: track.title, forced: track.forced);
-    }
+    await rememberDetailSubtitle(
+      target,
+      track,
+      seriesIds: _detailSeriesIdsOf(target),
+      keepsOwn: _detailServerKeepsChoice(target),
+    );
     if (!mounted) return;
     _updateDetailAudioState(() {
       _detailSubtitlePickId = track?.id;

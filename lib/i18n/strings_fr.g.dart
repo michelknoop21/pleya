@@ -751,6 +751,12 @@ class _TranslationsMessagesFr extends TranslationsMessagesEn {
 	@override String get switchingToCompatiblePlayer => 'Passage au lecteur compatible...';
 	@override String get serverLimitTitle => 'Échec de la lecture';
 	@override String get serverLimitBody => 'Erreur serveur (HTTP 500). Une limite de bande passante/transcodage a probablement rejeté cette session. Demandez au propriétaire de l\'ajuster.';
+	@override String deviceLimitBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(n,
+		one: 'Sur ce serveur, ${n} appareil peut regarder à la fois avec ce compte, et ce nombre est atteint. Arrêtez ou fermez le lecteur sur un autre appareil, puis réessayez.',
+		other: 'Sur ce serveur, ${n} appareils peuvent regarder à la fois avec ce compte, et ce nombre est atteint. Arrêtez ou fermez le lecteur sur un autre appareil, puis réessayez.',
+	);
+	@override String get deviceLimitBodyUnknown => 'Sur ce serveur, aucun autre appareil ne peut regarder en même temps avec ce compte. Arrêtez ou fermez le lecteur sur un autre appareil, puis réessayez.';
+	@override String get streamLostBody => 'Le serveur ne fournit plus cette vidéo à cet appareil. Réessayez pour reprendre là où vous en étiez.';
 	@override String get logsUploaded => 'Logs envoyés';
 	@override String get logsUploadFailed => 'Échec de l\'envoi des logs';
 	@override String get logId => 'ID du log';
@@ -2976,6 +2982,9 @@ extension on TranslationsFr {
 			'messages.switchingToCompatiblePlayer' => 'Passage au lecteur compatible...',
 			'messages.serverLimitTitle' => 'Échec de la lecture',
 			'messages.serverLimitBody' => 'Erreur serveur (HTTP 500). Une limite de bande passante/transcodage a probablement rejeté cette session. Demandez au propriétaire de l\'ajuster.',
+			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(n, one: 'Sur ce serveur, ${n} appareil peut regarder à la fois avec ce compte, et ce nombre est atteint. Arrêtez ou fermez le lecteur sur un autre appareil, puis réessayez.', other: 'Sur ce serveur, ${n} appareils peuvent regarder à la fois avec ce compte, et ce nombre est atteint. Arrêtez ou fermez le lecteur sur un autre appareil, puis réessayez.', ), 
+			'messages.deviceLimitBodyUnknown' => 'Sur ce serveur, aucun autre appareil ne peut regarder en même temps avec ce compte. Arrêtez ou fermez le lecteur sur un autre appareil, puis réessayez.',
+			'messages.streamLostBody' => 'Le serveur ne fournit plus cette vidéo à cet appareil. Réessayez pour reprendre là où vous en étiez.',
 			'messages.logsUploaded' => 'Logs envoyés',
 			'messages.logsUploadFailed' => 'Échec de l\'envoi des logs',
 			'messages.logId' => 'ID du log',
@@ -3453,11 +3462,11 @@ extension on TranslationsFr {
 			'downloads.editSyncFilter' => 'Filtre de synchronisation',
 			'downloads.syncAllItems' => 'Synchronisation de tous les éléments',
 			'downloads.syncUnwatchedItems' => 'Synchronisation des éléments non vus',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Serveur : ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Disponible',
 			'downloads.syncRuleOffline' => 'Hors ligne',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Connexion requise',
 			'downloads.syncRuleNotAvailableForProfile' => 'Non disponible pour le profil actuel',
 			'downloads.syncRuleUnknownServer' => 'Serveur inconnu',
@@ -3967,11 +3976,11 @@ extension on TranslationsFr {
 			'settingsStudio.linkPlex' => 'Lier un compte Plex',
 			'settingsStudio.addJellyfin' => 'Ajouter Jellyfin',
 			'settingsStudio.addEmby' => 'Ajouter Emby',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.addPleyaServer' => 'Ajouter Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Menu : retour · Sélectionner : ouvrir ou basculer',
 			'settingsStudio.video' => 'Vidéo',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.controls' => 'Commandes',
 			'settingsStudio.diagnostics' => 'Diagnostic',
 			'settingsStudio.activeProfile' => 'Profil actif',

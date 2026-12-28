@@ -42,13 +42,13 @@ void main() {
       });
     });
 
-    test('a request without a valid bearer token is rejected with auth.invalid_token', () async {
+    test('a request without a valid bearer token is rejected with auth.token_invalid', () async {
       final server = PleyaFakeServer();
       final response = await _get(server, '/pleya/v1/server', token: 'wrong');
       final body = jsonDecode(response.body) as Map<String, dynamic>;
 
       expect(response.statusCode, 401);
-      expect((body['error'] as Map)['code'], 'auth.invalid_token');
+      expect((body['error'] as Map)['code'], 'auth.token_invalid');
     });
 
     test('POST /auth/refresh mints a rotating token pair', () async {
@@ -163,7 +163,7 @@ void main() {
       expect(server.setupRequired, isFalse);
     });
 
-    test('a second /auth/setup call after the owner exists is rejected with auth.setup_already_done', () async {
+    test('a second /auth/setup call after the owner exists is rejected with auth.setup_already_completed', () async {
       final server = PleyaFakeServer(setupRequired: true);
       await _post(server, '/pleya/v1/auth/setup', {
         'setup_code': server.setupCode,
@@ -178,7 +178,7 @@ void main() {
       final body = jsonDecode(response.body) as Map<String, dynamic>;
 
       expect(response.statusCode, 409);
-      expect((body['error'] as Map)['code'], 'auth.setup_already_done');
+      expect((body['error'] as Map)['code'], 'auth.setup_already_completed');
     });
 
     test('a wrong setup_code is rejected without creating an owner', () async {
