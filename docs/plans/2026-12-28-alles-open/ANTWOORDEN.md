@@ -1,7 +1,7 @@
 # Antwoorden op de open vragen
 
 Roadmap: regie. Hoort bij het [plan voor alles wat open staat](PLAN.md) en bij het
-[besluit van 28 december](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie).
+[besluit van 28 december, DEC-240](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie).
 
 **Deze antwoorden gaf de regie op verzoek van de eigenaar op 28 december 2026.** Michel typte die dag:
 "36 vragen moet joj zo goed mogelijk voor mij beantwoorden". De regie gaf daarop voorlopige antwoorden
@@ -14,12 +14,14 @@ beantwoord ze dan zelf".
   het onderzoek naar opensourceprojecten) gaf de regie in dezelfde lijn. Dat is de lezing van de regie,
   gebaseerd op haar aankondiging. Hij heeft die vragen niet apart gezien of bevestigd.
 - **Zeven van die 39 zijn advies tot zijn bevestiging:** Server 5, 9, 12a, 12b en 19, Boek 1 en Boek 4.
-  Ze voegen een nieuwe functie toe of wijzigen een eerdere keuze van hem. Er wordt niets van gebouwd
-  voordat hij dat antwoord zelf heeft bevestigd. De lijst staat op
+  Ze voegen een nieuwe functie toe of wijzigen een eerdere keuze van hem. Server 12a en 12b zijn twee
+  delen van dezelfde vraag. Zolang hij een antwoord niet zelf heeft bevestigd, wordt er niets van
+  gebouwd. De lijst staat op
   [Voor Michel](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#bevestigen-voor-we-bouwen). Documenten,
-  voorstellen en specs mogen eerder.
-- **De overige 32** voegen niets nieuws toe en wijzigen geen eerdere keuze (bijvoorbeeld nee, later, of
-  de bestaande stand). Ze zijn een werkaanname van de regie.
+  voorstellen en specs mogen eerder, en de lezerproef op een eigen branch ook.
+- **De overige antwoorden** voegen geen productscope toe buiten een bestaand werkpakket en wijzigen
+  geen eerdere keuze (bijvoorbeeld nee, later, de bestaande stand, of ja op iets binnen een bestaand
+  pakket). Ze zijn een werkaanname van de regie.
 - **Michel kan elk antwoord terugdraaien.** Noem het nummer, bijvoorbeeld "App 6 anders" of "Boek 4
   alleen EPUB".
 
@@ -168,7 +170,7 @@ juridisch advies; het gaat mee in de vragen aan de jurist.
 ## Waar een antwoord een eerder besluit raakt
 
 Het volledige overzicht staat in het
-[besluit](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie). Geen van deze punten is apart
+[besluit DEC-240](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie). Geen van deze punten is apart
 aan Michel gevraagd. Kort:
 
 - App 1 en 2: de prijs bleef in DEC-222 bij Michel en blijft daar. "Eerste release gratis" is een
