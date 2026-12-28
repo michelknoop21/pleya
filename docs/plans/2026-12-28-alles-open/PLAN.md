@@ -108,7 +108,7 @@ release nog beta heet, hoort bij die bevestiging. Hieronder staat wat de documen
 | REL-14 | Prijs en Free of Pro bevestigen; privacylabels en indienen bij Apple | klein | REL-10 en REL-13; de invullijst van de regie | goedkeuring van Apple | eigenaar | E-02, E-04 |
 | REL-15 | Site en storetekst, passend bij de versie die uit is | middel | REL-14 | de site staat live | Mac-sessie | E-04 |
 
-Niet in dit pad, volgens de antwoorden: aankoop en herstel (E-03), de prijs (E-01), F9 voor iPad en
+Niet in dit pad, volgens de antwoorden: aankoop en herstel (E-03), F9 voor iPad en
 desktop, de serie als een rij (App 13), de links via iCloud (App 22), Simkl schrappen (App 24),
 Trakt (BP-07), Activiteit (A-16), Windows, en de na-releaselijst.
 
@@ -127,9 +127,9 @@ niet op, behalve P7.
 | 6 | Kleine bouwrest: reis 9 als vaste proef, opruimen van verlopen voorstellen, de lopende herreviews, de vangregel voor afleveringen, lijsten delen in de app, de foutcode in het contract | middel | niets open in de server/web-stroom; het app-deel afgestemd met de app-stroom; voor de foutcode een klein additief venster | bundelreview, groene checks; uitrol met de poort van bundel 4 | cloudsessie; Mac-sessie voor de uitrol | S18.6, S16.3, S16.5, S13.3, S28.1, S28.2, S28.7, S19.4, S15.3 |
 | 6b | Geluidssterkte: alleen het meetdeel, standaard uit | middel | bundel 6 gemerged | servertests; een meting op de testserver; aanzetten op de echte server blijft bij Michel | cloudsessie, Mac-sessie | C-04 (D3, D4) |
 | 7 | Serverpakketten bijwerken (#833) | klein | review en proef op de testserver; eigen stap na bundel 4; **ja van Michel** | uitrol met de volle poort | cloudsessie, Mac-sessie, eigenaar | A-26 |
-| 8 | S28 golf 3: hoofdstukken, plaatjes bij het spoelen (schakelaar uit), alfabetbalk, bladeren per map, de datum van de nieuwste aflevering. Daarna intro overslaan via hoofdstuknamen | groot | bundel 6 gemerged; venstervoorstel met akkoorde aanvalsgerichte review, vastgelegd in de masterlijst. Het voorstel wordt tijdens bundel 6 al geschreven. Intro overslaan heeft eerst een eigen roadmapdiff en een regel in de masterlijst nodig | eigen aanvalsgerichte review voor mappen, tellingen en spoelplaatjes; testserver; uitrol met de volle poort; toestel | cloudsessie, Mac-sessie, eigenaar | S28.10 tot S28.13 (C-08); intro overslaan is nieuw werk |
-| 9 | S28 golf 4 en 5: ondertitels zoeken in variant A, metadata bewerken in de app, castfoto's bij een eenduidige naam, de rij extra's uit lokale mappen | groot | een venster per golf; voor de echte proef van ondertitels de sleutel van Michel; de rij extra's heeft eerst een eigen roadmapdiff en een regel in de masterlijst nodig | als bundel 8; ondertitels zoeken blijft uit in elke versie voor anderen | cloudsessie, Mac-sessie, eigenaar | S28.15, S28.14, S28.5 (C-08); extra's is nieuw werk |
-| 10 | Afsluiten: S16 sluiten met twee benoemde resten, de passkeyregel (Server 5), de back-up buiten huis, de vensters sluiten, de vier webschermen laten beoordelen, alle reizen groen, de proef zonder Plex op de testserver | groot | de toestelronde en P7; de keuze van Michel voor de back-up; voor de passkeyregel een akkoorde aanvalsgerichte review | de masterlijst zonder bezige regels: elke regel gereed met bewijs, vervallen met reden, of geblokkeerd met reden | alle drie | S16, S25.7, S8.7, P6, S15.2, S15.5, S15.7, S15.8 |
+| 8 | S28 golf 3: hoofdstukken, plaatjes bij het spoelen (schakelaar uit), alfabetbalk, bladeren per map, de datum van de nieuwste aflevering. Daarna intro overslaan via hoofdstuknamen | groot | bundel 6 gemerged; venstervoorstel met akkoorde aanvalsgerichte review, vastgelegd in de masterlijst. Het voorstel wordt tijdens bundel 6 al geschreven. Intro overslaan (Server 12a) is advies tot zijn bevestiging: Michel heeft dit antwoord zelf bevestigd op [Voor Michel](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#bevestigen-voor-we-bouwen), en daarna een eigen roadmapdiff en een regel in de masterlijst. De rest van golf 3 wacht daar niet op | eigen aanvalsgerichte review voor mappen, tellingen en spoelplaatjes; testserver; uitrol met de volle poort; toestel | cloudsessie, Mac-sessie, eigenaar | S28.10 tot S28.13 (C-08); intro overslaan is nieuw werk |
+| 9 | S28 golf 4 en 5: ondertitels zoeken in variant A, metadata bewerken in de app, castfoto's bij een eenduidige naam, de rij extra's uit lokale mappen | groot | een venster per golf; voor de echte proef van ondertitels de sleutel van Michel; de rij extra's (Server 12b) en de castfoto's (Server 9) zijn advies tot zijn bevestiging: Michel heeft dit antwoord zelf bevestigd op [Voor Michel](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#bevestigen-voor-we-bouwen); de rij extra's heeft daarna een eigen roadmapdiff en een regel in de masterlijst nodig. De rest van de bundel wacht daar niet op | als bundel 8; ondertitels zoeken blijft uit in elke versie voor anderen | cloudsessie, Mac-sessie, eigenaar | S28.15, S28.14, S28.5 (C-08); extra's is nieuw werk |
+| 10 | Afsluiten: S16 sluiten met twee benoemde resten, de passkeyregel (Server 5), de back-up buiten huis, de vensters sluiten, de vier webschermen laten beoordelen, alle reizen groen, de proef zonder Plex op de testserver | groot | de toestelronde en P7; de keuze van Michel voor de back-up; voor de passkeyregel (Server 5): eerst de bevestiging van Michel op [Voor Michel](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#bevestigen-voor-we-bouwen), dan een akkoorde aanvalsgerichte review. De rest van de bundel wacht daar niet op | de masterlijst zonder bezige regels: elke regel gereed met bewijs, vervallen met reden, of geblokkeerd met reden | alle drie | S16, S25.7, S8.7, P6, S15.2, S15.5, S15.7, S15.8 |
 
 **Later, elk met een eigen besluit:** thuis rechtstreeks kijken (C-07, na de metingen en de keuze van
 Michel), realtime (S21), server delen (C-06), meldingen van Aanvragen (A-21-PUSH-2), het veld voor
@@ -168,7 +168,7 @@ Uitgangspunten, uit de [antwoorden](ANTWOORDEN.md#e-books-en-audioboeken-15) en 
 | Bundel | Wat | Omvang | Poort ervoor | Bewijs erna | Wie | ID |
 | --- | --- | --- | --- | --- | --- | --- |
 | B0 | De oude branch herijken tegen `main`: wat blijft, wat vervalt, wat mist. De ontwerpindex bijwerken | klein | geen | onafhankelijke review van de documenten | cloudsessie | D-01, D-02 |
-| B1 | De meting: toont een app die boeken niet kent een boekenbibliotheek nergens? Een Mac-sessie doet een voormeting op nagebootste toestellen met een releasebuild. Dat is voorbereiding en sluit de poort niet. De meting zelf is op een echte iPhone, Apple TV en Mac, in de toestelronde (REL-3) | klein | de testserver, nooit de echte server; voor echte toestellen een apart bereikbaar testadres | schermbeelden en een verslag met de vier meetpunten per platform, van echte toestellen | Mac-sessie voor de voormeting; **eigenaar** voor de meting | C-03 (S3). De meting heeft nog geen regel in de masterlijst; of die er komt is een besluit van Michel |
+| B1 | De meting: toont een app die boeken niet kent een boekenbibliotheek nergens? Een Mac-sessie doet een voormeting op nagebootste toestellen met een releasebuild. Dat is voorbereiding en sluit de poort niet. De meting zelf is op een echte iPhone, Apple TV en Mac, in de toestelronde (REL-3) | klein | de testserver, nooit de echte server; voor echte toestellen een apart bereikbaar testadres op het thuisnetwerk, zonder wijziging aan router of DNS; vraagt het meer, dan is dat een vraag aan Michel. De stappen komen voor REL-3 in de toestelronde te staan | schermbeelden en een verslag met de vier meetpunten per platform, van echte toestellen | Mac-sessie voor de voormeting; **eigenaar** voor de meting | C-03 (S3). De meting heeft nog geen regel in de masterlijst; of die er komt is een besluit van Michel |
 | B2 | Het venstervoorstel voor boeken, bijgewerkt met model, formaten, identiteit en voortgang hierboven; het besluit over de sterke controlewaarde; de melding voor een beveiligd boek | middel | B0 | aanvalsgerichte review akkoord. Het voorstel schrijven opent geen venster | cloudsessie | C-03 (S3, S6) |
 | B2p | De lezerproef, met drie vragen: werkt de ts-toolkit in SvelteKit, is de Flutter-koppeling volwassen genoeg, wat doen we op macOS. De proef beantwoordt ook hoe de weblezer inlogt en hoe een boek afgeschermd wordt getoond | middel | geen; tegen een proefboek dat we zelf maken. De proef blijft op een eigen branch en wordt niet gemerged; hij telt niet als implementatie in een stroom | verslag met een keuze per platform; vraagt de uitkomst iets dat niet alleen toevoegt, dan gaat het naar Michel | cloudsessie; Mac-sessie voor het toesteldeel | S12.2, D-01 |
 
@@ -179,7 +179,7 @@ Elke uitrol van een boekenbundel naar de echte server vraagt de volle poort en e
 
 | Bundel | Wat | Omvang | Poort ervoor | Bewijs erna | Wie | ID |
 | --- | --- | --- | --- | --- | --- | --- |
-| B3 | Server: boekencatalogus. Tabellen, het lezen van EPUB, PDF en CBZ met grenzen, de scanner per soort, lijst en detail, cover en bestand, de vlag | groot | B1 volledig binnen, met het deel op echte toestellen uit de toestelronde (iPhone, Apple TV en Mac); B2 akkoord; **Michel heeft het boekenvenster geopend** en het staat in de masterlijst; serverbundels 4 tot en met 6 en bundel 8 klaar | servertests met zelfgemaakte boeken, negatieve controles op kwaadaardige bestanden, bestaande scannertests ongewijzigd groen, contractcontroles; eigen aanvalsgerichte review; testserver met een echt boek | cloudsessie; Mac-sessie voor de testserver; ja van Michel voor de echte server | S3.1 tot S3.6 |
+| B3 | Server: boekencatalogus. Tabellen, het lezen van EPUB, PDF en CBZ met grenzen, de scanner per soort, lijst en detail, cover en bestand, de vlag | groot | B1 volledig binnen, met het deel op echte toestellen uit de toestelronde (iPhone, Apple TV en Mac), en wat de meting vond is opgelost; Michel heeft Boek 1 en Boek 4 bevestigd; B2 akkoord; **Michel heeft het boekenvenster geopend** en het staat in de masterlijst; serverbundels 4 tot en met 6 en bundel 8 klaar | servertests met zelfgemaakte boeken, negatieve controles op kwaadaardige bestanden, bestaande scannertests ongewijzigd groen, contractcontroles; eigen aanvalsgerichte review; testserver met een echt boek | cloudsessie; Mac-sessie voor de testserver; ja van Michel voor de echte server | S3.1 tot S3.6 |
 | B4 | Server: covers op de maatladder en zoeken op titel, auteur en reeks | middel | B3 | servertests; zoektijden op de testserver | cloudsessie, Mac-sessie; ja van Michel voor de echte server | S4.5, S5.4 |
 | B5 | Web: boeken bekijken en downloaden | middel tot groot | B3, en B4 voor zoeken | componenttests, browsertests, schermbeelden naast het goedgekeurde ontwerp | cloudsessie; eigenaar kijkt een keer mee en geeft het ja voor de echte server | S9.1 tot S9.4 |
 | B7 | Server: leespositie, "Verder lezen", manifest per boek, toestelnaam | groot | B3, B2p; het venster voor deze pakketten, geopend door Michel | servertests op de regels voor een oudere stand en een vervangen bestand; eigen aanvalsgerichte review | cloudsessie, Mac-sessie; ja van Michel voor de echte server | S6.2 tot S6.5 |
@@ -230,7 +230,8 @@ De regels uit de [roadmap](../../ROADMAP.md#roadmap-rules) gelden onveranderd:
   is de hoofdstroom.
 - Twee stromen die dezelfde code raken lopen na elkaar.
 - Ontwerp- en specwerk mag vooruitlopen, zolang het geen stapel onbeoordeelde code oplevert.
-- Een volgende golf van C-08 begint pas als de server/web-stroom niets heeft lopen.
+- Een volgende golf van C-08 begint pas als de server/web-stroom geen implementatie heeft lopen en geen
+  PR die op review of een fixronde wacht.
 
 Zo passen de sporen daarin:
 
@@ -255,10 +256,19 @@ Zo passen de sporen daarin:
 3. Golf 1 van boeken heeft drie formaten; het voorstel voor de eerste boekenfase noemde alleen EPUB.
 4. Het inlogscherm wordt gebouwd volgens voorstel I10; northstar 17 blijft het goedgekeurde ontwerp tot
    Michel de twee beelden heeft gezien.
-5. Aankoop en herstel (E-03) komt na de release; de prijs (E-01) later.
+5. Aankoop en herstel (E-03) komt na de release, als werkaanname; prijs en Free of Pro (E-01) bevestigt
+   Michel voor het indienen (REL-14).
 6. De spec voor audioboeken mag nu, niet pas in fase 5.
 7. De eerste toestelronde is een tussenronde; er komt een slotronde bij voor alles wat daarna is gebouwd.
 8. De release wacht bij A-26 alleen op de pakketcontrole en de beveiligingsmeldingen.
+9. In de vaste rij van de server/web-stroom komen golf 4 en 5 van C-08 (bundel 9) na de boekencatalogus
+   (B3 tot en met B5), en de afsluiting van C-05 (bundel 10) na leespositie en weblezer (B7, B8). Reden:
+   een implementatie tegelijk, en de catalogus maakt het appwerk voor boeken vrij. Is het boekenvenster
+   nog dicht, dan gaat golf 4 eerst. Niet apart aan Michel gevraagd.
+10. Zeven antwoorden buiten de 36 appvragen voegen iets nieuws toe of wijzigen een eerdere keuze van
+    Michel. Ze zijn advies tot hij ze zelf bevestigt; tot dan wordt er niets van gebouwd. De lijst staat
+    op [Voor Michel](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#bevestigen-voor-we-bouwen). Ander werk
+    gaat door.
 
 ## Wat bij de eigenaar blijft
 

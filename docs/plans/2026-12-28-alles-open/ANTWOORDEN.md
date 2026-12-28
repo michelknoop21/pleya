@@ -13,6 +13,13 @@ beantwoord ze dan zelf".
 - **De andere 39 antwoorden** (19 over Pleya Server en Pleya Web, 15 over e-books en audioboeken, 5 uit
   het onderzoek naar opensourceprojecten) gaf de regie in dezelfde lijn. Dat is de lezing van de regie,
   gebaseerd op haar aankondiging. Hij heeft die vragen niet apart gezien of bevestigd.
+- **Zeven van die 39 zijn advies tot zijn bevestiging:** Server 5, 9, 12a, 12b en 19, Boek 1 en Boek 4.
+  Ze voegen een nieuwe functie toe of wijzigen een eerdere keuze van hem. Er wordt niets van gebouwd
+  voordat hij dat antwoord zelf heeft bevestigd. De lijst staat op
+  [Voor Michel](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#bevestigen-voor-we-bouwen). Documenten,
+  voorstellen en specs mogen eerder.
+- **De overige 32** voegen niets nieuws toe en wijzigen geen eerdere keuze (bijvoorbeeld nee, later, of
+  de bestaande stand). Ze zijn een werkaanname van de regie.
 - **Michel kan elk antwoord terugdraaien.** Noem het nummer, bijvoorbeeld "App 6 anders" of "Boek 4
   alleen EPUB".
 
@@ -100,15 +107,15 @@ PR niet uitgevoerd; ze staan in het plan als volgende stap.
 | 2 | Geplande scans aanzetten, elke 6 uur? (V36) | Aanzetten blijft bij Michel. Advies: ja | Zonder dit werken direct scannen en de snelle melding daar niet | middel, de belasting is niet gemeten | De meting op de testserver |
 | 3 | Bijgewerkte serverpakketten uitrollen? (V10) | Uitrollen blijft bij Michel. Advies: ja, als eigen stap na bundel 4 | Dan is bij een fout duidelijk wat de oorzaak is | middel | Review, merge en proef op de testserver |
 | 4 | Back-up buiten huis: waarheen, en waar de sleutel? (V22) | Blijft bij Michel. Advies: automatisch en versleuteld; de sleutel in een kluis die niet op de server staat, plus een papieren kopie | Alleen een automatische kopie blijft vers | hoog op de vorm | Een stappenlijst en een hersteltest |
-| 5 | Een passkey verwijderen: wat is nodig? (V24) | Wachtwoord, plus 24 uur wachttijd voor zware acties met een nieuwe passkey, en een melding aan alle beheerders. **Dit wijkt af van het advies dat eerder op zijn lijst stond** (ook een bevestiging met een passkey, met een herstelroute) | Niemand raakt buitengesloten na een verloren toestel | middel | S16.3, als de review het zuiver toevoegend noemt; anders terug naar Michel |
+| 5 | Een passkey verwijderen: wat is nodig? (V24) | **Advies, wacht op zijn bevestiging.** Wachtwoord, plus 24 uur wachttijd voor zware acties met een nieuwe passkey, en een melding aan alle beheerders. **Dit wijkt af van het advies dat eerder op zijn lijst stond** (ook een bevestiging met een passkey, met een herstelroute) | Niemand raakt buitengesloten na een verloren toestel | middel | S16.3, als de review het zuiver toevoegend noemt; anders terug naar Michel |
 | 6 | Profielfoto in Pleya Web? (S7.2) | Na de app-release, als eigen regel | De timing was al gedelegeerd; schrappen is niet nodig | hoog | S7.2 kan sluiten zonder de avatar |
 | 7 | Mag S16 dicht zonder proef met een echte agentclient? | Ja, sluiten met twee benoemde resten | Zijn twee eerdere uitspraken laten geen andere lezing toe; de functie staat uit | middel tot hoog | S16 in bundel 10 |
 | 8 | Wie beoordeelt de vier webschermen? (S8.7) | Een onafhankelijke beoordelaar, met een veto voor Michel in de toestelronde | Het ontwerp is al door hem goedgekeurd | middel | S8.7 |
-| 9 | Namen uit eigen bestanden koppelen aan de metadatabron? (V16) | Ja, alleen bij een eenduidige naam. Foto's pas bij eerste gebruik | Geen verkeerde persoon, geen blijvende last op de server | middel tot hoog | S28.5 en de rest van S28.6 |
+| 9 | Namen uit eigen bestanden koppelen aan de metadatabron? (V16) | **Advies, wacht op zijn bevestiging.** Ja, alleen bij een eenduidige naam. Foto's pas bij eerste gebruik | Geen verkeerde persoon, geen blijvende last op de server | middel tot hoog | S28.5 en de rest van S28.6 |
 | 10 | Ondertitels zoeken: met of zonder account? (V26) | Variant A, alleen een sleutel | B kan later; C nooit | hoog | S28.15 in vorm A |
 | 11 | Spoelplaatjes met een schakelaar uit; zoeken voor andere profielen? (V17, V18) | V17 klopt. V18 nee, voorlopig alleen de beheerder | Het is de bestaande stand | hoog | S28.11 |
-| 12a | Intro en aftiteling overslaan? (V11) | Ja, alleen via hoofdstuknamen in het bestand | De zware vorm kost blijvend rekentijd op de server | middel | Nieuwe regel in S28, na de hoofdstukken |
-| 12b | Een rij trailers en extra's? (V12) | Ja, alleen uit lokale mappen | Geen trailers van internet | middel | Nieuwe regel in S28, na golf 3 |
+| 12a | Intro en aftiteling overslaan? (V11) | **Advies, wacht op zijn bevestiging.** Ja, alleen via hoofdstuknamen in het bestand | De zware vorm kost blijvend rekentijd op de server | middel | Nieuwe regel in S28, na de hoofdstukken |
+| 12b | Een rij trailers en extra's? (V12) | **Advies, wacht op zijn bevestiging.** Ja, alleen uit lokale mappen | Geen trailers van internet | middel | Nieuwe regel in S28, na golf 3 |
 | 12c | Live tv en opnemen? (V13) | Nee | Zeer groot; Plex blijft draaien | hoog | Uitkomst met datum |
 | 12d | Lijsten die zichzelf vullen? (V14) | Later | Eerst de gewone lijsten sluiten | middel | Uitkomst met datum |
 | 12e | Discord-status bij Pleya Server? (V15) | Nee | Het deelt wat je kijkt met een dienst van buiten | hoog | Uitkomst met datum |
@@ -118,7 +125,7 @@ PR niet uitgevoerd; ze staan in het plan als volgende stap.
 | 16 | De proef zonder Plex houden? | Ja, als sluitstuk op de testserver | Het is het enige bewijs dat de server op eigen benen staat | hoog | S15.5 in bundel 10 |
 | 17 | De hardwareronde P7 meedoen in de toestelronde? | Blijft bij Michel. Advies: ja | Zelfde toestellen, zelfde avond | hoog | De release bij Apple |
 | 18 | Realtime, server delen, meldingen van Aanvragen, geluidssterkte? | De eerste drie niet nu. Geluidssterkte: alleen het meetdeel, na bundel 6, standaard uit | Het volgt de besluiten van 21 december | middel tot hoog | C-04 D3 en D4 |
-| 19 | Uitzenddatum tonen en nummer gebruiken bij koppelen? | Datum tonen: ja. Nummer bij koppelen: nee. Dat is smaller dan regel S28.1 in de masterlijst nu zegt | Het nummer is nu alleen van de plaats afgeleid en bewijst niets | hoog voor het nee, middel voor het ja | Het app-deel van S28.1 |
+| 19 | Uitzenddatum tonen en nummer gebruiken bij koppelen? | **Advies, wacht op zijn bevestiging.** Datum tonen: ja. Nummer bij koppelen: nee. Dat is smaller dan regel S28.1 in de masterlijst nu zegt | Het nummer is nu alleen van de plaats afgeleid en bewijst niets | hoog voor het nee, middel voor het ja | Het app-deel van S28.1 |
 
 Vraag 12 telt in de lijst als een vraag met vijf delen.
 
@@ -126,10 +133,10 @@ Vraag 12 telt in de lijst als een vraag met vijf delen.
 
 | # | Vraag in gewone taal | Antwoord | Reden in een regel | Zekerheid | Wat het vrijmaakt |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Wanneer beginnen we aan boeken? | Voorbereiden nu: de oude branch herijken, het venstervoorstel, de lezerproef. Bouwen na serverbundels 4 tot en met 6; in de rij van het plan na bundel 8 | Voorbereiden is documentwerk en mag vooruitlopen | hoog | Bundels B0, B2 en B2p |
+| 1 | Wanneer beginnen we aan boeken? | **Het bouwen is advies, wacht op zijn bevestiging.** Voorbereiden nu: de oude branch herijken, het venstervoorstel, de lezerproef. Bouwen na serverbundels 4 tot en met 6; in de rij van het plan na bundel 8 | Voorbereiden is documentwerk en mag vooruitlopen | hoog | Bundels B0, B2 en B2p |
 | 2 | De meting op toestellen | **Blijft bij Michel.** De meting op een echte iPhone, Apple TV en Mac blijft de poort; ze gaat mee in de toestelronde. Advies van de regie: een Mac-sessie doet eerst een voormeting op nagebootste toestellen, als voorbereiding. Die sluit de poort niet | Eerdere besluiten eisen echte toestellen; de toestelronde komt ruim voor de bouw | hoog | De voormeting van bundel B1 |
 | 3 | Mag het boekenvenster open zonder apart ja? | **Blijft bij Michel:** ja of nee, na de meting. Advies van de regie: ja, zodra de meting binnen is en een aanvalsgerichte review het voorstel akkoord vindt, alleen additief | DEC-183 vraagt een afzonderlijk besluit; het voorstel voegt alleen toe, achter eigen vlaggen | hoog voor het advies | Het venstervoorstel schrijven mag nu; bundel B3 wacht op zijn ja |
-| 4 | Welke formaten? | Golf 1: EPUB, PDF en CBZ. Golf 2: CBR, vaste opmaak, MOBI en AZW3 via omzetten. Nooit KFX, AAX of ontsleutelen | Het is de gedeelde set van de grote projecten, met vrije lezers | hoog | Het model is vanaf het begin werk, editie, bestand |
+| 4 | Welke formaten? | **Advies, wacht op zijn bevestiging.** Golf 1: EPUB, PDF en CBZ. Golf 2: CBR, vaste opmaak, MOBI en AZW3 via omzetten. Nooit KFX, AAX of ontsleutelen | Het is de gedeelde set van de grote projecten, met vrije lezers | hoog | Het model is vanaf het begin werk, editie, bestand |
 | 5 | Beveiligde boeken? | Niet ondersteunen, met een nette melding | Geen enkel onderzocht project ontsleutelt zelf | hoog | De spec van de boekenlezer op de server |
 | 6 | Waar lees je in de eerste versie? | Eerst browser, iPhone en iPad. Daarna Android. Op de Mac via de weblezer. Geen lezer op tv in golf 1 | De leesbibliotheek uit het onderzoek kent geen Mac en geen tv | middel | Bundels B8, B9, B10 |
 | 7 | Offline lezen in de app? | Eerst alleen online. Offline later, met een eigen ontwerp en vrijgave | Het is niet ontworpen en niet vrijgegeven | hoog | Geen werk in golf 1 |

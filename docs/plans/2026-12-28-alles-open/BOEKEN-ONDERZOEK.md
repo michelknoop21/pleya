@@ -42,7 +42,7 @@ onder [Niet geverifieerd](#niet-geverifieerd).
 
 - Drie lagen: **werk** (titel, auteurs met rol, reeks met decimaal volgnummer), **editie** (een uitgave
   in een vorm, met een lijst kenmerken zoals ISBN) en **bestand** (pad, grootte, wijzigingstijd, hash,
-  formaat). Geen van de gelezen servers heeft dit volledig, voor zover gelezen; Calibre (een boek, meerdere formaten) en
+  formaat). Geen van de servers heeft dit volledig, voor zover gelezen; Calibre (een boek, meerdere formaten) en
   Audiobookshelf (audio plus een e-book onder een item) zijn de ondergrens. [24, 42]
 - Volgnummers zijn decimaal, met een los weergavelabel, zoals bij Komga en Calibre. [14, 42]
 - Rollen zijn een lijst van persoon en rol, met vertaler en voorlezer. [6, 25]
