@@ -16,6 +16,8 @@ Dit plan **vervangt als werkvolgorde** het
 - [Venstervoorstel boeken](BOEKEN-VENSTERVOORSTEL.md): het voorstel van B2. Aanvalsgericht
   gereviewd, akkoord op 28 december 2026 op de gemergede versie (`d70512841`). Niet geaccepteerd; het
   opent geen venster. Dat doet alleen Michel, na de meting op echte toestellen.
+- [Verslag van de lezerproef](BOEKEN-LEZERPROEF.md): het cloud-deel van B2p. Het kiest niets; de
+  open punten staan er met eigenaar. Het toesteldeel is niet gedaan.
 - [Spec audioboeken](AUDIOBOEKEN-SPEC.md): de spec van AB1. Niet geaccepteerd; ze geeft geen
   bouwrecht en opent geen venster.
 - Het [besluit van 28 december, DEC-240](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie).
@@ -165,6 +167,12 @@ Uitgangspunten, uit de [antwoorden](ANTWOORDEN.md#e-books-en-audioboeken-15) en 
   [venstervoorstel, 4.5](BOEKEN-VENSTERVOORSTEL.md#45-pakket-f-leespositie-en-verder-lezen).
 - **Waar.** Eerst browser, iPhone en iPad. Daarna Android. Op de Mac via de weblezer. Geen lezer op tv
   in golf 1. Eerst alleen online.
+- **Open na de lezerproef (B2p).** Drie punten, geen ervan besloten; eigenaar en vervolgstap staan in
+  het [verslag](BOEKEN-LEZERPROEF.md#open-punten-met-eigenaar-en-vervolgstap). De lezer in de app
+  (B10, B12) vraagt Flutter 3.44.8 of nieuwer; de pin staat op 3.44.0. Android (B12) vraagt daarbij
+  Android Gradle Plugin 9 met Gradle 9. En de weblezer (B8) werkt niet onder de huidige CSP van Pleya
+  Web: ruimer voor alles, of een eigen document voor de lezer. Het eerste en het derde gaan naar
+  Michel; het tweede is een roadmapvraag voor de regie.
 - **Unified impact.** Boeken komen alleen van Pleya Server. Plex, Jellyfin, Emby en lokale mappen
   leveren geen boeken. Een app die boeken niet kent hoort de bibliotheek te verbergen; dat moet de
   meting op echte toestellen bewijzen.
@@ -178,7 +186,7 @@ Uitgangspunten, uit de [antwoorden](ANTWOORDEN.md#e-books-en-audioboeken-15) en 
 | B0 | De oude branch herijken tegen `main`: wat blijft, wat vervalt, wat mist. De ontwerpindex bijwerken | klein | geen | onafhankelijke review van de documenten | cloudsessie | D-01, D-02 |
 | B1 | De meting: toont een app die boeken niet kent een boekenbibliotheek nergens? Een Mac-sessie doet een voormeting op nagebootste toestellen met een releasebuild. Dat is voorbereiding en sluit de poort niet. De meting zelf is op een echte iPhone, Apple TV en Mac, in de toestelronde (REL-3) | klein | de testserver, nooit de echte server; voor echte toestellen een apart bereikbaar testadres op het thuisnetwerk, zonder wijziging aan router of DNS; vraagt het meer, dan is dat een vraag aan Michel. De stappen komen voor REL-3 in de toestelronde te staan | schermbeelden en een verslag met de vier meetpunten per platform, van echte toestellen | Mac-sessie voor de voormeting; **eigenaar** voor de meting | C-03 (S3). De meting heeft nog geen regel in de masterlijst; of die er komt is een besluit van Michel |
 | B2 | Het venstervoorstel voor boeken, bijgewerkt met model, formaten, identiteit en voortgang hierboven; het besluit over de sterke controlewaarde; de melding voor een beveiligd boek | middel | B0 | aanvalsgerichte review akkoord. Het voorstel schrijven opent geen venster | cloudsessie | C-03 (S3, S6) |
-| B2p | De lezerproef, met drie vragen: werkt de ts-toolkit in SvelteKit, is de Flutter-koppeling volwassen genoeg, wat doen we op macOS. De proef beantwoordt ook hoe de weblezer inlogt en hoe een boek afgeschermd wordt getoond | middel | geen; tegen een proefboek dat we zelf maken. De proef blijft op een eigen branch en wordt niet gemerged; hij telt niet als implementatie in een stroom | verslag met een keuze per platform; vraagt de uitkomst iets dat niet alleen toevoegt, dan gaat het naar Michel | cloudsessie; Mac-sessie voor het toesteldeel | S12.2, D-01 |
+| B2p | De lezerproef, met drie vragen: werkt de ts-toolkit in SvelteKit, is de Flutter-koppeling volwassen genoeg, wat doen we op macOS. De proef beantwoordt ook hoe de weblezer inlogt en hoe een boek afgeschermd wordt getoond. Verslag van het cloud-deel: [BOEKEN-LEZERPROEF.md](BOEKEN-LEZERPROEF.md); het toesteldeel staat open | middel | geen; tegen een proefboek dat we zelf maken. De proef blijft op een eigen branch en wordt niet gemerged; hij telt niet als implementatie in een stroom | verslag met een keuze per platform; vraagt de uitkomst iets dat niet alleen toevoegt, dan gaat het naar Michel | cloudsessie; Mac-sessie voor het toesteldeel | S12.2, D-01 |
 
 **Bouwen, na de meting op echte toestellen, het ja van Michel op het venster, en serverbundel 8**
 
@@ -193,9 +201,9 @@ Elke uitrol van een boekenbundel naar de echte server vraagt de volle poort en e
 | B7 | Server: leespositie, "Verder lezen", manifest per boek, toestelnaam | groot | B3, B2p; het venster voor deze pakketten, geopend door Michel | servertests op de regels voor een oudere stand en een vervangen bestand; eigen aanvalsgerichte review | cloudsessie, Mac-sessie; ja van Michel voor de echte server | S6.2 tot S6.5 |
 | B8 | Web: de lezer. Eerst EPUB, dan PDF, dan CBZ | groot | B5, B7 | de positie reist heen en terug tussen twee browsers; toetsenbord; schermbeelden naast het ontwerp | cloudsessie; eigenaar leest een hoofdstuk op de testserver en geeft het ja voor de echte server | S12.3, S9.4 |
 | B9 | App: boekenbron en catalogus op iPhone en iPad, overgezet naar een verse branch | groot | B3 en B4 op de testserver; de app-stroom heeft geen releasewerk dat wacht | tests tegen de nagebootste server, Pleya Verify met beeld; controle dat tv en Mac de bibliotheek niet als bestemming tonen | cloudsessie, Mac-sessie, eigenaar | S14.4 tot S14.6, D-01 |
-| B10 | App: de echte lezer op iPhone en iPad. Eerst EPUB, dan PDF, dan CBZ | groot | B7, B2p | de positie reist tussen web en iPhone; Verify met beeld; een echt boek op een echte iPhone | cloudsessie, Mac-sessie, eigenaar | D-01, D-02 |
+| B10 | App: de echte lezer op iPhone en iPad. Eerst EPUB, dan PDF, dan CBZ | groot | B7, B2p; het besluit over de Flutter-pin (open, zie het [verslag van B2p](BOEKEN-LEZERPROEF.md#open-punten-met-eigenaar-en-vervolgstap)) | de positie reist tussen web en iPhone; Verify met beeld; een echt boek op een echte iPhone | cloudsessie, Mac-sessie, eigenaar | D-01, D-02 |
 | B11 | Het scherm boekeninstellingen: ontwerp, akkoord, bouw | middel | ontwerpakkoord van Michel | zoals B9 | cloudsessie, eigenaar | D-02 |
-| B12 | Android: catalogus en lezer; de Mac via de weblezer | middel | B10 | zoals B9 en B10 | cloudsessie, Mac-sessie, eigenaar | D-01 |
+| B12 | Android: catalogus en lezer; de Mac via de weblezer | middel | B10; het besluit over de Android-bouwketen (open, zie het verslag van B2p) | zoals B9 en B10 | cloudsessie, Mac-sessie, eigenaar | D-01 |
 | B13 | Routes per bibliotheeksoort: een bestemming of een nette melding | klein tot middel | na de boekenfase | Verify per soort en per bron | cloudsessie, Mac-sessie | D-03 |
 
 **Golf 2 en later, elk met een eigen besluit:** CBR, vaste opmaak, MOBI en AZW3 via omzetten; daarna

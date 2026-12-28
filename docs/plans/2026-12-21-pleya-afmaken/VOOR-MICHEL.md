@@ -94,6 +94,15 @@ gaat niet meer naar kopieën op de server van een ander (V2b, K6). Terug te draa
     - **De samengestelde mockup** toont covers die op bestaande uitgaven lijken. Mag dat beeld zo in
       de openbare repo, of blijft het op de oude branch?
 
+    Uit de proef met de lezer komen er twee bij. Achtergrond: het
+    [verslag van de lezerproef](../2026-12-28-alles-open/BOEKEN-LEZERPROEF.md#open-punten-met-eigenaar-en-vervolgstap).
+    - **Lezen op de Mac.** De lezer voor iPhone en iPad bestaat niet voor de Mac. Advies: op de Mac
+      opent "Lezen" het boek in de browser, in Pleya Web. Later kan het in een venster in de app
+      zelf. Akkoord met de browser als begin?
+    - **Een nieuwere Flutter.** De lezer voor de app werkt alleen met een nieuwere versie van
+      Flutter dan waar Pleya nu op vastzit (3.44.8 of nieuwer, nu 3.44.0). Dat raakt elke build,
+      niet alleen boeken. Mag die upgrade, voor de lezer in de app gebouwd wordt?
+
 14. <a id="audioboeken"></a>**Audioboeken: acht keuzes, nodig voor het ontwerp begint (AB2).** Geen
     haast: ze houden nu niets tegen. Er wordt niets ontworpen of gebouwd tot je hebt gekozen.
     Achtergrond: de [spec voor audioboeken](../2026-12-28-alles-open/AUDIOBOEKEN-SPEC.md#91-open-vragen-en-wie-ze-beantwoordt).
