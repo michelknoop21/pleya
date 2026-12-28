@@ -4,6 +4,12 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-28] Volgende aflevering op Pleya Server
+
+- Bij rechtstreeks afspelen van een aflevering op Pleya Server kon de speler geen vorige of volgende aflevering bepalen, hoewel die in de serie aanwezig waren.
+- Pleya Server vult nu de lokale afleveringswachtrij met alle afleveringen in de gedeelde kijkvolgorde. Dit herstelt ook de beschikbaarheid van de afleveringsbediening op de Apple TV; de fysieke toestelproef blijft open.
+- Een expliciete shufflewachtrij behoudt haar volgorde, ook in de gedeelde speler. Zelfde bronkeuze, geen serverprotocolwijziging.
+
 ## [2026-12-28] Vier kleine verbeteringen met een ja: wachtende start, Zoeken, taallijst en afmeldvraag
 
 REL-7 in het [plan voor alles wat open staat](plans/2026-12-28-alles-open/PLAN.md), eerste reeks. Roadmap A-12 en

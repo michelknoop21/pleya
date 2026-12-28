@@ -125,6 +125,12 @@ class EpisodeNavigationService {
     // The launcher (e.g. [JellyfinSequentialLauncher]) sets contextKey to
     // the playlist/collection id; a series rebuild here would clobber it
     // and prev/next would walk the show instead of the user's list.
+    // An explicitly shuffled series shares the same context key as a normal
+    // series queue. Preserve its own order while the current item belongs to it.
+    if (playbackState.isShuffleActive && playbackState.isItemInActiveQueue(metadata)) {
+      playbackState.setCurrentItem(metadata);
+      return;
+    }
     final activeKey = playbackState.shuffleContextKey;
     if (playbackState.isQueueActive && activeKey != null && activeKey != seriesId) {
       return;

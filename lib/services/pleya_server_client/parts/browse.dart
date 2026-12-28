@@ -598,11 +598,16 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
     }
   }
 
-  /// Null hands the caller back to the generic episode-queue path, which builds
-  /// a queue from [fetchPlayableDescendants]. There is no server-side queue in
-  /// the protocol and pretending otherwise would put a second, weaker ordering
-  /// next to the one that already works.
-  Future<List<MediaItem>?> fetchClientSideEpisodeQueue(String seriesId) async => null;
+  /// Pleya Server has no server-side play queue. Read the existing paged
+  /// descendants and use the shared aired watch order, like Jellyfin and local
+  /// folders, so opening an episode directly also publishes its neighbours.
+  Future<List<MediaItem>?> fetchClientSideEpisodeQueue(String seriesId) async {
+    final episodes = (await fetchPlayableDescendants(
+      seriesId,
+    )).where((item) => item.kind == MediaKind.episode).toList();
+    sortEpisodesByWatchOrder(episodes);
+    return episodes;
+  }
 
   // ---------------------------------------------------------------------------
   // Hubs
