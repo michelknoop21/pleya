@@ -1,8 +1,9 @@
 # Spec audioboeken: product, bron, formaten, afspelen en voortgang
 
 Roadmap: D-04. Bundel AB1 uit het [plan](PLAN.md#spoor-4-audioboeken). Datum: 28 december 2026.
-Status: **spec, niet gereviewd, niet geaccepteerd.** Dit document geeft geen bouwrecht en opent geen
-venster.
+Status: **spec, niet geaccepteerd.** Een onafhankelijke review op de eerste versie zei op 28 december
+2026 nee, met zeven punten. Dit is de versie na herstel; de hercontrole is niet gedaan. Accepteren
+doet Michel. Dit document geeft geen bouwrecht en opent geen venster.
 
 Gelezen op `origin/main` `a36b2b976`.
 
@@ -37,9 +38,12 @@ geen feit.
 | --- | --- | --- |
 | Het boekenvoorstel (werk, editie, bestand; leespositie) is geaccepteerd en het boekenvenster is open | Michel, na de meting op echte toestellen | Niet genomen |
 | Boek 1 en Boek 4 bevestigd | Michel | Niet bevestigd |
+| De derde aanvulling op P5 (V3) en de sterke controlewaarde (V4) uit het boekenvoorstel ([4.3](#43-een-vervangen-bestand)) | Michel | Niet genomen |
+| De keuze tussen een eigen domein en een plek onder boeken ([3.1](#31-twee-wegen-een-eigen-domein-of-onder-boeken)) | Michel | Niet genomen |
 | De boekencatalogus (B3) en de leespositie (B7) zijn gebouwd | de bouw, na het venster | Niet gebouwd |
 | Hoofdstukken uit een bestand lezen op de server (serverbundel 8) | de bouw | Niet gebouwd |
-| Een onafhankelijke review van deze spec | een stoel die haar niet schreef | Niet gedaan |
+| Een onafhankelijke review van deze spec | een stoel die haar niet schreef | Eerste ronde: nee, zeven punten. Hersteld. De hercontrole is niet gedaan |
+| Acceptatie van deze spec, met de vragen A1 tot en met A4 en A21 tot en met A23 | Michel | Niet gedaan |
 | Het ontwerp AB2, met akkoord van Michel voor de bouw | Michel | Niet gedaan |
 | Een eigen venster voor audioboeken | Michel | Niet geopend |
 
@@ -48,6 +52,9 @@ geen feit.
 - **[code]**: zelf nagekeken in code op de commit hierboven. Bestand en symbool staan erbij.
 - **[doc]**: gelezen in een document. Niet in code getoetst.
 - **[voorstel]**: mijn eigen ontwerp of afleiding. Geen besluit.
+- **Het venstervoorstel** is in dit document het latere venstervoorstel voor audioboeken. Het
+  bestaat nog niet. Het boekenvoorstel heet hier steeds "het boekenvoorstel". Het verandert door
+  deze spec niet, en het zegt zelf dat audioboeken buiten zijn venster vallen.
 
 Wat niet is gedaan: geen tests, geen builds, geen proef met een audiobestand, geen meting op een
 toestel. Getallen zijn een voorstel. Vaktermen staan onder [Woorden](PLAN.md#woorden) in het plan.
@@ -81,30 +88,33 @@ keuze toe: alles, lezen of luisteren. Meer filters beslist het ontwerp.
 
 **[voorstel]** De plek is onder Boeken. Een platform kan dus pas audioboeken tonen als het de
 bestemming Boeken heeft. Die volgorde komt uit het plan **[doc]**: eerst browser, iPhone en iPad,
-daarna Android en de Mac (B12), geen lezer op tv in golf 1.
+daarna Android (B12); de Mac via de weblezer; geen lezer op tv in golf 1. Dat plan gaat over lezen.
+Welke platforms voor luisteren eerst komen is een keuze van Michel (A22, hoofdstuk 9). De tabel is
+het advies.
 
 | Platform | Eerste versie | Reden |
 | --- | --- | --- |
 | iPhone | Ja | Boeken komt hier eerst (B9). De app speelt hier al door met vergrendeld scherm (hoofdstuk 5) |
 | iPad | Ja | Zelfde code als de iPhone |
 | Pleya Web | Ja | Boeken komt hier eerst (B5). Een browser speelt deze formaten zelf af. Dat is een aanname; de proef bevestigt het |
-| Mac | Ja, als tweede stap | De speler is dezelfde als op de iPhone. De bestemming Boeken komt op de Mac pas met B12. Tot dan luister je op de Mac in Pleya Web |
+| Mac | Via Pleya Web. De Mac-app is open | Het plan geeft de Mac-app geen eigen bestemming Boeken: lezen gaat daar via de weblezer (Boek 6, B12), en de lezerproef beantwoordt nog wat de Mac krijgt. Je luistert op de Mac dus in Pleya Web. Een luisterscherm in de Mac-app is een eigen keuze (A3) |
 | Android (telefoon, tablet) | Ja, als tweede stap | De bestemming Boeken komt met B12. Doorspelen op de achtergrond is hier nieuw werk en moet eerst op een echt toestel bewezen zijn |
 | Apple TV | Later, eigen besluit | Er is op tv geen bestemming Boeken in golf 1. De speler zou het kunnen; de plek ontbreekt. Een ontwerp voor tv hoort bij dat latere besluit |
 | Android TV | Later, eigen besluit | Zelfde reden als Apple TV |
 
-Het ontwerp AB2 tekent alleen de platforms waar het komt. Wil Michel tv eerder, dan is dat een
-keuze voor hem, want het raakt het antwoord op Boek 6.
+Het ontwerp AB2 tekent alleen de platforms waar het komt. Tv eerder, of een luisterscherm in de
+Mac-app, is een keuze van Michel (A3), want het raakt het antwoord op Boek 6.
 
 ## 2. Formaten
 
 **[voorstel]** Er wordt niets omgezet. De server levert het bestand zoals het is. De eerste versie
-neemt daarom alleen formaten aan die app en browser zelf afspelen.
+neemt daarom alleen formaten aan die app en browser zelf afspelen. De formaatset is een advies van
+de regie; Michel beslist erover (A23, hoofdstuk 9).
 
 | Vorm | Extensies | Hoofdstukken | Eerste versie |
 | --- | --- | --- | --- |
-| Een bestand met hoofdstukken | `.m4b` | Uit het bestand | Ja |
-| Een map met losse bestanden | `.mp3`, `.m4a` | Een bestand is een hoofdstuk, in volgorde van schijfnummer, tracknummer en dan de naam | Ja |
+| Een bestand met hoofdstukken | `.m4b`, en een `.m4a` of `.mp3` met hoofdstukken in het bestand | Uit het bestand. Welke hoofdstukvormen gelezen worden legt de bouw vast | Ja |
+| Een map met losse bestanden | `.mp3`, `.m4a`, of meer delen in `.m4b` | Een bestand is een hoofdstuk, in volgorde van schijfnummer, tracknummer en dan de naam. Heeft een los bestand zelf hoofdstukken, dan gelden die | Ja |
 | Een enkel groot bestand zonder hoofdstukken | `.mp3`, `.m4a`, `.m4b` | Een hoofdstuk: het hele boek | Ja, zie hieronder |
 | Een hoofdstukkenlijst ernaast | `.cue` | Tijden en namen uit de lijst | Ja, alleen het eenvoudige geval, zie hieronder |
 | Andere audioformaten | `.flac`, `.ogg`, `.opus`, `.aac`, `.wav`, `.wma` | n.v.t. | Nee. Niet onderzocht; later, met een eigen besluit |
@@ -142,10 +152,34 @@ niet uitgeprobeerd; de bouw legt het vast met een test.
 
 ## 3. Model
 
-### 3.1 Werk, editie, bestand
+### 3.1 Twee wegen: een eigen domein of onder boeken
 
-**[voorstel]** Een audioboek is geen nieuw soort ding. Het is een **editie** van een werk, naast
-een leeseditie. Dat volgt het
+De roadmap zegt letterlijk **[doc]** ([Audiobooks](../../ROADMAP.md#audiobooks)):
+
+> Audiobooks is a new first-class content domain and is not folded silently into the existing e-book
+> implementation.
+
+De rij D-04 noemt het een "nieuw contentdomein", en D-04 noemt de bibliotheeksoort als iets wat de
+spec moet beslissen. Het uitgangspunt van de roadmap is dus een eigen domein. Boek 14 ("onder
+Boeken") gaat over de plek in de app, niet over het model, en is zelf een werkaanname.
+
+Er zijn twee wegen. **Michel kiest (A4, hoofdstuk 9). Die keuze is nodig voor het ontwerp AB2
+begint.** Tot hij kiest ligt er niets vast.
+
+| | Weg 1: een eigen domein | Weg 2: onder boeken |
+| --- | --- | --- |
+| Wat het is | Een eigen bibliotheeksoort, eigen tabellen, eigen lijst, eigen route voor de positie. In de app staat het wel onder Boeken | Een audioboek is een luistereditie van een werk, in een bibliotheek van de soort `books`, met de route van de leespositie |
+| Verhouding tot de roadmap | Volgt de tekst | Wijkt ervan af: het vouwt audio in het boekenmodel, uitdrukkelijk en niet stil |
+| Voor | Een app die alleen boeken kent ziet niets van audio, want een onbekende soort wordt verborgen. De positie en het spoelen zijn vrij te ontwerpen voor grote bestanden ([4.3](#43-een-vervangen-bestand)). Het hangt niet aan V3 en V4 van het boekenvoorstel. Lezen en luisteren kunnen los van elkaar worden uitgebracht | Een werk kan een leeseditie en een luistereditie hebben, in een kaart. Een lijst, een zoekroute, een stel rechten en een positieroute. Minder nieuw contract |
+| Tegen | Een werk met beide edities bestaat niet in het model; een koppeling vraagt later een eigen verwijzing. Meer bouw: een tweede catalogus, zoekroute en positieroute. Een nieuwe soort vraagt bewijs dat oudere apps haar verbergen, zoals de boekenmeting dat voor `books` doet | Het hangt aan het boekenvoorstel en aan V3 en V4, die niet genomen zijn. Een app uit de eerste boekengolf moet op meer plekken worden afgeschermd ([6.1](#61-wat-dit-vraagt-bovenop-het-boekenvoorstel)). De regels van het boekenvoorstel zijn geschreven voor kleine bestanden. De roadmap waarschuwt bij D-06 om boeken niet te vervormen om een grens te vermijden |
+
+**Advies van deze spec: weg 2**, als voorstel. Reden: het antwoord op Boek 14 noemt als reden dat
+een werk een leesuitgave en een luisteruitgave kan hebben, en alleen weg 2 maakt dat in het model
+waar. Dat advies is geen besluit en het is de afwijking van de roadmaptekst. Zegt Michel weg 1, dan
+krijgen audioboeken eigen tabellen, een eigen soort en een eigen positieroute, en vervallen dit
+hoofdstuk vanaf hier, 4.1 en 6.1 in deze vorm. Hoofdstuk 1, 2, 5, 7 en 8 blijven dan staan.
+
+**De rest van hoofdstuk 3, 4 en 6 is geschreven onder weg 2.** Het volgt het
 [boekenvoorstel, 2.2](BOEKEN-VENSTERVOORSTEL.md#22-de-drie-lagen-voor-boeken) **[doc]**.
 
 | Laag | Voor een audioboek |
@@ -162,19 +196,23 @@ Wat dit toevoegt aan het boekenvoorstel:
   tijdlijn van de hele editie, en het bestand waarin het begint.
 - De rol voorlezer komt bij de rollen van makers. Het onderzoek noemt die rol al **[doc]**.
 
-**Geen eigen bibliotheeksoort.** Advies: een luistereditie staat in een bibliotheek van de soort
-`books`. Reden: in het boekenvoorstel hoort een werk bij precies een bibliotheek **[doc]** 2.3 punt
-6. Een werk met een leeseditie en een luistereditie kan dus alleen bestaan als beide in dezelfde
-bibliotheek staan. Een eigen soort zou die koppeling onmogelijk maken. Een bibliotheek mag wel
-alleen audioboeken bevatten. De grens uit DEC-128 blijft: de tabellen voor film en serie blijven
-voor film en serie **[doc]**.
+Onder weg 2 staat een luistereditie in een bibliotheek van de soort `books`. Reden: in het
+boekenvoorstel hoort een werk bij precies een bibliotheek **[doc]** 2.3 punt 6, dus een werk met
+beide edities kan alleen bestaan als beide in dezelfde bibliotheek staan. Een bibliotheek mag
+alleen audioboeken bevatten; wat dat voor een oudere app betekent staat in 6.1. De grens uit
+DEC-128 blijft onder beide wegen: de tabellen voor film en serie blijven voor film en serie
+**[doc]**.
 
 ### 3.2 Van een map naar een boek
 
 **[voorstel]** De regels, in volgorde. Bij twijfel kiest de scanner voor los, zoals in het
 boekenvoorstel.
 
-1. Een enkel audiobestand in een map, of los in de bibliotheek, is een luistereditie.
+1. Een enkel audiobestand in een map, of los in de bibliotheek, is een luistereditie. De regel uit
+   het boekenvoorstel "zelfde map, zelfde naam, andere extensie is dezelfde editie" **[doc]** 2.3
+   punt 6 geldt alleen tussen bestanden van dezelfde soort. Een audiobestand komt nooit in een
+   leeseditie, ook niet als het naast een boek met dezelfde naam staat. Het venstervoorstel moet dat
+   vastleggen, want het boekenvoorstel kent die grens nog niet.
 2. Een map met meer audiobestanden en geen submappen met audio is een luistereditie. De volgorde is
    schijfnummer, dan tracknummer, dan de naam in natuurlijke volgorde (2 komt voor 10).
 3. Submappen die alleen een deel aanduiden (een schijf of een deel met een nummer) horen bij dezelfde
@@ -264,11 +302,22 @@ Kijkstatus voor film en serie werkt op dezelfde manier **[code]** `Event.BaseRev
 in `pleya_server/internal/watch/watch.go`. Een audioboek gebruikt die route niet: ze hoort bij de
 tabellen voor film en serie.
 
-**Geen tweede voortgangsroute.** Advies: de luisterpositie gebruikt de route en de vorm van de
-leespositie. De plek wordt uitgedrukt als bestand binnen de editie, tijd binnen dat bestand, en
-voortgang over de hele editie. Het onderzoek zegt dat het Readium Locator-model ook audio dekt
-**[doc]**. P5 legt de vorm alleen vast voor een EPUB **[doc]**. Hoe de verwijzing naar een
-audiobestand en de tijd er precies in staan, is een punt voor het venstervoorstel (hoofdstuk 9).
+**Geen tweede voortgangsroute, onder weg 2.** Advies: de luisterpositie gebruikt de route en de vorm
+van de leespositie. De plek wordt uitgedrukt als bestand binnen de editie, tijd binnen dat bestand,
+en voortgang over de hele editie. Het onderzoek zegt dat het Readium Locator-model ook audio dekt
+**[doc]**. Onder weg 1 krijgt de positie een eigen route met dezelfde beslisregel.
+
+Dit advies past niet zonder meer op wat besloten is. Drie punten, alle voor het venstervoorstel (A5):
+
+- P5 legt de verwijzing vast als het pad van een onderdeel in een EPUB, met een regel waarmee de
+  server dat pad opschoont **[doc]**. Een audiobestand heeft geen pad op de lijn. Hoe een
+  audiobestand en een tijd in de positie staan is dus nieuw.
+- P5 gaat uit van een bestand per publicatie. Een map met losse bestanden vraagt de derde aanvulling
+  uit het boekenvoorstel: de vingerafdruk mag die van een van meer bestanden zijn. Die aanvulling is
+  niet door DEC-183 gedekt en hangt aan V3 **[doc]**. Zegt Michel daar nee, dan past een map met
+  losse bestanden niet in deze route.
+- De positie hangt aan de volledige hash van het bestand. Wat dat voor grote bestanden betekent
+  staat in [4.3](#43-een-vervangen-bestand).
 
 **Hoe vaak schrijven.** Bij pauze, bij stoppen, bij het wisselen van hoofdstuk, bij het afgaan van
 de slaaptimer, en tijdens het spelen met een vaste tussenpoos (voorstel: 30 seconden). De grens per
@@ -301,9 +350,34 @@ Voor audio **[voorstel]**:
 - Is dat bestand vervangen of zijn de tags bewerkt, dan valt de speler terug op de voortgang over de
   hele editie, met een melding. Bij audio is dat dichtbij: tags bewerken verandert de duur niet.
 - Nooit stil naar het begin. "Uitgeluisterd" blijft staan.
-- Zonder volledige hash is er geen vingerafdruk en wordt de plek nog niet bewaard. De speler mag
-  starten en zegt dat erbij. Dat is het gevolg van P5 dat het boekenvoorstel ook noemt **[doc]**.
-  Bij grote audiobestanden duurt dat langer dan bij een boek; zie de open vraag in hoofdstuk 9.
+- Wordt een ander bestand van de editie vervangen door een met een andere duur, dan verschuift de
+  voortgang over de hele editie een beetje. De plek zelf blijft goed.
+- Zonder volledige hash is er geen vingerafdruk en wordt de plek nog niet bewaard. Dat is het gevolg
+  van P5 dat het boekenvoorstel ook noemt **[doc]**.
+
+**De volledige hash en grote bestanden: niet opgelost.** Het boekenvoorstel verdedigt de volledige
+hash met "een boek is klein" en laat DEC-050 staan voor grote afspeelbestanden **[doc]** hoofdstuk
+7. Zijn advies (optie 3) geeft alleen bestanden onder een grens de hash meteen. Een luisterbestand
+is honderden megabytes tot gigabytes en valt daarboven. De onderbouwing van het boekenvoorstel gaat
+voor audio dus niet op. Twee gevolgen als audio zijn regels ongewijzigd volgt:
+
+- Tot de hash er is wordt geen plek bewaard.
+- Het boekenvoorstel geeft een deelantwoord alleen op een sterke waarde **[doc]** 6.5 punt 2. Zonder
+  hash is er dan geen deelantwoord, en dus geen spoelen: elke aanvraag krijgt het hele bestand vanaf
+  het begin. Een nieuw audioboek is dan een tijd lang praktisch niet te beluisteren.
+
+De wegen, zonder keuze. Dit is de zwaarste open vraag voor het venstervoorstel (A7, A8). Ze hangt
+aan V4 van het boekenvoorstel, en dat besluit is van Michel.
+
+| Weg | Wat | Voor | Tegen |
+| --- | --- | --- | --- |
+| a | Audio volgt het boekenvoorstel ongewijzigd | Geen nieuwe regel | Geen spoelen en geen plek tot de hash er is |
+| b | Een audiobestand is pas zichtbaar als de hash er is | De waarde is er altijd; spoelen en plek werken meteen | Een nieuw audioboek verschijnt later. Een grote verzameling geeft een lange eerste ronde. De kosten zijn niet gemeten |
+| c | De afspeelroute volgt de regel van video (DEC-050); de plek wacht op de hash | Spoelen werkt meteen | De plek wordt een tijd niet bewaard. Twee regels voor bereikverzoeken binnen boeken |
+| d | Als c, en de plek bindt aan iets anders dan de volledige hash | Spoelen en plek werken meteen | Wijkt af van P5 en DEC-183. Dat is een besluit van Michel, geen invulling |
+
+Onder weg 1 uit [3.1](#31-twee-wegen-een-eigen-domein-of-onder-boeken) is deze vraag vrij te
+ontwerpen, maar ze moet ook daar beantwoord worden.
 
 ### 4.4 Geen koppeling tussen tekst en audio
 
@@ -328,40 +402,61 @@ Alles **[code]**, in `lib/` tenzij anders vermeld.
 | Onderwerp | Hoe het nu werkt | Bestand en symbool |
 | --- | --- | --- |
 | Speler | Een gedeelde spelerlaag. Op Apple en desktop is dat mpv; op Android ExoPlayer, met mpv als tweede kern | `Player` in `mpv/player/player.dart`; `PlayerNative` in `player_native.dart`; `PlayerAndroid` in `platform/player_android.dart`; `android/.../exoplayer/ExoPlayerPlugin.kt` |
-| Spelerscherm | Een scherm, gebouwd voor video | `screens/video_player_screen.dart` en `screens/video_player/parts/` |
+| Spelerscherm en aansturing | Een scherm, gebouwd voor video. Het scherm maakt en beheert de speler. Systeembediening, achtergrondgedrag, de koppeling van de slaaptimer, de voortgangsmelding en de streamsessie zijn onderdelen van dat scherm. De speler leeft zolang het scherm open is; er is geen eigenaar op app-niveau | `VideoPlayerScreenState` en `_initializePlayer` in `screens/video_player_screen.dart`; de delen in `screens/video_player/parts/` (`part of`); `MediaControlsManager()` wordt op een plek gemaakt, in `parts/playback_services.dart` |
+| Een bron tegelijk | De speler opent een bron. De gedeelde spelerlaag kent geen afspeellijst en geen "volgende bestand" | `Player.open` in `mpv/player/player.dart` |
 | Muziek | De app toont geen muziekbibliotheken en opent geen artiest, album of nummer. Er is geen muziekspeler | het filter in `LibrariesProvider` (`providers/libraries_provider.dart`); `utils/media_navigation_helper.dart`; `MediaKind.isMusic` in `media/media_kind.dart` |
-| Afspeelsnelheid | `setRate` op de speler, van 0,25 tot 4. Een keuze in het instellingenblad van de speler en een standaardsnelheid in de instellingen | `Player.setRate`; `PlayerNative.setRate`; `widgets/video_controls/sheets/video_settings_sheet.dart`; `defaultPlaybackSpeed` in `services/settings_service.dart` |
-| Slaaptimer | Een timer op tijd, en een stand "tot einde van de video" | `SleepTimerService` in `services/sleep_timer_service.dart`: `startTimer`, `armEndOfVideo`, `notifyVideoCompleted` |
-| Hoofdstukken | Een model voor hoofdstukken bij video, en een hoofdstuklijst in het tv-paneel | `MediaChapter` in `media/media_source_info.dart`; `TvInfoPanelSubView.chapters` in `widgets/video_controls/tv_info_panel/tv_panel_types.dart` |
+| Afspeelsnelheid | `setRate` op de speler; de grens daar is 0,25 tot 4. Het instellingenblad van de speler biedt 0,5 tot 3 in stappen van 0,25. Een standaardsnelheid in de instellingen | `Player.setRate`; `PlayerNative.setRate`; `widgets/video_controls/sheets/video_settings_sheet.dart`; `defaultPlaybackSpeed` in `services/settings_service.dart` |
+| Slaaptimer | Een timer op tijd, en een stand "tot einde van de video". Bij afgaan kan hij eerst een vraag op het scherm tonen | `SleepTimerService` in `services/sleep_timer_service.dart`: `startTimer`, `armEndOfVideo`, `notifyVideoCompleted`, `onPrompt` |
+| Hoofdstukken | Een model voor hoofdstukken bij video, een hoofdstuklijst in het tv-paneel en een blad voor telefoon en desktop | `MediaChapter` in `media/media_source_info.dart`; `TvInfoPanelSubView.chapters` in `widgets/video_controls/tv_info_panel/tv_panel_types.dart`; `ChapterSheet` in `widgets/video_controls/sheets/chapter_sheet.dart` |
 | Overslaan in seconden | Een instelling voor de kleine sprong, standaard 10 seconden | `seekTimeSmall` in `services/settings_service.dart` |
 | Vergrendelscherm en bediening | Titel, cover, positie en snelheid gaan naar het systeem; afspelen, pauzeren, vorige, volgende en spoelen komen terug | `MediaControlsManager` in `services/media_controls_manager.dart`; het pakket `third_party/os_media_controls` |
 | Achtergrondaudio op iPhone en iPad | De app mag audio op de achtergrond spelen. Bij vergrendelen speelt het geluid door | `UIBackgroundModes` met `audio` in `ios/Runner/Info.plist`; `iosBackgroundAudio` in `screens/video_player/parts/lifecycle.dart`; `AppleAudioSessionService` in `services/apple_audio_session_service.dart` |
-| Achtergrond op Android en tv | De videospeler pauzeert als de app naar de achtergrond gaat | `shouldPauseForBackground` in `screens/video_player/parts/lifecycle.dart` |
+| Achtergrond op Android en tv | De videospeler pauzeert als de app naar de achtergrond gaat. Het manifest van de app en dat van het pakket voor systeembediening noemen geen dienst voor afspelen op de achtergrond; het recht daarvoor staat er wel. Manifesten van andere pakketten zijn niet nagekeken | `shouldPauseForBackground` in `screens/video_player/parts/lifecycle.dart`; `android/app/src/main/AndroidManifest.xml` (de enige dienst is `PleyaShareService`); `third_party/os_media_controls/android/src/main/AndroidManifest.xml` |
 | CarPlay en Android Auto | Er is geen CarPlay-app en geen bladerdienst voor Android Auto. Het pakket voor systeembediening noemt beide als plek waar de bediening kan verschijnen | geen treffer op een CarPlay-sjabloon in `ios/` en `lib/`; commentaar in `third_party/os_media_controls/lib/os_media_controls.dart` |
 | Wachtrij | Een wachtrij voor afleveringen en afspeellijsten | `PlaybackStateProvider` in `providers/playback_state_provider.dart`; `MediaListPlaybackLauncher` in `services/media_list_playback_launcher.dart` |
 | Downloads | Downloads van film en serie, met een lokale database | `DownloadManagerService` in `services/download_manager_service.dart`; `DownloadProvider` in `providers/download_provider.dart` |
-| Afspelen vanaf Pleya Server | Een streamsessie per toestel, met het geheim in een kopregel en niet in het adres | `services/pleya_server_client/parts/stream_session.dart` en `parts/playback.dart` |
+| Afspelen vanaf Pleya Server | Een streamsessie per toestel. Voor de stroom zelf gaat het geheim in een kopregel en niet in het adres | `services/pleya_server_client/parts/stream_session.dart` en `parts/playback.dart` |
 | Verbergen per profiel | Een profiel kan een bibliotheek verbergen | `HiddenLibrariesProvider` in `providers/hidden_libraries_provider.dart` |
 
 ### 5.2 Wat hergebruikt wordt en wat nieuw is
 
-**[voorstel]** Er komt **geen tweede speler**. Een audioboek speelt op dezelfde spelerlaag als
-video. Dat volgt de regel van de eigenaar: geen dubbele functionaliteit en niet meer bouwen dan
+**[voorstel]** Er komt **geen tweede afspeelmotor**. Een audioboek speelt op dezelfde spelerlaag
+als video. Dat volgt de regel van de eigenaar: geen dubbele functionaliteit en niet meer bouwen dan
 nodig. De roadmap zegt er wel bij: hergebruik alleen waar het contract echt past, en vervorm video
 of boeken niet om een grens te vermijden **[doc]** D-06.
 
+**Geen tweede motor is iets anders dan geen nieuw werk.** De spelerklasse is gedeeld, de aansturing
+eromheen niet. Starten, systeembediening, achtergrondgedrag, slaaptimer, voortgang en streamsessie
+zitten nu in het videoscherm **[code]** `VideoPlayerScreenState` en `screens/video_player/parts/`.
+Het werk voor audioboeken in de app is daarom groot, en het zit hier:
+
+1. **De aansturing losmaken van het videoscherm.** Een luisterscherm vraagt een eigen aansturing, of
+   een gedeelde eigenaar die uit het videoscherm wordt gehaald. Het videoscherm ombuigen tot
+   luisterscherm is wat D-06 verbiedt. Dit raakt gedeelde afspeelcode voor elke koppeling en vraagt
+   dus het bewijs dat video ongewijzigd blijft. Welke van de twee het wordt beslist het ontwerp van
+   de bouw; deze spec kiest niet.
+2. **Een eigenaar op app-niveau.** Zonder die eigenaar stopt het geluid zodra de luisteraar het
+   luisterscherm sluit. Een kleine speler onderaan kan alleen bestaan als die eigenaar er is.
+3. **Achtergrondaudio en bediening per platform.** Op iPhone en iPad bestaat het gedrag voor video
+   en moet het voor alleen audio bewezen worden. Op Android is het nieuw: een dienst voor afspelen
+   op de achtergrond, met de melding en de bediening die daarbij horen.
+4. **Een tijdlijn over meer bestanden.** De speler opent een bron. Een editie uit veertig bestanden
+   vraagt een tijdbalk, hoofdstuksprongen, een slaaptimer en een positie op het vergrendelscherm
+   over de hele editie, en doorspelen naar het volgende bestand.
+5. **De luisterpositie** schrijven en herstellen volgens hoofdstuk 4.
+
 | Onderdeel | Hergebruik | Nieuw |
 | --- | --- | --- |
-| Spelerlaag | `Player` en zijn platformkernen, ongewijzigd | Niets |
+| Spelerlaag | `Player` en zijn platformkernen, ongewijzigd | Niets aan de motor. De aansturing eromheen: zie de vijf punten hierboven |
 | Snelheid | `Player.setRate` | Een eigen onthouden snelheid voor audioboeken, los van die voor video. Bewijs dat de toonhoogte gelijk blijft op elk platform |
 | Slaaptimer | `SleepTimerService`, de timer op tijd | Een stand "tot einde hoofdstuk", naast de bestaande stand voor het einde van de video |
-| Hoofdstukken | Het model `MediaChapter` | Een hoofdstuklijst voor telefoon en tablet, met vorig en volgend hoofdstuk |
+| Hoofdstukken | Het model `MediaChapter`; de lijst zelf bestaat (`ChapterSheet`) | Vorig en volgend hoofdstuk, en de lijst in het luisterscherm |
 | Overslaan in seconden | Spoelen op de speler; de knoppen voor de sprong op het vergrendelscherm bestaan in het pakket | Eigen waarden voor audioboeken (voorstel: 15 terug, 30 vooruit; het ontwerp beslist) |
 | Vergrendelscherm | `MediaControlsManager` | De gegevens van een boek: titel, maker, hoofdstuk, cover. Sprongknoppen in plaats van vorige en volgende |
 | Achtergrond op iPhone en iPad | Het bestaande gedrag | Bewijs op een echt toestel dat het ook voor een stream van alleen audio geldt |
-| Achtergrond op Android | Niets vastgesteld | Doorspelen op de achtergrond. De rechten staan in het manifest **[code]** `FOREGROUND_SERVICE_MEDIA_PLAYBACK` in `android/app/src/main/AndroidManifest.xml`; of er een dienst is die dit voor de speler doet, is niet vastgesteld |
+| Achtergrond op Android | Het recht in het manifest **[code]** `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Een dienst voor afspelen op de achtergrond. Het manifest van de app en dat van het pakket voor systeembediening noemen er geen **[code]**; andere pakketten zijn niet nagekeken |
 | Scherm | Bestaande bouwstenen voor knoppen en bladen | Een luisterscherm. Het videoscherm is voor beeld gebouwd |
-| Meer bestanden in een editie | Niets vastgesteld | Doorspelen van het ene bestand naar het volgende, zonder hoorbare hapering. Een proef zegt of de spelerlaag dat kan |
+| Meer bestanden in een editie | Niets; de spelerlaag opent een bron **[code]** `Player.open` | Doorspelen van het ene bestand naar het volgende zonder hoorbare hapering, en een tijdlijn over alle bestanden van de editie. Een proef zegt of de spelerlaag het doorspelen kan |
 | Wachtrij | Geen. De wachtrij is voor afleveringen en lijsten | Geen eigen wachtrij. De volgorde van bestanden in de editie is de volgorde |
 | Voortgang | Het patroon met `base_revision` | Het schrijven van de luisterpositie, hoofdstuk 4 |
 | Downloads | Niets in de eerste versie | Niets, hoofdstuk 7 |
@@ -370,21 +465,27 @@ of boeken niet om een grens te vermijden **[doc]** D-06.
 voor mpv verwijst naar het onderdeel dat het tempo aanpast **[code]** commentaar in
 `mpv/player/audio_path_arbiter.dart` en `PlayerNative.setRate`. Of de toonhoogte op elk platform
 hoorbaar gelijk blijft is niet vastgesteld, ook niet voor ExoPlayer en de browser. De bouw bewijst
-het per platform met een luisterproef. Voorstel voor het bereik: 0,5 tot 3, in kleine stappen.
+het per platform met een luisterproef. Voorstel voor het bereik: 0,5 tot 3. Dat is het bereik dat
+het instellingenblad van de speler nu al biedt.
 
 **Slaaptimer.** Vaste tijden en "tot einde hoofdstuk". Gaat hij af, dan pauzeert de speler en wordt
-de positie geschreven. De bestaande dienst is gedeeld met video. Een wijziging daar krijgt dus ook
-tests voor video.
+de positie geschreven. De bestaande dienst kan bij afgaan eerst een vraag op het scherm tonen. Met
+een vergrendeld scherm ziet niemand die vraag; voor een audioboek pauzeert hij dan direct. De dienst
+is gedeeld met video. Een wijziging daar krijgt dus ook tests voor video.
 
 **Blijven luisteren terwijl je door de app bladert** (een kleine speler onderaan) is een keuze voor
 het ontwerp. De eerste versie kan zonder: een luisterscherm, en luisteren met het scherm vergrendeld.
+Het gevolg hoort erbij gezegd: zonder eigenaar op app-niveau stopt het geluid bij het sluiten van
+het luisterscherm (punt 2 hierboven).
 
 ### 5.3 Unified impact
 
 Volgens [Unified-first](../../ROADMAP.md#unified-first):
 
 - **Gedeelde eigenaar.** De spelerlaag, de systeembediening en de slaaptimer zijn gedeeld met video
-  van elke koppeling. Audioboeken bouwen daarop en maken geen tweede pad.
+  van elke koppeling. Audioboeken krijgen geen tweede afspeelmotor. De aansturing wordt wel
+  losgemaakt van het videoscherm of ernaast gezet ([5.2](#52-wat-hergebruikt-wordt-en-wat-nieuw-is));
+  dat raakt video van elke koppeling en vraagt bewijs dat die ongewijzigd blijft.
 - **Welke koppelingen.** Audioboeken komen alleen van Pleya Server (Boek 12, DEC-128 voor boeken
   **[doc]**). Plex, Jellyfin, Emby, de lokale map en Pleya Share leveren geen audioboeken en
   veranderen niet. Een audioboek dat op zo'n server in een muziekbibliotheek staat blijft buiten
@@ -408,13 +509,14 @@ verzoek om een venster. Namen zijn voorlopig. De toets blijft de zes regels uit
 
 ### 6.1 Wat dit vraagt bovenop het boekenvoorstel
 
-**[voorstel]**
+**[voorstel]** Onder weg 2 uit [3.1](#31-twee-wegen-een-eigen-domein-of-onder-boeken). Onder weg 1
+zijn het eigen routes en schema's, met dezelfde inhoud.
 
 | # | Toevoeging | Vorm | Waarom |
 | --- | --- | --- | --- |
 | 1 | Een vlag `capabilities.audiobooks` | boolean; ontbreekt op elke oudere server | Een app toont luisteren alleen als de vlag waar is |
 | 2 | De soort van een editie | optioneel veld op `BookEdition`; afwezig betekent lezen | Zo weet de app of een editie gelezen of beluisterd wordt |
-| 3 | Luisteredities alleen op verzoek | een optionele parameter op de boekenlijst en het detail, pas te sturen bij de vlag | Een app die audio niet kent krijgt geen werk te zien dat hij niet kan openen |
+| 3 | Luisteredities alleen op verzoek | een optionele parameter op de boekenlijst, het detail, zoeken en de lijst van lopende posities, pas te sturen bij de vlag. Zonder die parameter geen luistereditie, geen luisterpositie en geen werk zonder leeseditie | Een app die audio niet kent krijgt geen werk te zien dat hij niet kan openen |
 | 4 | Nieuwe waarden voor `BookFile.format` | `m4b`, `mp3`, `m4a` | De enum is in het boekenvoorstel al veilig voor onbekende waarden **[doc]** |
 | 5 | Een nieuwe waarde voor de rol van een maker | `narrator` | Idem; een onbekende rol wordt niet getoond **[doc]** |
 | 6 | Volgnummer en duur op een bestand | optionele velden op `BookFile` | De volgorde en de tijdlijn van de editie |
@@ -424,9 +526,23 @@ verzoek om een venster. Namen zijn voorlopig. De toets blijft de zes regels uit
 | 10 | "Verder luisteren" | de bestaande lijst van lopende posities, met de soort van de editie erbij | Een rij verder luisteren naast verder lezen |
 | 11 | Een keuze lezen of luisteren in de boekenlijst | een optionele parameter, achter de vlag | Hoofdstuk 1 |
 
-Punt 3 verdient aandacht in het venstervoorstel. Een app uit de eerste boekengolf kent geen
-luistereditie. Een werk met alleen een luistereditie zou daar een kaart zijn die niet opent. Daarom
-de regel: zonder het verzoek levert de server alleen leesedities, en werken zonder leeseditie niet.
+Punt 3 verdient aandacht in het venstervoorstel. Een app uit de eerste boekengolf kent boeken en
+geen audio. Hij mag nergens iets krijgen dat hij niet kan openen. Het venstervoorstel moet daarvoor
+vier plekken regelen (A6):
+
+1. **De boekenlijst en het detail.** Zonder het verzoek alleen leesedities, en geen werk zonder
+   leeseditie.
+2. **De lijst van lopende posities** ("verder lezen" in het boekenvoorstel, F3 **[doc]**). Zonder
+   het verzoek geen luisterpositie. Anders staat er een kaart in "Verder lezen" die niet opent.
+3. **Zoeken** (pakket D2 van het boekenvoorstel **[doc]**). Dezelfde regel.
+4. **Het aantal in een bibliotheek.** `Library.item_count` telt werken **[doc]** A7. Een bibliotheek
+   met alleen audioboeken toont voor zo'n app dan een aantal en een lege lijst, en de bestemming
+   Boeken verschijnt leeg. Wat het aantal telt voor een app zonder het verzoek, en of zo'n
+   bibliotheek voor hem zichtbaar is, is niet opgelost.
+
+Daarbij hoort de regel uit [3.2](#32-van-een-map-naar-een-boek) punt 1: een audiobestand komt nooit
+in een leeseditie. Onder weg 1 vervallen deze vier punten: een app die de soort niet kent verbergt
+de bibliotheek, en dat moet dan wel gemeten worden.
 
 Niet in deze schets: bladwijzers, een route voor offline, omzetten van audio, gegevens van internet,
 en een veld dat tekst en tijd koppelt.
@@ -463,11 +579,13 @@ het inlezen. De getallen legt de bouw vast met tests en een zelfgemaakt kwaadaar
   in `pleya_server/internal/api/handlers_stream.go`.
 - Tijdens de overdracht wordt per blok gekeken of de toegang er nog is, zoals bij video **[code]**
   `copyRange` en `streamBlockBytes` in hetzelfde bestand.
-- Het geheim staat niet in het adres, zoals bij video **[code]**
-  `lib/services/pleya_server_client/parts/playback.dart`.
-- Of een deelantwoord een sterke controlewaarde eist (zoals de bijlageroute van het boekenvoorstel)
-  of de regel van de afspeelroute volgt (DEC-050 **[doc]**), is een punt voor het venstervoorstel.
-  Het hangt aan het besluit over de sterke controlewaarde in het boekenvoorstel, hoofdstuk 7.
+- Voor de stroom zelf staat het geheim niet in het adres, zoals bij video **[code]**
+  `lib/services/pleya_server_client/parts/playback.dart`. Video kent daarnaast een token in het
+  adres voor losse ondertitels en externe spelers; audioboeken hebben dat niet nodig.
+- Of een deelantwoord een sterke controlewaarde eist (zoals het boekenvoorstel) of de regel van de
+  afspeelroute volgt (DEC-050 **[doc]**), is niet opgelost. Eist het een sterke waarde, dan kan een
+  nieuw audioboek niet spoelen tot de volledige hash er is. De wegen staan in
+  [4.3](#43-een-vervangen-bestand).
 
 ### 6.4 De afspeelsessie per toestel en de limiet
 
@@ -485,16 +603,18 @@ Hoe het nu is **[code]** en **[doc]**:
 
 | Keuze | Gevolg |
 | --- | --- |
-| A. Luisteren telt mee in dezelfde limiet | Een regel voor het hele huishouden. Een toestel dat al speelt krijgt zijn sessie altijd. Vraagt dat een streamsessie ook naar een audiobestand kan wijzen: een toevoeging aan het protocol |
+| A. Luisteren telt mee in dezelfde limiet | Een regel voor het hele huishouden. Een toestel dat al speelt krijgt zijn sessie altijd. Vraagt dat een streamsessie ook naar een audiobestand kan wijzen, en het verandert de betekenis van `max_stream_sessions`: nu "toestellen die kijken", zo bevestigd in DEC-238. Dat is meer dan toevoegen en dus geen venster onder het mandaat. Een toestel dat urenlang luistert houdt al die tijd een plaats bezet |
 | B. Luisteren telt niet mee | Eenvoudiger. Een audiostream kost de server weinig. Er is dan geen grens op het aantal toestellen dat tegelijk luistert, behalve de algemene grens op overdrachten uit het boekenvoorstel **[doc]** 6.5 punt 5 |
 
 Advies: A, omdat de limiet per toestel telt en een tweede telling naast de eerste dubbel werk is.
-Het is een productkeuze en hoort bij Michel (hoofdstuk 9). Tot zijn antwoord legt deze spec niets
-vast.
+Het advies is niet sterk: A verandert de betekenis van iets wat Michel zo heeft bevestigd, en B
+doet dat niet. Het is een productkeuze en hoort bij Michel (A2). Tot zijn antwoord legt deze spec
+niets vast.
 
 ## 7. Offline
 
-**Advies: de eerste versie is alleen online.**
+**Advies: de eerste versie is alleen online. Michel beslist (A21, hoofdstuk 9).** Het antwoord op
+Boek 7 ging over lezen. Voor luisteren is het niet gegeven.
 
 - Het antwoord voor boeken is: eerst alleen online, offline later met een eigen ontwerp en een eigen
   vrijgave (Boek 7 **[doc]**). Audioboeken volgen dezelfde lijn.
@@ -542,13 +662,13 @@ De servers gebruiken we als voorbeeld. Hun code nemen we niet over **[doc]**.
 | --- | --- | --- | --- |
 | A1 | Blijven de vaste uitgangspunten staan (Boek 12 tot en met 15, Onderzoek 1) | Michel; hij kan elk terugdraaien | alles |
 | A2 | Telt luisteren mee in de limiet op gelijktijdige streams ([6.4](#64-de-afspeelsessie-per-toestel-en-de-limiet)) | Michel | het venstervoorstel |
-| A3 | Komt audio op Apple TV en Android TV, en wanneer | Michel; het raakt Boek 6 | AB2 |
-| A4 | Hoort een audioboek in een bibliotheek van de soort `books`, of krijgt audio een eigen soort ([3.1](#31-werk-editie-bestand)) | het venstervoorstel; een eigen soort is nieuwe scope en dan van Michel | het venstervoorstel |
+| A3 | Komt audio op Apple TV en Android TV, en krijgt de Mac-app een luisterscherm, en wanneer | Michel; het raakt Boek 6 | AB2 |
+| A4 | Een eigen domein, zoals de roadmap zegt, of onder boeken ([3.1](#31-twee-wegen-een-eigen-domein-of-onder-boeken)) | Michel. Het advies van deze spec (onder boeken) wijkt af van de roadmaptekst | AB2 |
 | A5 | Hoe staan de verwijzing naar een audiobestand en de tijd in de positie ([4.1](#41-de-regel)) | het venstervoorstel, met de aanvalsgerichte review | AB3 |
-| A6 | Hoe krijgt een app die audio niet kent geen luisteredities te zien ([6.1](#61-wat-dit-vraagt-bovenop-het-boekenvoorstel), punt 3) | het venstervoorstel | AB3 |
-| A7 | Sterke of zwakke controlewaarde op de afspeelroute ([6.3](#63-streamen-met-bereikverzoeken)) | het venstervoorstel; hangt aan het besluit van Michel in het boekenvoorstel, hoofdstuk 7 | AB3 |
+| A6 | Hoe krijgt een app uit de eerste boekengolf nergens audio te zien: lijst en detail, lopende posities, zoeken, het aantal in een bibliotheek, en een audiobestand met dezelfde naam als een boek ([6.1](#61-wat-dit-vraagt-bovenop-het-boekenvoorstel), [3.2](#32-van-een-map-naar-een-boek)) | het venstervoorstel, met de aanvalsgerichte review | AB3 |
+| A7 | De volledige hash bij grote bestanden: spoelen en de plek bewaren voor de hash er is ([4.3](#43-een-vervangen-bestand), weg a tot d) | het venstervoorstel stelt voor; het hangt aan V3 en V4 van het boekenvoorstel, en die zijn van Michel. Weg d is een besluit van Michel | AB3 |
 | A8 | Hoe duur is de volledige hash op een grote verzameling audio, en hoe lang is een nieuw boek zonder bewaarde plek | een proef op de testserver | het venstervoorstel |
-| A9 | Speelt de spelerlaag van het ene bestand naar het volgende zonder hoorbare hapering | een proef | AB3 |
+| A9 | Speelt de spelerlaag van het ene bestand naar het volgende zonder hoorbare hapering, en hoe komt er een tijdlijn over alle bestanden | een proef | AB3 |
 | A10 | Blijft de toonhoogte gelijk bij sneller afspelen, op mpv, ExoPlayer en in de browser | een proef per platform | AB3 |
 | A11 | Speelt Android door op de achtergrond, en wat is daarvoor nodig | een proef op een echt toestel | Android in de tweede stap |
 | A12 | Welke geluidsvormen in `.m4a` en `.m4b` spelen overal, ook in de browser | een proef | hoofdstuk 2 |
@@ -560,6 +680,14 @@ De servers gebruiken we als voorbeeld. Hun code nemen we niet over **[doc]**.
 | A18 | Hoe herkent de server een beveiligd audiobestand zonder te ontsleutelen | de bouw, met een test | AB3 |
 | A19 | Delen profielen die een gebruiker delen een luisterpositie (V19 in het boekenvoorstel) | de regie, na lezen van de code; een productkeuze is van Michel | AB3 |
 | A20 | Wanneer geldt een boek als uitgeluisterd | het ontwerp AB2; de app zet het veld, de server beslist het niet | AB3 |
+| A21 | Is de eerste versie alleen online ([hoofdstuk 7](#7-offline)) | Michel; Boek 7 ging over lezen | AB2 |
+| A22 | Welke platforms in de eerste en de tweede stap ([1.2](#12-per-platform)) | Michel | AB2 |
+| A23 | De formaatset van de eerste versie ([hoofdstuk 2](#2-formaten)) | Michel; advies van de regie | AB2 |
+| A24 | Wordt de aansturing uit het videoscherm gehaald of komt er een eigen aansturing naast ([5.2](#52-wat-hergebruikt-wordt-en-wat-nieuw-is)) | het ontwerp van de bouw, met een eigen review; het raakt gedeelde afspeelcode | AB3 |
+
+De vragen aan Michel (A1 tot en met A4, A21 tot en met A23, en de acceptatie van deze spec) staan
+ook op [Voor Michel](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#audioboeken). Een akkoorde review
+beantwoordt ze niet.
 
 ### 9.2 Acceptatiecriteria voor de eerste versie
 
@@ -583,7 +711,8 @@ Onder de voorwaarden bovenaan dit document. Dit zijn eisen aan wat gebouwd wordt
 12. Op iPhone en iPad speelt het geluid door met vergrendeld scherm, met bediening op het
     vergrendelscherm.
 13. Wie geen recht heeft op de bibliotheek ziet het boek nergens en krijgt op elke route `404`.
-14. Een app die audio niet kent toont geen kaart die niet opent. Een oudere server toont geen
+14. Een app die audio niet kent toont nergens een kaart die niet opent: niet in de lijst, niet in
+    zoeken, niet in "Verder lezen", en geen lege bestemming Boeken. Een oudere server toont geen
     luisteren.
 15. Een profiel dat de bibliotheek verbergt ziet geen bestemming, rij of zoekresultaat.
 16. Video van elke koppeling werkt als voorheen, met snelheid, slaaptimer en vergrendelscherm.
@@ -600,7 +729,7 @@ De bouw (AB3) begint pas na het akkoord van Michel op het ontwerp en na een eige
 | Migratie | Een veilige migratie, en terug naar een oudere serverversie zonder schade aan bestaande gegevens |
 | Contract | De contractcontroles groen. Een oudere app en een oudere server blijven werken; bewijs per toevoeging tegen de zes regels |
 | Eigen aanvalsgerichte review | Voor het venstervoorstel, en voor de exacte diff van rechten, routes en de positie ([harde grens 3](PLAN.md#harde-grenzen)) |
-| Tests in de app | Gerichte tests voor de luisterpositie, de slaaptimer tot einde hoofdstuk, de terugsprong en de hoofdstuklijst. Tests dat video ongewijzigd blijft waar gedeelde code is geraakt |
+| Tests in de app | Gerichte tests voor de luisterpositie, de slaaptimer tot einde hoofdstuk, de terugsprong, de hoofdstuklijst en de tijdlijn over meer bestanden. Tests dat video ongewijzigd blijft waar gedeelde code is geraakt, met name de aansturing die uit het videoscherm komt. Die wijziging raakt gedeelde afspeellogica en krijgt de volledige review |
 | Pleya Verify met beeld | Het luisterscherm, de hoofdstuklijst, de detailpagina met twee edities, de melding voor een beveiligd bestand, de lege en de fouttoestand, per platform waar het komt, naast het goedgekeurde ontwerp. De proef draait tegen de nagebootste server, nooit tegen echte gegevens |
 | Pleya Web | Componenttests, browsertests en schermbeelden naast het ontwerp |
 | Een echt toestel | Achtergrondaudio en het vergrendelscherm op een echte iPhone: starten, vergrendelen, een hoofdstuk verder, de slaaptimer, een telefoontje tussendoor, de verbinding kwijt en terug. Voor Android hetzelfde voor de tweede stap. Dit kan niet op een nagebootst toestel bewezen worden en blijft bij de eigenaar |
@@ -618,8 +747,11 @@ Gemerged, tests geslaagd en op een toestel geaccepteerd zijn drie verschillende 
   onderzoek zegt dat het model audio dekt; de vorm is hier niet nagelezen.
 - Of de toonhoogte bij sneller afspelen op elk platform gelijk blijft. In de code is alleen de
   verwijzing naar het tempo-onderdeel van mpv gezien.
-- Of Android nu een dienst heeft die de speler op de achtergrond laat doorspelen. Alleen de rechten
-  in het manifest zijn gezien.
+- Of een ander Android-pakket dan de app en het pakket voor systeembediening een dienst voor
+  afspelen op de achtergrond meebrengt. In die twee manifesten staat er geen.
+- Welke weg Michel kiest in 3.1, en wat er met V3 en V4 van het boekenvoorstel gebeurt.
+- Hoe groot het losmaken van de aansturing uit het videoscherm is. De code is gelezen, niet
+  geprobeerd.
 - Of de systeembediening in de auto verschijnt. Alleen het commentaar in het pakket is gelezen.
 - Of de browser de drie formaten en het behoud van toonhoogte biedt. Niet in de code van Pleya Web
   nagekeken en niet uitgeprobeerd.

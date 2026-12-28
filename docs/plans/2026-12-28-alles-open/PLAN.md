@@ -13,8 +13,9 @@ Dit plan **vervangt als werkvolgorde** het
 - [Antwoorden](ANTWOORDEN.md): de 75 beantwoorde vragen en wat bij Michel blijft.
 - [Boekenonderzoek](BOEKEN-ONDERZOEK.md): wat grote opensourceprojecten doen met boeken.
 - [Herijking van de boekenbranch](BOEKEN-HERIJKING.md): de uitkomst van B0.
-- [Venstervoorstel boeken](BOEKEN-VENSTERVOORSTEL.md): het voorstel van B2. Niet gereviewd, niet
-  geaccepteerd; het opent geen venster.
+- [Venstervoorstel boeken](BOEKEN-VENSTERVOORSTEL.md): het voorstel van B2. Aanvalsgericht
+  gereviewd, akkoord op 28 december 2026 op de gemergede versie (`d70512841`). Niet geaccepteerd; het
+  opent geen venster. Dat doet alleen Michel, na de meting op echte toestellen.
 - [Spec audioboeken](AUDIOBOEKEN-SPEC.md): de spec van AB1. Niet geaccepteerd; ze geeft geen
   bouwrecht en opent geen venster.
 - Het [besluit van 28 december, DEC-240](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie).
