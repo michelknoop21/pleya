@@ -1,7 +1,7 @@
 # De volgende TestFlight-build, zonder jou
 
-**Deze prompt kan nu** (stand 28 december 2026), zodra #904 gemerged is; de sessie controleert dat zelf en stopt
-anders. Een eerste ronde stopte op 26 december bij de eerste proef op de nagebootste Apple TV; er kwam geen build.
+**Deze prompt kan nu** (stand 28 december 2026). #900, #901, #902 en #904 zijn gemerged; de sessie controleert
+dat zelf en stopt anders. Een eerste ronde stopte op 26 december bij de eerste proef op de nagebootste Apple TV; er kwam geen build.
 De fouten zaten in de meting en zijn hersteld (#882, #885, #886, #887); daarna slaagden alle drie de proeven op een
 nagebootste Apple TV bij GitHub. De sessie draait ze zelf opnieuw. Ze maakt één build voor iPhone, iPad, Apple TV
 en Mac, met alles wat sinds build 473 is gemerged, en zet hem in TestFlight. Je hoeft er niet bij te blijven.

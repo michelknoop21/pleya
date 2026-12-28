@@ -181,6 +181,16 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
       ? t.discover.trackScopeSeries(title: target.grandparentTitle ?? target.title ?? '')
       : t.discover.trackScopeMovie(title: target.title ?? '');
 
+  /// True for a Pleya Server that keeps the language choice per account, the
+  /// same test the player makes before it starts.
+  bool _detailServerKeepsChoice(MediaItem target) {
+    final serverId = target.serverId ?? _metadata.serverId;
+    final client = serverId == null ? null : context.tryGetMediaClientForServer(ServerId(serverId));
+    return client is PleyaServerClient &&
+        client.connection.accountUserId != null &&
+        client.capabilities.trackPreferencePersistence;
+  }
+
   /// Stores the track as the series preference when "per serie onthouden" is
   /// on (the store checks), keeps it as this page's pick for the player, and
   /// shows what playback will then start with. Starts nothing.
@@ -200,15 +210,12 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
 
   /// What a pick does, whichever picker it came from.
   Future<void> _applyDetailAudioTrack(MediaItem target, MediaAudioTrack track) async {
-    final language = track.languageCode ?? track.language;
-    if (language != null && language.isNotEmpty) {
-      await TrackPreferenceStore.saveAudio(
-        target,
-        language: language,
-        title: track.title,
-        seriesIds: _detailSeriesIdsOf(target),
-      );
-    }
+    await rememberDetailAudio(
+      target,
+      track,
+      seriesIds: _detailSeriesIdsOf(target),
+      keepsOwn: _detailServerKeepsChoice(target),
+    );
     if (!mounted) return;
     _updateDetailAudioState(() => _detailAudioPickId = track.id);
     await _showDetailTracksPlaybackStartsWith(target);
@@ -230,17 +237,12 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
 
   /// [track] null is subtitles off.
   Future<void> _applyDetailSubtitleTrack(MediaItem target, MediaSubtitleTrack? track) async {
-    if (track == null) {
-      await TrackPreferenceStore.saveSubtitle(target, off: true, seriesIds: _detailSeriesIdsOf(target));
-    } else if ((track.languageCode ?? track.language) case final language? when language.isNotEmpty) {
-      await TrackPreferenceStore.saveSubtitle(
-        target,
-        language: language,
-        title: track.title,
-        forced: track.forced,
-        seriesIds: _detailSeriesIdsOf(target),
-      );
-    }
+    await rememberDetailSubtitle(
+      target,
+      track,
+      seriesIds: _detailSeriesIdsOf(target),
+      keepsOwn: _detailServerKeepsChoice(target),
+    );
     if (!mounted) return;
     _updateDetailAudioState(() {
       _detailSubtitlePickId = track?.id;

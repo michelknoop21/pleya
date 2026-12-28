@@ -131,7 +131,11 @@ void main() {
 
   test('de keuzes op de detailpagina gaan ook onder de nummers van de serie', () {
     final source = File('lib/screens/media_detail/audio_selector.dart').readAsStringSync();
-    expect('seriesIds: _detailSeriesIdsOf(target)'.allMatches(source), hasLength(4));
+    // De tabel, een audiokeuze en een ondertitelkeuze (aan of uit).
+    expect('seriesIds: _detailSeriesIdsOf(target)'.allMatches(source), hasLength(3));
+    // Beide keuzes zeggen erbij of de server de keuze zelf bewaart.
+    expect('keepsOwn: _detailServerKeepsChoice(target)'.allMatches(source), hasLength(2));
+    expect(source, isNot(contains('TrackPreferenceStore.save')));
     // De tabel wacht niet op de nummers: eerst tonen, daarna bijwerken.
     final load = source.substring(source.indexOf('final numbers = _fetchDetailSeriesIds('));
     final shown = load.indexOf('await _showDetailTracksPlaybackStartsWith(described, fileInfo);');
@@ -140,5 +144,60 @@ void main() {
     expect(load.substring(0, load.indexOf('numbers.then(')), isNot(contains('await numbers')));
     expect(source, isNot(contains('await _detailSeriesIdsOf')));
     expect(source, isNot(contains('TrackPreferenceStore.saveAudio(target, language: language, title: track.title);')));
+  });
+
+  // Een server die de keuze zelf bewaart krijgt van de detailpagina alleen het
+  // gekozen veld, net als in de speler: de audiotaal blijft die van de server.
+  group('kiezen op de detailpagina van een Pleya Server', () {
+    const numbers = ExternalIds(tmdb: 95396, tvdb: 371980);
+    final onPlex = MediaItem(
+      id: 'e1',
+      backend: MediaBackend.plex,
+      kind: MediaKind.episode,
+      serverId: 'plex',
+      grandparentId: '4021',
+      grandparentGuid: 'plex://show/5d9c08254eefaa001f5daa1e',
+    );
+    final onPleya = MediaItem(
+      id: 'e2',
+      backend: MediaBackend.pleyaServer,
+      kind: MediaKind.episode,
+      serverId: 'pleya',
+      grandparentId: 'show-uuid',
+    );
+
+    test('een ondertitel kiezen neemt de audiotaal van de andere kopie niet mee', () async {
+      await _profile(remember: true);
+      await rememberDetailAudio(
+        onPlex,
+        MediaAudioTrack(id: 2, languageCode: 'nld', selected: false),
+        seriesIds: numbers,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 3));
+      await rememberDetailSubtitle(
+        onPleya,
+        MediaSubtitleTrack(id: 3, languageCode: 'eng', selected: false, forced: false),
+        seriesIds: numbers,
+        keepsOwn: true,
+      );
+      final own = await TrackPreferenceStore.read(onPleya);
+      expect((own?.hasAudio, own?.subtitleLanguage), (false, 'eng'));
+      // De serie zelf houdt beide keuzes, en het blijft een rij.
+      final shared = await TrackPreferenceStore.read(onPlex, seriesIds: numbers);
+      expect((shared?.audioLanguage, shared?.subtitleLanguage), ('nld', 'eng'));
+      expect(await TrackPreferenceStore.readAllForActiveScope(), hasLength(1));
+    });
+
+    test('ondertitels uit op een gewone server bewaart de hele keuze, zoals voorheen', () async {
+      await _profile(remember: true);
+      await rememberDetailAudio(
+        onPlex,
+        MediaAudioTrack(id: 2, languageCode: 'nld', selected: false),
+        seriesIds: numbers,
+      );
+      await rememberDetailSubtitle(onPlex, null, seriesIds: numbers);
+      final own = await TrackPreferenceStore.read(onPlex);
+      expect((own?.audioLanguage, own?.subtitlesOff), ('nld', true));
+    });
   });
 }

@@ -28,6 +28,47 @@ SubtitleTrack detailPlayerSubtitleTrack(MediaSubtitleTrack track) => SubtitleTra
   isForced: track.forced,
 );
 
+/// Stores a pick from the detail page as the series preference. [keepsOwn]
+/// is for a server that keeps the choice itself: only the field picked here
+/// is stored for it, as in the player, so the other field stays the server's.
+Future<void> rememberDetailAudio(
+  MediaItem target,
+  MediaAudioTrack track, {
+  ExternalIds? seriesIds,
+  bool keepsOwn = false,
+}) async {
+  final language = track.languageCode ?? track.language;
+  if (language == null || language.isEmpty) return;
+  await TrackPreferenceStore.saveAudio(
+    target,
+    language: language,
+    title: track.title,
+    seriesIds: seriesIds,
+    ownOnly: keepsOwn,
+  );
+}
+
+/// [track] null is subtitles off.
+Future<void> rememberDetailSubtitle(
+  MediaItem target,
+  MediaSubtitleTrack? track, {
+  ExternalIds? seriesIds,
+  bool keepsOwn = false,
+}) async {
+  if (track == null) {
+    await TrackPreferenceStore.saveSubtitle(target, off: true, seriesIds: seriesIds, ownOnly: keepsOwn);
+  } else if ((track.languageCode ?? track.language) case final language? when language.isNotEmpty) {
+    await TrackPreferenceStore.saveSubtitle(
+      target,
+      language: language,
+      title: track.title,
+      forced: track.forced,
+      seriesIds: seriesIds,
+      ownOnly: keepsOwn,
+    );
+  }
+}
+
 /// The audio and subtitle track ids playback of [item] starts with from the
 /// detail page, "off" being a null subtitle id, and whether a pick there is
 /// stored as the series preference ("per serie onthouden"): [TrackSelectionService]'s

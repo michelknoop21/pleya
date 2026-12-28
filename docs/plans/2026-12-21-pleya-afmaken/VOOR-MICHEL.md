@@ -29,7 +29,7 @@ Je start een sessie op je Mac, plakt de prompt en hoeft er niet bij te blijven.
 | P2 | Nu, in een eigen sessie | [Android, fase 4](prompts/android-fase-4-zonder-michel.md) | De sessie bouwt de Android-app, proeft hem op een nagebootste telefoon en tv en zet hem klaar naast de versie die er nu staat. Niemand krijgt een melding en de downloadknop verandert niet |
 | P4 | Wanneer het uitkomt | De controleprompt uit PR #721 | Rapport over de instellingen voor agents op je Mac; stuur dat terug |
 | P5 | Later, je krijgt de prompt | Metingen op de NAS voor thuis rechtstreeks kijken (C-07, fase 0) | Daarna kun je V21 beantwoorden |
-| P6 | Nu, zodra #903 en #904 gemerged zijn; de sessie controleert #904 zelf. In een eigen sessie | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | De sessie draait eerst drie proeven op een nagebootste Apple TV. Gaan die goed, dan maakt ze één build voor iPhone, iPad, Apple TV en Mac met alles van na build 473, zet hem met testtips in TestFlight en noemt je het buildnummer. Faalt de app in een proef, dan komt er geen build en krijg je een verslag. Na het uploaden doet ze ook de voorcontrole P7. Hierop wachten de toestelronde, de site en het openzetten van de nieuwe Android-versie |
+| P6 | Nu, zodra #903 gemerged is. In een eigen sessie | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | De sessie draait eerst drie proeven op een nagebootste Apple TV. Gaan die goed, dan maakt ze één build voor iPhone, iPad, Apple TV en Mac met alles van na build 473, zet hem met testtips in TestFlight en noemt je het buildnummer. Faalt de app in een proef, dan komt er geen build en krijg je een verslag. Na het uploaden doet ze ook de voorcontrole P7. Hierop wachten de toestelronde, de site en het openzetten van de nieuwe Android-versie |
 | P7 | Niet apart plakken: zit in P6 (stap 6a) | Voorcontrole op de Mac voor #899 (beeld-in-beeld op iPhone en iPad) | De sessie telt in log `jrn82` de meldingen -12903 en -17694 per reeks als ze dat log kan vinden, draait de RunnerTests (die moeten slagen) en draait ze nog eens zonder het herstel (dan moet de eerste falen). De uitslag staat in het verslag van P6. Daarna kan #899 gemerged worden; het herstel komt dan in de build na deze |
 | P8 | Na P6, zodra #903 gemerged is | [Kijken op meer toestellen, op je server](prompts/server-afspeelsessie.md) | De sessie zet de nieuwe versie van Pleya Server op de testserver, doet daar de ketencontroles en een proef in een echte browser, en stopt dan. Naar je echte server gaat ze alleen met [jouw eigen regel na de prompt](#ja-voor-de-echte-server); dan gebruikt ze de back-up die je server 's nachts zelf maakte, met een hersteltest op de testserver. De grens voor streamsessies verandert ze niet |
 
@@ -70,11 +70,11 @@ komt er geen build. Klopt bij een van de laatste twee proeven aantoonbaar het sc
 goede, dan gaat de sessie door en staat er "niet bewezen" in het verslag. Het verslag van de eerste ronde staat in
 #883 (V42).
 
-**Je kunt P6 plakken** zodra #903 (deze prompts) en #904 gemerged zijn. Je vroeg om één prompt voor alles; dit is hem. In de build
+**Je kunt P6 plakken** zodra #903 (deze prompts) gemerged is. Je vroeg om één prompt voor alles; dit is hem. In de build
 zitten: downloads bij een trage of weggevallen server (#888, #895), het filter Beschikbaar in de kijklijst (#890),
 een foutpagina van Plex (#891), de app-kant van de streamsessie per toestel (#898) en de audiotaal per serie
-(#900, #901 en #902, alle drie gemerged, en #904: een serie staat één keer in Taal en ondertitels en wissen
-wist alles; akkoord, volgt). **Niet in deze build:** het herstel voor beeld-in-beeld (#899). Dat wacht op de
+(#900, #901, #902 en #904, alle vier gemerged; met #904 staat een serie één keer in Taal en ondertitels en wist
+wissen alles). **Niet in deze build:** het herstel voor beeld-in-beeld (#899). Dat wacht op de
 voorcontrole, en die doet de sessie van P6 zelf, na het uploaden. **Werk daarna al je toestellen bij:** een
 toestel op de oude build kan je taalkeuzes via iCloud weer weggooien.
 
@@ -104,7 +104,7 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
   Het herstel staat in #899 en is nagekeken. Het wacht alleen nog op de voorcontrole P7, die in P6 zit. Het zit
   dus nog niet in de komende build.
 - **Audiotaal per serie.** Je meldde dat de volgende aflevering weer in het Engels begon. Het herstel staat in
-  #900, #901 en #902 (alle drie gemerged) en #904 (akkoord, volgt); ze gaan mee in P6. Er horen drie vragen
+  #900, #901, #902 en #904 (alle vier gemerged); ze gaan mee in P6. Er horen drie vragen
   bij: V41, V43 en V44.
 
   <a id="audiotaal-bijvangsten"></a>Je zei "Ook gelijk bouwen" over drie bijvangsten. Eén daarvan is gebouwd, twee
