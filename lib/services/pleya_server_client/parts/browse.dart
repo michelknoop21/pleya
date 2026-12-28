@@ -598,11 +598,19 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
     }
   }
 
-  /// Null hands the caller back to the generic episode-queue path, which builds
-  /// a queue from [fetchPlayableDescendants]. There is no server-side queue in
-  /// the protocol and pretending otherwise would put a second, weaker ordering
-  /// next to the one that already works.
-  Future<List<MediaItem>?> fetchClientSideEpisodeQueue(String seriesId) async => null;
+  /// Every episode of [seriesId] in the shared watch order, for the player's
+  /// next and previous episode. The protocol has no queue on the server, so the
+  /// list is the one [fetchPlayableDescendants] already reads, which holds only
+  /// what the server shows this profile. Null would mean a queue on the server
+  /// (Plex), and a play without a second source then has no next episode.
+  Future<List<MediaItem>?> fetchClientSideEpisodeQueue(String seriesId) async {
+    final episodes = [
+      for (final item in await fetchPlayableDescendants(seriesId))
+        if (item.kind == MediaKind.episode) item,
+    ];
+    sortEpisodesByWatchOrder(episodes);
+    return episodes;
+  }
 
   // ---------------------------------------------------------------------------
   // Hubs

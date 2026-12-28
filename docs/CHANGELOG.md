@@ -4,6 +4,29 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-28] Volgende aflevering bij een serie die via Pleya Server speelt
+
+Roadmap A-12, als herstel van een gemelde fout (dat mag de volgorde onderbreken). Unified impact: het gedeelde pad
+van de speler verandert niet; Pleya Server levert nu, net als Jellyfin, Emby en een lokale map, zelf de lijst met
+afleveringen aan dat pad.
+
+- **Oorzaak.** De speler haalt de volgende en de vorige aflevering uit een wachtrij. Plex houdt die op de server bij;
+  de andere backends geven de afleveringen van de serie via `fetchClientSideEpisodeQueue`. Pleya Server gaf daar
+  `null`, het antwoord dat "de wachtrij staat op de server" betekent, terwijl het protocol geen wachtrij kent. Er was
+  dus geen wachtrij: geen knop in de bediening, geen kaart bij de aftiteling of aan het eind, niet automatisch door
+  en geen vorige aflevering. Alleen een titel met twee bronnen werkte, omdat die de afleveringen zelf ophaalt.
+- **Herstel.** `PleyaServerClient.fetchClientSideEpisodeQueue` geeft de afleveringen die `fetchPlayableDescendants`
+  al las (bestaande routes, geen wijziging aan het protocol), in de gedeelde kijkvolgorde. De lijst wordt per
+  afspeelscherm één keer gelezen. Wat de server een profiel niet toont staat er niet in.
+- **Bekend.** Pleya Server geeft de app geen uitzenddatum per aflevering, dus Specials komen na de gewone seizoenen,
+  zoals bij een lokale map en bij downloads. Na de laatste gewone aflevering volgt daardoor de eerste Special.
+  Dat geldt nu ook als Pleya Server de gekozen bron van een titel met twee bronnen is; daar volgde eerst niets.
+- **Niet bewezen.** Of dit de melding over build 474 is staat niet vast: dat hangt af van het toestel en van hoe de
+  aflevering gestart is. Niet op een toestel bekeken en geen Pleya Verify gedraaid; de rij staat in de
+  [toestelcontroles](unified-2026-closure.md#toestelcontroles-bundel-1).
+- **Tests.** `test/pleya_server/pleya_server_next_episode_test.dart` (rood zonder het herstel) en
+  `test/services/episode_navigation_backends_test.dart` voor Plex en een lokale map, die al werkten.
+
 ## [2026-12-28] Vier kleine verbeteringen met een ja: wachtende start, Zoeken, taallijst en afmeldvraag
 
 REL-7 in het [plan voor alles wat open staat](plans/2026-12-28-alles-open/PLAN.md), eerste reeks. Roadmap A-12 en

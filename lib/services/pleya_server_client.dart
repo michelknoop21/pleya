@@ -16,6 +16,7 @@ import '../utils/continue_watching_merge.dart';
 import '../exceptions/identity_lookup_exceptions.dart';
 import '../exceptions/media_server_exceptions.dart';
 import '../media/download_resolution.dart';
+import '../media/episode_collection.dart';
 import '../media/external_rating.dart';
 import '../media/server_administration.dart';
 import '../media/server_authority_guard.dart';
