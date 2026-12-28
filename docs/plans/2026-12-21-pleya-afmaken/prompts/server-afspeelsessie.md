@@ -151,9 +151,29 @@ standaard; dat is de echte server. Gebruik ze niet zoals ze zijn.
   de opslag van de browser) en in `docs/pleya-protocol/v1/openapi.yaml` `listSessions` en `revokeSession`
   (`DELETE /sessions/{id}`). Vind je een onderdeel niet terug of werkt het anders: sla stap 3 over, meld de
   browserproef als open en zoek geen andere weg. Productie gaat dan niet door.
+
+  Vijf feiten, gelezen in de code van main `76378c435` en niet gedraaid. Lees elk na in de code; wijkt het af,
+  sla de browserproef over.
+  - **Origin** (`pleya_server/internal/api/origin.go`): toegestaan als `Origin` gelijk is aan schema plus `Host`
+    van dezelfde aanvraag. Met `Host: 127.0.0.1:18833` en `Origin: http://127.0.0.1:18833` klopt dat. Het schema
+    hoort erbij in `Origin`; stuur geen `X-Forwarded-Proto` mee. Een lege `Origin` wordt geweigerd.
+  - **`pleya.cookie_session`** is de tekst `1` (`pleya_web/src/lib/auth/tokens.ts`). Het is alleen een
+    aantekening; het herstel van de sessie draait op de cookie zodra `/info` `cookie_auth` meldt.
+    `pleya.signed_out` mag er niet staan; in een schone context is dat zo.
+  - **De sessielijst.** `GET /sessions` geeft per rij `id`, `device_name`, `created_at` en `current`
+    (`handlers_sessions.go`), geen `device_id`, en alleen actieve sessies van de eigen gebruiker. Namen zijn niet
+    uniek.
+  - **De cookie leeft standaard 30 dagen** (`refresh_token_ttl`, instelbaar van 1 tot 90 dagen). Hij is alleen
+    kort door het intrekken.
+  - **De grens:** `PATCH /pleya/v1/settings` met `{"max_stream_sessions": <getal>}`, een geheel getal van 1 tot
+    en met 32, met het accesstoken van een beheerder. Teruglezen met `GET /pleya/v1/settings`, veld
+    `max_stream_sessions.value`. Kwam de waarde eerst uit `.env`, dan staat zij na het terugzetten in de
+    database: zelfde getal, andere `source`. Zet dat in het verslag.
   1. Een script op de NAS (`ssh ... 'sh -s'`, zoals stap 4.2 van `bundel-1-g1-en-app-fixes.md`) vergelijkt eerst het server-ID, leest daar de
      testinlog en logt twee keer in op poort 8833 met `credential_mode` `cookie`, met `Host` en `Origin` van
-     `127.0.0.1:18833`, elk met een eigen `device_id` en een herkenbare toestelnaam voor deze proef.
+     `127.0.0.1:18833`, elk met een eigen `device_id` en een herkenbare toestelnaam voor deze proef, met een
+     willekeurig achtervoegsel. Lees direct na elke login op de NAS `GET /sessions` met het nieuwe accesstoken en
+     bewaar het `id` van de rij met `current` waar. Die twee id's zijn wat je later intrekt.
   2. Alleen de waarde van de cookie `pleya_refresh` gaat via `ssh` naar de standaardinvoer van het script op de
      Mac. De rest van het antwoord, met het accesstoken, blijft op de NAS en wordt niet getoond. De cookie komt
      nooit in een argument, een omgevingsvariabele, een bestand, de uitvoer of het log.
@@ -165,14 +185,18 @@ standaard; dat is de echte server. Gebruik ze niet zoals ze zijn.
      foutmelding, de pagina-inhoud of een antwoord van de server. Schermbeelden maak je alleen van de speler en
      van de melding.
   5. **Altijd opruimen, ook na een fout of afbreken** (`finally` in het script, en daarna nog een aparte stap):
-     trek vanaf de NAS beide sessies in op hun toestelnaam (`DELETE /sessions/{id}`) en lees de lijst van
-     sessies terug om te zien dat ze weg zijn. De cookie leeft anders zo lang als de server instelt, dat kan
-     weken zijn. Lukt het intrekken niet: schrijf het als eerste in het verslag.
+     trek vanaf de NAS precies de twee bewaarde id's in (`DELETE /sessions/{id}`), niet op naam. Lees de lijst
+     van sessies terug om te zien dat ze weg zijn. Heb je een id niet meer, zoek dan op de toestelnaam met het
+     achtervoegsel en verwacht per naam precies één rij; anders trek je niets in en meld je het. De opruimstap
+     heeft zelf een verse login nodig: sluit die af met `POST /auth/logout`, anders blijft er een derde sessie
+     staan. De cookie leeft anders 30 dagen. Lukt het intrekken niet: schrijf het als eerste in het verslag.
   6. Lukt het niet precies zo: sla stap 3 over en schrijf dat op; productie gaat dan niet door.
 - Stop de tunnel na punt 7 en verwijder de kopie van het script, ook als stap 3 halverwege stopte.
 - **De grens gaat altijd terug, ook na een fout.** Zodra punt 1 de grens op 1 heeft gezet, is terugzetten het
   eerste wat je doet als iets misgaat: via het beheer in de browser, en lukt dat niet, vanaf de NAS met de
-  testinlog via dezelfde route die Pleya Web gebruikt. Lees de waarde daarna terug vanaf de NAS. Staat hij niet
+  testinlog: `PATCH /pleya/v1/settings` met `{"max_stream_sessions": <de waarde van punt 1>}`, alleen op poort
+  8833 en pas na de vergelijking van het server-ID. Lees de waarde daarna terug vanaf de NAS met
+  `GET /pleya/v1/settings`, veld `max_stream_sessions.value`. Staat hij niet
   op de waarde van punt 1: schrijf het als eerste in het verslag.
 
 1. Noteer de waarde van `max_stream_sessions` op de testserver en zet hem op 1 (Pleya Web, beheer, instellingen
