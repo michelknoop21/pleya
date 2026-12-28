@@ -31,6 +31,7 @@ import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/pleya_server_client.dart';
 import 'package:pleya/theme/mono_theme.dart';
+import 'package:pleya/widgets/notice/notice_controller.dart';
 import 'package:provider/provider.dart';
 import 'package:pleya/utils/external_ids.dart';
 
@@ -50,9 +51,16 @@ MediaItem _episode({String show = 'show7', String title = 'Severance'}) => Media
 /// Een Pleya Server die de taalkeuze per account bewaart. [answer] is wat hij
 /// op een wisverzoek zegt; [cleared] houdt bij welke series hij moest wissen.
 class _PleyaServer implements PleyaServerClient {
-  _PleyaServer({this.account = 'acct', this.answer = true});
+  _PleyaServer({this.account = 'acct', this.answer = true, this.answered = true, this.keeps = true});
   final String account;
   final bool answer;
+
+  /// Of de server sinds de start al gezegd heeft wat hij kan, en of hij de
+  /// taalkeuze bewaart. Zolang hij niet antwoordde staat alles op "niet".
+  final bool answered;
+  final bool keeps;
+  @override
+  bool get identityCapabilitiesKnown => answered;
   final List<String> cleared = [];
 
   @override
@@ -70,7 +78,7 @@ class _PleyaServer implements PleyaServerClient {
     createdAt: DateTime(2026, 1, 1),
   );
   @override
-  ServerCapabilities get capabilities => const ServerCapabilities(trackPreferencePersistence: true);
+  ServerCapabilities get capabilities => ServerCapabilities(trackPreferencePersistence: answered && keeps);
   @override
   Future<bool> clearItemTrackPreference(String itemId, {String? expectedAccountId}) async {
     cleared.add(itemId);
@@ -184,6 +192,8 @@ void main() {
       const <String, PleyaProfileLanguagePreferences>{},
     );
     TrackPreferenceStore.deviceNameProvider = () async => 'Apple TV';
+    noticeController.debugReset(notify: false);
+    addTearDown(() => noticeController.debugReset(notify: false));
   });
 
   // A page that is disposed mid-load leaves its store reads in flight, and the
@@ -326,6 +336,33 @@ void main() {
     expect(server.cleared, ['show-uuid']);
     expect(await tester.runAsync(TrackPreferenceStore.readAllForActiveScope), hasLength(1));
     expect(find.text('Severance'), findsOneWidget);
+    expect(noticeController.visible.map((e) => e.notice.title), contains(t.states.errorTitle));
+  });
+
+  // Hercontrole 28 december 2026: zolang een bekende server nog niet
+  // antwoordde, staat "bewaart de keuze" ook op nee. Dat is geen reden om
+  // over te slaan: zijn keuze kwam dan later terug.
+  testWidgets('CONTROL U5 — de server antwoordde nog niet: de rij blijft en er volgt een melding', (tester) async {
+    final server = _PleyaServer(answered: false);
+    await tester.runAsync(_seriesOnTwoServers);
+    await _pumpPage(tester, server: server);
+    await _clearSeverance(tester);
+
+    expect(server.cleared, isEmpty);
+    expect(await tester.runAsync(TrackPreferenceStore.readAllForActiveScope), hasLength(1));
+    expect(find.text('Severance'), findsOneWidget);
+    expect(noticeController.visible.map((e) => e.notice.title), contains(t.states.errorTitle));
+  });
+
+  testWidgets('CONTROL U6 — de server antwoordde en bewaart de keuze niet: overslaan en lokaal wissen', (tester) async {
+    final server = _PleyaServer(keeps: false);
+    await tester.runAsync(_seriesOnTwoServers);
+    await _pumpPage(tester, server: server);
+    await _clearSeverance(tester);
+
+    expect(server.cleared, isEmpty);
+    expect(await tester.runAsync(TrackPreferenceStore.readAllForActiveScope), isEmpty);
+    expect(noticeController.visible, isEmpty);
   });
 
   // ────────────────────────────────────────────────────────────────

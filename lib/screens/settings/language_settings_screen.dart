@@ -238,13 +238,13 @@ class _LanguageSettingsScreenState extends State<LanguageSettingsScreen> {
     // A server this device no longer has, or is signed in to with another
     // account, cannot be asked and will not hand this choice back here. The
     // row must still go: skipping it is what keeps such a row removable.
-    if (client is! PleyaServerClient ||
-        client.connection.accountUserId != account ||
-        !client.capabilities.trackPreferencePersistence) {
-      return null;
-    }
+    if (client is! PleyaServerClient || client.connection.accountUserId != account) return null;
+    // Likewise one that answered and does not keep the choice. Until it has
+    // answered, "does not keep" only means nobody knows yet, and the row stays.
+    if (client.identityCapabilitiesKnown && !client.capabilities.trackPreferencePersistence) return null;
     return () async {
-      if (!identical(manager?.getClient(ServerId(serverId!)), client)) {
+      if (!client.capabilities.trackPreferencePersistence ||
+          !identical(manager?.getClient(ServerId(serverId!)), client)) {
         throw StateError('Server preference is unavailable');
       }
       if (storage.activeUserScope() != scope) throw StateError('Profile changed');
