@@ -21,8 +21,9 @@ onder [Niet geverifieerd](#niet-geverifieerd).
    EPUB, PDF, strips en audio. [1, 2, 16]
 4. Bij twee toestellen wint de nieuwste tijdstempel en wordt een oudere schrijfactie geweigerd. [17, 23, 36]
 5. De gedeelde formaatset is EPUB, PDF en CBZ. [7, 11, 34, 35, 43]
-6. De leesbibliotheken van Readium zijn vrij te gebruiken in een gesloten app. De servers zelf zijn
-   alleen voorbeeld; hun code nemen we niet over. [7, 28, 32, 33, 45]
+6. De leesbibliotheken van Readium hebben een BSD-3-licentie. [28, 34, 35] Of en hoe dat past bij Pleya,
+   dat zelf onder GPL-3.0 valt en in de App Store komt, is onze inschatting en gaat mee in de vragen aan
+   de jurist. De servers zelf gebruiken we als voorbeeld; hun code nemen we niet over.
 
 ## Identiteit en matching
 
@@ -32,7 +33,7 @@ onder [Niet geverifieerd](#niet-geverifieerd).
 | --- | --- | --- | --- |
 | Calibre | Eigen database; een record met meerdere formaten [40, 42] | Leest bij toevoegen | Zoekt op ISBN voor titel en auteur [41] |
 | Kavita | Serienaam; geen match is een nieuwe serie [5] | Wint van de bestandsnaam; leest serie, volgnummer en ISBN uit de EPUB [5, 6, 9] | Alleen in de betaalde dienst [10] |
-| Komga | Map is serie, bestand is boek [13] | ComicInfo, EPUB, ISBN ook uit een streepjescode [13] | Geen ingebouwde |
+| Komga | Map is serie, bestand is boek [13] | ComicInfo, EPUB, ISBN ook uit een streepjescode [13] | Geen ingebouwde, voor zover gelezen |
 | Audiobookshelf | Map of bestand; valt terug op het bestandsnummer op schijf [20] | Audiotags, bijbestanden, eigen gegevensbestand, in een instelbare rangorde [21] | Meerdere, met een drempel op gelijkenis [22] |
 | Jellyfin | Pad in de bibliotheek | EPUB ingebed; andere formaten met een bijbestand [37] | Open Library en andere [37, 38] |
 | KOReader | Gedeeltelijke hash van de inhoud [30] | n.v.t. | n.v.t. |
@@ -41,7 +42,7 @@ onder [Niet geverifieerd](#niet-geverifieerd).
 
 - Drie lagen: **werk** (titel, auteurs met rol, reeks met decimaal volgnummer), **editie** (een uitgave
   in een vorm, met een lijst kenmerken zoals ISBN) en **bestand** (pad, grootte, wijzigingstijd, hash,
-  formaat). Geen van de servers heeft dit volledig; Calibre (een boek, meerdere formaten) en
+  formaat). Geen van de gelezen servers heeft dit volledig, voor zover gelezen; Calibre (een boek, meerdere formaten) en
   Audiobookshelf (audio plus een e-book onder een item) zijn de ondergrens. [24, 42]
 - Volgnummers zijn decimaal, met een los weergavelabel, zoals bij Komga en Calibre. [14, 42]
 - Rollen zijn een lijst van persoon en rol, met vertaler en voorlezer. [6, 25]
@@ -117,8 +118,9 @@ Readarr is in 2025 gestopt omdat zijn ene metadatabron onbruikbaar werd. Leun du
 De scanner herkent op inhoud en niet alleen op extensie: een zip met alleen afbeeldingen is een strip,
 een zip met het kenmerk van een EPUB is een boek. [13]
 
-**Beveiligde boeken.** Calibre opent ze niet. Geen van de onderzochte servers ontsleutelt zelf. De
-gangbare lijn is herkennen, melden, niet ontsleutelen. [40, 46]
+**Beveiligde boeken.** Calibre opent ze niet. [40] Geen van de onderzochte servers ontsleutelt zelf,
+voor zover gelezen. [46] Dat de gangbare lijn herkennen, melden en niet ontsleutelen is, is onze
+samenvatting; de juridische kant is niet getoetst.
 
 ## Lezers en licenties
 
@@ -131,12 +133,25 @@ gangbare lijn is herkennen, melden, niet ontsleutelen. [40, 46]
 | iPhone, iPad, Android | `flutter_readium` | BSD-3 [35, 63] | Jong (versie 0.2); kent EPUB, PDF, CBZ en audio; geen macOS [35] |
 | iPhone, iPad, Android | Readium Swift en Kotlin via een eigen koppeling | BSD-3 [34] | Het alternatief als de Flutter-koppeling te jong blijkt |
 | Alle platforms | `pdfrx` voor PDF | MIT [66] | Actief onderhouden; noemt tvOS niet |
-| macOS | De weblezer in een webvenster | BSD-3 | Readium heeft geen macOS-lezer en plant er geen [34, 35] |
+| macOS | De weblezer in een webvenster | BSD-3 [28] | Readium heeft geen macOS-lezer en plant er geen [34, 35] |
 | tvOS | Geen lezer voor gewone tekst | n.v.t. | Readium kent alleen iOS [34] |
 
-Licentieregel: BSD, MIT en Apache zijn bruikbaar met naamsvermelding. Code onder GPL, AGPL of LGPL
-(Kavita, calibre-web, KOReader en zijn syncserver, `flureadium`) nemen we niet over in de clients. Een
-protocol nabouwen mag. [7, 32, 33, 45, 63]
+**Wat de licenties voor Pleya betekenen.** Onze inschatting, geen juridisch advies. De licenties zelf
+zijn nagelezen [7, 28, 32, 33, 45, 63]; de uitleg hieronder niet.
+
+- Pleya valt zelf onder GPL-3.0 (het bestand `LICENSE` in de repo). Pleya is dus geen gesloten app.
+- **BSD, MIT en Apache-2.0** gelden als verenigbaar met GPL-3.0. Zulke bibliotheken mogen mee, met
+  naamsvermelding en de licentietekst in de app.
+- **GPL-3.0** (Kavita, calibre-web) is dezelfde licentie als die van Pleya. Juridisch staat dat
+  overnemen niet in de weg. We doen het toch niet: het is andere techniek, en we gebruiken die projecten
+  als voorbeeld. Een protocol nabouwen mag.
+- **LGPL-3.0** (`flureadium`) is verenigbaar met GPL-3.0. Het bezwaar is praktisch: de BSD-versie van
+  hetzelfde pakket bestaat, en elke extra licentievoorwaarde telt mee in de vraag hieronder.
+- **AGPL-3.0** (KOReader en zijn syncserver) stelt een extra eis bij gebruik over een netwerk. Code
+  daaruit nemen we niet over in de server of de clients zonder antwoord van de jurist.
+- **Vraag voor de jurist, niet getoetst:** hoe een app onder GPL-3.0 met deze bibliotheken in de App Store
+  mag staan, en wat een latere betaalde versie daaraan verandert. Dat sluit aan op de vragen die al
+  klaarliggen.
 
 ## Het advies
 
@@ -154,13 +169,15 @@ protocol nabouwen mag. [7, 32, 33, 45, 63]
 6. **Lezers:** web met de ts-toolkit en pdf.js; iPhone, iPad en Android met `flutter_readium` als de proef
    slaagt; de Mac via de weblezer; geen lezer op tv in golf 1.
 7. **De proef beantwoordt drie vragen:** werkt de ts-toolkit in SvelteKit, is de Flutter-koppeling
-   volwassen genoeg op iPhone en Android, en wat doen we op macOS.
-8. **API:** de eigen API blijft de hoofdweg, met een manifest per boek voor de eigen lezers. OPDS en
+   volwassen genoeg op iPhone en Android, en wat doen we op macOS. De proef blijft op een eigen branch.
+8. **Poorten.** De meting op echte toestellen en het besluit om het boekenvenster te openen blijven bij
+   Michel. Dit onderzoek verandert daar niets aan.
+9. **API:** de eigen API blijft de hoofdweg, met een manifest per boek voor de eigen lezers. OPDS en
    KOSync komen na golf 2. De Kobo-koppeling niet. [39, 71]
-9. **Externe bronnen:** later, als apart besluit. Dan Open Library eerst, altijd via de server en nooit
+10. **Externe bronnen:** later, als apart besluit. Dan Open Library eerst, altijd via de server en nooit
    rechtstreeks vanuit een client. Geen Google Books en geen ComicVine zolang de voorwaarden een betaalde
    app uitsluiten.
-10. **Niet doen:** beveiliging verwijderen, scripts uit boeken uitvoeren, bestanden van de gebruiker
+11. **Niet doen:** beveiliging verwijderen, scripts uit boeken uitvoeren, bestanden van de gebruiker
     wijzigen of verwijderen bij het inlezen, voortgang wissen na een vervangen bestand.
 
 **Unified impact:** de lezer verschilt per platform, het positiemodel en de voortgangsroute zijn gelijk.
@@ -174,7 +191,10 @@ boeken en veranderen niet.
 - De onderhoudsstatus van epub.js in jaren en commits.
 - De datalicentie van Open Library en de voorwaarden van Hardcover en Audible.
 - Hoe Kavita zijn onderdelen intern noemt in de huidige versie; de gelezen bron is een oudere commit.
-- De juridische duiding van het omzeilen van beveiliging en van LGPL in een app uit de App Store.
+- De juridische duiding van het omzeilen van beveiliging, en van BSD, MIT, Apache, LGPL en AGPL in een
+  app onder GPL-3.0 in de App Store. Dat is een vraag voor de jurist.
+- Dat Komga geen ingebouwde externe bronnen heeft, en dat geen van de servers een volledig model van
+  werk en editie heeft: aangenomen, niet uitputtend nagelezen.
 - Het herstel van een positie via de tekst eromheen: dat is de bedoeling van het model, een uitwerking
   is niet in broncode nagelezen.
 - De documentatiesite van Audiobookshelf gaf alleen navigatie terug; daarom is de broncode gebruikt.

@@ -1,7 +1,6 @@
 # Plan: alles wat open staat
 
-Roadmap: regie. Datum: 28 december 2026. Status: voorstel van een werkvolgorde, nog niet nagekeken
-door een onafhankelijke reviewer.
+Roadmap: regie. Datum: 28 december 2026. Status: voorstel van een werkvolgorde.
 
 **[`docs/ROADMAP.md`](../../ROADMAP.md) blijft de autoriteit voor volgorde en prioriteit.** De stand
 van elk werkpakket staat in de registers en in de
@@ -17,12 +16,20 @@ Dit plan **vervangt als werkvolgorde** het
 
 ## Context
 
-Michel vroeg op 28 december 2026 drie dingen:
+Michel typte op 28 december 2026, in deze volgorde:
 
-1. "Ja maak een plan voor alles wat nog open staat".
+1. "Ja maak een plan voor alles wat nog open staat". Dat is de aanleiding voor dit plan.
 2. "Kijk ook naar grote opensource projecten hoe we om moeten gaan met matching en voortgang van boeken
-   en verschillende formaten van boeken qua extensies."
-3. Over de open vragen: "Doe ondersoek naar wat het beste antwoord is en beantwoord ze dan zelf".
+   en verschillende formaten van boeken qua extensies." Dat is de aanleiding voor het boekenonderzoek.
+3. "Ga door met het plan".
+4. "36 vragen moet joj zo goed mogelijk voor mij beantwoorden". Dat gaat over de 36 vragen over de app.
+5. "Doe ondersoek naar wat het beste antwoord is en beantwoord ze dan zelf". Dat typte hij nadat de regie
+   voorlopige antwoorden op de 36 appvragen had gegeven en had aangekondigd de vragen over de server en
+   over boeken op dezelfde manier te beantwoorden.
+
+De 36 appvragen vallen dus onder zijn opdracht. De andere 39 antwoorden (server, boeken, onderzoek) gaf
+de regie in dezelfde lijn. Dat is haar lezing en is niet apart door hem bevestigd. Hij kan elk antwoord
+terugdraaien.
 
 De regie liet zes onderzoeken doen: de server, de app, de e-books, de opensourceprojecten, en de
 antwoorden voor server en app. Dit plan voegt ze samen. Er waren twee plannen van 21 december. Het
@@ -77,16 +84,19 @@ Omvang: klein is uren tot een dag, middel is dagen, groot is een week of meer.
 
 ## Spoor 1: naar de eerste publieke release
 
-De eerste publieke release is de app met Plex, Jellyfin en lokaal, in de App Store, **gratis**
-([App 1](ANTWOORDEN.md#app-36)). Hieronder staat wat de documenten zelf blokkerend noemen, in volgorde.
+De eerste publieke release is de app met Plex, Jellyfin en lokaal, in de App Store. **Werkaanname:** hij
+is gratis en heeft geen aankoop in de app ([App 1](ANTWOORDEN.md#app-36)). Daar wordt op gepland en
+gebouwd. Prijs en Free of Pro bevestigt Michel zelf voor het indienen (REL-14). De site zegt nu "gratis
+tijdens de beta" en belooft dat de prijs ruim voor het einde van de beta bekend is; of de eerste publieke
+release nog beta heet, hoort bij die bevestiging. Hieronder staat wat de documenten zelf blokkerend noemen, in volgorde.
 
 | Stap | Wat | Omvang | Poort ervoor | Bewijs erna | Wie | ID |
 | --- | --- | --- | --- | --- | --- | --- |
 | REL-1 | De proef van 5 minuten: sluit Menu het spelerpaneel op de Apple TV | klein | geen | goed of fout, met datum, build en toestel | eigenaar | A-11 (PLR6) |
 | REL-2 | De build na 474 naar TestFlight, met #899 en #908 | klein | de drie proeven op een nagebootste Apple TV | verslag en buildrecord met tag | Mac-sessie | REG-03 |
-| REL-3 | Tussenronde op toestellen: deel A, B, C, D, H en I van de [toestelronde](../2026-12-21-pleya-afmaken/TOESTELRONDE.md), de lijst voor de Mac, en de hardwareronde P7 | groot | REL-2 | per rij goed of fout, met build en toestel | eigenaar | A-22, A-18a, P7 (S15.6) |
+| REL-3 | Tussenronde op toestellen, op de build na 474: deel A, B, C, D, H en I van de [toestelronde](../2026-12-21-pleya-afmaken/TOESTELRONDE.md), de lijst voor de Mac, en de hardwareronde P7. Stap A1 en deel H kunnen al op build 474. In dezelfde ronde: de boekenmeting op iPhone, Apple TV en Mac (B1) | groot | REL-2; voor de boekenmeting de voormeting van B1 | per rij goed of fout, met build en toestel | eigenaar | A-22, A-18a, P7 (S15.6) |
 | REL-4 | Rechten en profielen afmaken: geleend is alleen kijken; K3 en K4 voor de release | middel | geen (App 7 en 8) | gerichte tests, negatieve controle, eigen aanvalsgerichte review | cloudsessie | A-02 |
-| REL-5 | Inlogscherm iPhone volgens voorstel I10 | middel | geen (App 6) | eigen aanvalsgerichte review, Pleya Verify met beeld; nagaan wat tv en tablet tonen | cloudsessie, Mac-sessie voor Verify | A-09 |
+| REL-5 | Inlogscherm iPhone volgens voorstel I10, als werkaanname | middel | Michel heeft de twee beelden naast elkaar gezien (een minuut) of zegt dat de regie mag kiezen. Tot dan blijft northstar 17 het goedgekeurde ontwerp (App 6) | eigen aanvalsgerichte review, Pleya Verify met beeld; nagaan wat tv en tablet tonen | cloudsessie, Mac-sessie voor Verify | A-09 |
 | REL-6 | De open iPhone-schermen 10, 11, 12, 13 en 20 | groot | REL-4 en REL-5 lopen eerst (een implementatie per stroom) | bundelreview, Pleya Verify met beeld, visuele beoordeling | cloudsessie, Mac-sessie voor Verify | A-08, A-10 |
 | REL-7 | Kleine verbeteringen met een ja: App 12, 14 tot en met 21; Emby op de privacypagina (App 35) | klein per stuk | het antwoord in [ANTWOORDEN](ANTWOORDEN.md) | per branch tests en waar nodig Verify met beeld | cloudsessie | A-12, A-13, A-08, A-10, E-04 |
 | REL-8 | Koppelingen: de pakketcontrole weer groen en de beveiligingsmeldingen uitgezocht | klein | toegang tot de meldingen | groene controle; verslag van de meldingen | cloudsessie | A-26 |
@@ -94,8 +104,8 @@ De eerste publieke release is de app met Plex, Jellyfin en lokaal, in de App Sto
 | REL-10 | De jurist benaderen; de toets is binnen voor het indienen | extern | REL-9 | de antwoorden | eigenaar | E-02, E-05 |
 | REL-11 | Een fixronde op wat in REL-3 fout ging, met herbewijs van alleen dat | middel | uitslag van REL-3 | per fix een negatieve controle | cloudsessie, Mac-sessie | A-18 |
 | REL-12 | De finale versie: een commit, een build, het versierecord | klein | de releasepoort uit de [closure](../../unified-2026-closure.md) is waar | versierecord | Mac-sessie | REG-03, A-18 |
-| REL-13 | Korte slotronde op de finale versie: alleen wat veranderde plus een rooktest per toestel | klein | REL-12 | per rij goed of fout | eigenaar | A-22, A-18 |
-| REL-14 | Privacylabels en indienen bij Apple | klein | REL-10 en REL-13; de invullijst van de regie | goedkeuring van Apple | eigenaar | E-02, E-04 |
+| REL-13 | Slotronde op de finale versie: alles wat sinds de tussenronde is gebouwd (REL-4 tot en met REL-7 en REL-11), per scherm, plus een rooktest per toestel | middel | REL-12 | per rij goed of fout | eigenaar | A-22, A-18 |
+| REL-14 | Prijs en Free of Pro bevestigen; privacylabels en indienen bij Apple | klein | REL-10 en REL-13; de invullijst van de regie | goedkeuring van Apple | eigenaar | E-02, E-04 |
 | REL-15 | Site en storetekst, passend bij de versie die uit is | middel | REL-14 | de site staat live | Mac-sessie | E-04 |
 
 Niet in dit pad, volgens de antwoorden: aankoop en herstel (E-03), de prijs (E-01), F9 voor iPad en
@@ -112,13 +122,13 @@ niet op, behalve P7.
 
 | Bundel | Wat | Omvang | Poort ervoor | Bewijs erna | Wie | ID |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4 | Wat op `main` staat naar de echte server: grens per toestel, web-app, ondertitelherstel | klein | volledige proef op de testserver, geoefende terugweg, back-up van hooguit 24 uur, hersteltest, **ja van Michel** | controles na uitrol; daarna twee toestellen tegelijk en deel G van de toestelronde | Mac-sessie, eigenaar | S14.8, S7.7 (C-05) |
+| 4 | Wat op `main` staat naar de echte server: grens per toestel, web-app, ondertitelherstel | klein | volledige proef op de testserver, de lichte terugweg geoefend (terug naar de vorige versie zolang de database niet is bijgewerkt; de volledige terugweg is sinds 23 december niet meer geoefend), back-up van hooguit 24 uur, hersteltest, **ja van Michel** | controles na uitrol; daarna twee toestellen tegelijk en deel G van de toestelronde | Mac-sessie, eigenaar | S14.8, S7.7 (C-05) |
 | 5 | Bewijsronde op de testserver, geen nieuwe code: de regels die alleen op bewijs wachten | middel | testserver gezond; voor de scanmeting het antwoord op Server 2 | per regel datum, versie en verwijzing naar het bewijs; een fout wordt een gewone herstel-PR | Mac-sessie | C-05, C-08 |
 | 6 | Kleine bouwrest: reis 9 als vaste proef, opruimen van verlopen voorstellen, de lopende herreviews, de vangregel voor afleveringen, lijsten delen in de app, de foutcode in het contract | middel | niets open in de server/web-stroom; het app-deel afgestemd met de app-stroom; voor de foutcode een klein additief venster | bundelreview, groene checks; uitrol met de poort van bundel 4 | cloudsessie; Mac-sessie voor de uitrol | S18.6, S16.3, S16.5, S13.3, S28.1, S28.2, S28.7, S19.4, S15.3 |
 | 6b | Geluidssterkte: alleen het meetdeel, standaard uit | middel | bundel 6 gemerged | servertests; een meting op de testserver; aanzetten op de echte server blijft bij Michel | cloudsessie, Mac-sessie | C-04 (D3, D4) |
 | 7 | Serverpakketten bijwerken (#833) | klein | review en proef op de testserver; eigen stap na bundel 4; **ja van Michel** | uitrol met de volle poort | cloudsessie, Mac-sessie, eigenaar | A-26 |
-| 8 | S28 golf 3: hoofdstukken, plaatjes bij het spoelen (schakelaar uit), alfabetbalk, bladeren per map, de datum van de nieuwste aflevering. Daarna intro overslaan via hoofdstuknamen | groot | bundel 6 gemerged; venstervoorstel met akkoorde aanvalsgerichte review, vastgelegd in de masterlijst. Het voorstel wordt tijdens bundel 6 al geschreven | eigen aanvalsgerichte review voor mappen, tellingen en spoelplaatjes; testserver; uitrol met de volle poort; toestel | cloudsessie, Mac-sessie, eigenaar | S28.10 tot S28.13 (C-08); intro overslaan is nieuw werk |
-| 9 | S28 golf 4 en 5: ondertitels zoeken in variant A, metadata bewerken in de app, castfoto's bij een eenduidige naam, de rij extra's uit lokale mappen | groot | een venster per golf; voor de echte proef van ondertitels de sleutel van Michel | als bundel 8; ondertitels zoeken blijft uit in elke versie voor anderen | cloudsessie, Mac-sessie, eigenaar | S28.15, S28.14, S28.5 (C-08); extra's is nieuw werk |
+| 8 | S28 golf 3: hoofdstukken, plaatjes bij het spoelen (schakelaar uit), alfabetbalk, bladeren per map, de datum van de nieuwste aflevering. Daarna intro overslaan via hoofdstuknamen | groot | bundel 6 gemerged; venstervoorstel met akkoorde aanvalsgerichte review, vastgelegd in de masterlijst. Het voorstel wordt tijdens bundel 6 al geschreven. Intro overslaan heeft eerst een eigen roadmapdiff en een regel in de masterlijst nodig | eigen aanvalsgerichte review voor mappen, tellingen en spoelplaatjes; testserver; uitrol met de volle poort; toestel | cloudsessie, Mac-sessie, eigenaar | S28.10 tot S28.13 (C-08); intro overslaan is nieuw werk |
+| 9 | S28 golf 4 en 5: ondertitels zoeken in variant A, metadata bewerken in de app, castfoto's bij een eenduidige naam, de rij extra's uit lokale mappen | groot | een venster per golf; voor de echte proef van ondertitels de sleutel van Michel; de rij extra's heeft eerst een eigen roadmapdiff en een regel in de masterlijst nodig | als bundel 8; ondertitels zoeken blijft uit in elke versie voor anderen | cloudsessie, Mac-sessie, eigenaar | S28.15, S28.14, S28.5 (C-08); extra's is nieuw werk |
 | 10 | Afsluiten: S16 sluiten met twee benoemde resten, de passkeyregel (Server 5), de back-up buiten huis, de vensters sluiten, de vier webschermen laten beoordelen, alle reizen groen, de proef zonder Plex op de testserver | groot | de toestelronde en P7; de keuze van Michel voor de back-up; voor de passkeyregel een akkoorde aanvalsgerichte review | de masterlijst zonder bezige regels: elke regel gereed met bewijs, vervallen met reden, of geblokkeerd met reden | alle drie | S16, S25.7, S8.7, P6, S15.2, S15.5, S15.7, S15.8 |
 
 **Later, elk met een eigen besluit:** thuis rechtstreeks kijken (C-07, na de metingen en de keuze van
@@ -148,26 +158,32 @@ Uitgangspunten, uit de [antwoorden](ANTWOORDEN.md#e-books-en-audioboeken-15) en 
 - **Waar.** Eerst browser, iPhone en iPad. Daarna Android. Op de Mac via de weblezer. Geen lezer op tv
   in golf 1. Eerst alleen online.
 - **Unified impact.** Boeken komen alleen van Pleya Server. Plex, Jellyfin, Emby en lokale mappen
-  leveren geen boeken. Een app die boeken niet kent verbergt de bibliotheek; dat bewijst de meting.
+  leveren geen boeken. Een app die boeken niet kent hoort de bibliotheek te verbergen; dat moet de
+  meting op echte toestellen bewijzen.
+- **Twee poorten blijven bij Michel.** De meting op echte toestellen, en het afzonderlijke besluit om
+  het boekenvenster te openen (DEC-183). Geen reviewer en geen bouwer sluit die poorten.
 
 **Nu, als voorbereiding (documenten en een proef, geen venster open)**
 
 | Bundel | Wat | Omvang | Poort ervoor | Bewijs erna | Wie | ID |
 | --- | --- | --- | --- | --- | --- | --- |
 | B0 | De oude branch herijken tegen `main`: wat blijft, wat vervalt, wat mist. De ontwerpindex bijwerken | klein | geen | onafhankelijke review van de documenten | cloudsessie | D-01, D-02 |
-| B1 | De meting: toont een app die boeken niet kent een boekenbibliotheek nergens? Eerst op nagebootste toestellen met een releasebuild; echte toestellen in de toestelronde | klein | de testserver; nooit de echte server | schermbeelden en een verslag met de vier meetpunten per platform | Mac-sessie; eigenaar in de toestelronde | C-03 (S3, de meting heeft nog geen regel) |
-| B2 | Het venstervoorstel voor boeken, bijgewerkt met model, formaten, identiteit en voortgang hierboven; het besluit over de sterke controlewaarde; de melding voor een beveiligd boek | middel | B0 | **aanvalsgerichte review akkoord.** Die review beslist ook of het bewijs van B1 volstaat, niet de bouwer | cloudsessie | C-03 (S3, S6) |
-| B2p | De lezerproef, met drie vragen: werkt de ts-toolkit in SvelteKit, is de Flutter-koppeling volwassen genoeg, wat doen we op macOS. De proef beantwoordt ook hoe de weblezer inlogt en hoe een boek afgeschermd wordt getoond | middel | geen; tegen een proefboek dat we zelf maken | verslag met een keuze per platform; vraagt de uitkomst iets dat niet alleen toevoegt, dan gaat het naar Michel | cloudsessie; Mac-sessie voor het toesteldeel | S12.2, D-01 |
+| B1 | De meting: toont een app die boeken niet kent een boekenbibliotheek nergens? Een Mac-sessie doet een voormeting op nagebootste toestellen met een releasebuild. Dat is voorbereiding en sluit de poort niet. De meting zelf is op een echte iPhone, Apple TV en Mac, in de toestelronde (REL-3) | klein | de testserver, nooit de echte server; voor echte toestellen een apart bereikbaar testadres | schermbeelden en een verslag met de vier meetpunten per platform, van echte toestellen | Mac-sessie voor de voormeting; **eigenaar** voor de meting | C-03 (S3). De meting heeft nog geen regel in de masterlijst; of die er komt is een besluit van Michel |
+| B2 | Het venstervoorstel voor boeken, bijgewerkt met model, formaten, identiteit en voortgang hierboven; het besluit over de sterke controlewaarde; de melding voor een beveiligd boek | middel | B0 | aanvalsgerichte review akkoord. Het voorstel schrijven opent geen venster | cloudsessie | C-03 (S3, S6) |
+| B2p | De lezerproef, met drie vragen: werkt de ts-toolkit in SvelteKit, is de Flutter-koppeling volwassen genoeg, wat doen we op macOS. De proef beantwoordt ook hoe de weblezer inlogt en hoe een boek afgeschermd wordt getoond | middel | geen; tegen een proefboek dat we zelf maken. De proef blijft op een eigen branch en wordt niet gemerged; hij telt niet als implementatie in een stroom | verslag met een keuze per platform; vraagt de uitkomst iets dat niet alleen toevoegt, dan gaat het naar Michel | cloudsessie; Mac-sessie voor het toesteldeel | S12.2, D-01 |
 
-**Bouwen, na serverbundels 4 tot en met 6**
+**Bouwen, na de meting op echte toestellen, het ja van Michel op het venster, en serverbundel 8**
+
+Elke uitrol van een boekenbundel naar de echte server vraagt de volle poort en een eigen ja van Michel
+(harde grens 1).
 
 | Bundel | Wat | Omvang | Poort ervoor | Bewijs erna | Wie | ID |
 | --- | --- | --- | --- | --- | --- | --- |
-| B3 | Server: boekencatalogus. Tabellen, het lezen van EPUB, PDF en CBZ met grenzen, de scanner per soort, lijst en detail, cover en bestand, de vlag | groot | B1 binnen en B2 akkoord, dan is het venster open (alleen additief) en vastgelegd in de masterlijst; serverbundels 4 tot en met 6 klaar | servertests met zelfgemaakte boeken, negatieve controles op kwaadaardige bestanden, bestaande scannertests ongewijzigd groen, contractcontroles; eigen aanvalsgerichte review; testserver met een echt boek | cloudsessie; Mac-sessie voor de testserver; ja van Michel voor de echte server | S3.1 tot S3.6 |
-| B4 | Server: covers op de maatladder en zoeken op titel, auteur en reeks | middel | B3 | servertests; zoektijden op de testserver | cloudsessie, Mac-sessie | S4.5, S5.4 |
-| B5 | Web: boeken bekijken en downloaden | middel tot groot | B3, en B4 voor zoeken | componenttests, browsertests, schermbeelden naast het goedgekeurde ontwerp | cloudsessie; eigenaar kijkt een keer mee | S9.1 tot S9.4 |
-| B7 | Server: leespositie, "Verder lezen", manifest per boek, toestelnaam | groot | B3, B2p; het venster voor deze pakketten langs dezelfde weg als B2 | servertests op de regels voor een oudere stand en een vervangen bestand; eigen aanvalsgerichte review | cloudsessie, Mac-sessie | S6.2 tot S6.5 |
-| B8 | Web: de lezer. Eerst EPUB, dan PDF, dan CBZ | groot | B5, B7 | de positie reist heen en terug tussen twee browsers; toetsenbord; schermbeelden naast het ontwerp | cloudsessie; eigenaar leest een hoofdstuk op de testserver | S12.3, S9.4 |
+| B3 | Server: boekencatalogus. Tabellen, het lezen van EPUB, PDF en CBZ met grenzen, de scanner per soort, lijst en detail, cover en bestand, de vlag | groot | B1 volledig binnen, met het deel op echte toestellen uit de toestelronde (iPhone, Apple TV en Mac); B2 akkoord; **Michel heeft het boekenvenster geopend** en het staat in de masterlijst; serverbundels 4 tot en met 6 en bundel 8 klaar | servertests met zelfgemaakte boeken, negatieve controles op kwaadaardige bestanden, bestaande scannertests ongewijzigd groen, contractcontroles; eigen aanvalsgerichte review; testserver met een echt boek | cloudsessie; Mac-sessie voor de testserver; ja van Michel voor de echte server | S3.1 tot S3.6 |
+| B4 | Server: covers op de maatladder en zoeken op titel, auteur en reeks | middel | B3 | servertests; zoektijden op de testserver | cloudsessie, Mac-sessie; ja van Michel voor de echte server | S4.5, S5.4 |
+| B5 | Web: boeken bekijken en downloaden | middel tot groot | B3, en B4 voor zoeken | componenttests, browsertests, schermbeelden naast het goedgekeurde ontwerp | cloudsessie; eigenaar kijkt een keer mee en geeft het ja voor de echte server | S9.1 tot S9.4 |
+| B7 | Server: leespositie, "Verder lezen", manifest per boek, toestelnaam | groot | B3, B2p; het venster voor deze pakketten, geopend door Michel | servertests op de regels voor een oudere stand en een vervangen bestand; eigen aanvalsgerichte review | cloudsessie, Mac-sessie; ja van Michel voor de echte server | S6.2 tot S6.5 |
+| B8 | Web: de lezer. Eerst EPUB, dan PDF, dan CBZ | groot | B5, B7 | de positie reist heen en terug tussen twee browsers; toetsenbord; schermbeelden naast het ontwerp | cloudsessie; eigenaar leest een hoofdstuk op de testserver en geeft het ja voor de echte server | S12.3, S9.4 |
 | B9 | App: boekenbron en catalogus op iPhone en iPad, overgezet naar een verse branch | groot | B3 en B4 op de testserver; de app-stroom heeft geen releasewerk dat wacht | tests tegen de nagebootste server, Pleya Verify met beeld; controle dat tv en Mac de bibliotheek niet als bestemming tonen | cloudsessie, Mac-sessie, eigenaar | S14.4 tot S14.6, D-01 |
 | B10 | App: de echte lezer op iPhone en iPad. Eerst EPUB, dan PDF, dan CBZ | groot | B7, B2p | de positie reist tussen web en iPhone; Verify met beeld; een echt boek op een echte iPhone | cloudsessie, Mac-sessie, eigenaar | D-01, D-02 |
 | B11 | Het scherm boekeninstellingen: ontwerp, akkoord, bouw | middel | ontwerpakkoord van Michel | zoals B9 | cloudsessie, eigenaar | D-02 |
@@ -220,10 +236,11 @@ Zo passen de sporen daarin:
 
 1. **App-stroom:** Spoor 1 gaat voor. Het app-deel van boeken (B9, B10) begint pas als er in die stroom
    geen releasewerk wacht.
-2. **Server/web-stroom:** bundel 4 en 5 (Mac-sessie), dan bundel 6, dan 6b, dan bundel 8 en 9. Bundel 7
-   loopt mee na bundel 4. Bundel 10 sluit per regel zodra het bewijs er is. Het serverdeel van boeken
-   (B3 en verder) komt na bundel 6. Staan bundel 8 en B3 tegelijk klaar, dan gaat bundel 8 eerst; dat
-   is een uitleg van de regie en geen keuze van Michel.
+2. **Server/web-stroom,** een implementatie tegelijk, in deze rij: 4, 5, 6, 6b, 8, B3, B4, B5, 9, B7,
+   B8, 10. Bundel 4, 5 en 7 zijn uitrol en bewijs in een Mac-sessie, geen bouw; bundel 7 volgt als
+   eigen stap op bundel 4. Regels van bundel 10 sluiten eerder zodra hun bewijs er is. Is de poort van
+   een bundel nog dicht (bijvoorbeeld het boekenvenster voor B3), dan schuift de volgende in de rij
+   naar voren. Deze rij is een uitleg van de regie en geen keuze van Michel.
 3. **Regie-stroom:** dit plan, de voorbereiding van boeken (B0, B2), de spec voor audioboeken (AB1), de
    venstervoorstellen en het opruimen van PR's.
 
@@ -231,14 +248,16 @@ Zo passen de sporen daarin:
 [roadmap](../../ROADMAP.md) en in het
 [besluit](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie).
 
-1. Boeken worden nu voorbereid en gebouwd na serverbundel 6, niet pas na de vervangingspoort voor Plex
-   (DEC-150).
+1. Boeken worden nu voorbereid en gebouwd na serverbundel 8, niet pas na de vervangingspoort voor Plex
+   (DEC-150). DEC-150 gaf het recht om boeken naar voren te halen aan Michel; dit is niet apart aan hem
+   gevraagd.
 2. Intro overslaan via hoofdstuknamen en de rij extra's uit lokale mappen zijn nieuw werk in S28.
 3. Golf 1 van boeken heeft drie formaten; het voorstel voor de eerste boekenfase noemde alleen EPUB.
-4. De boekenmeting gebeurt eerst op nagebootste toestellen; eerdere besluiten spreken van hardware.
+4. Het inlogscherm wordt gebouwd volgens voorstel I10; northstar 17 blijft het goedgekeurde ontwerp tot
+   Michel de twee beelden heeft gezien.
 5. Aankoop en herstel (E-03) komt na de release; de prijs (E-01) later.
 6. De spec voor audioboeken mag nu, niet pas in fase 5.
-7. De toestelronde op build 474 is een tussenronde; er komt een slotronde bij.
+7. De eerste toestelronde is een tussenronde; er komt een slotronde bij voor alles wat daarna is gebouwd.
 8. De release wacht bij A-26 alleen op de pakketcontrole en de beveiligingsmeldingen.
 
 ## Wat bij de eigenaar blijft
@@ -246,8 +265,9 @@ Zo passen de sporen daarin:
 De volledige lijst staat in [ANTWOORDEN](ANTWOORDEN.md#blijft-bij-michel) en bovenaan
 [Voor Michel](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md). Kort: de proef op de Apple TV, de
 toestelronde met P7, de jurist, de privacylabels en het indienen, de Android-prompt, elke uitrol naar
-zijn echte server, de instellingen op zijn server en in zijn netwerk, de back-up buiten huis, en later
-de prijs.
+zijn echte server, de instellingen op zijn server en in zijn netwerk, de back-up buiten huis, de
+boekenmeting op zijn toestellen, het besluit om het boekenvenster te openen, een blik op het
+inlogscherm, en de bevestiging van prijs en Free of Pro voor het indienen.
 
 ## Harde grenzen
 
@@ -256,7 +276,8 @@ de prijs.
    ([DEC-229](../../DECISIONS.md#dec-xxx-altijd-testflight-en-ronde-zonder-michel)).
 2. **Het contract.** `docs/pleya-protocol/v1/openapi.yaml` is bevroren. Wijzigen kan alleen binnen een
    geopend, vastgelegd, additief venster
-   ([DEC-222](../../DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden), punt 2).
+   ([DEC-222](../../DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden), punt 2). Het boekenvenster is een
+   afzonderlijk besluit van Michel, na de meting op echte toestellen (DEC-183).
 3. **Security-gevoelige branches** (inloggen, rechten, inloggegevens, betalingen, migraties van
    bestaande gegevens) krijgen eerst hun eigen aanvalsgerichte review. Een open bevinding houdt de merge
    tegen.
@@ -269,6 +290,17 @@ de prijs.
    of `--theirs`.
 8. **Een antwoord is geen toestemming.** Een antwoord in ANTWOORDEN geeft richting. Mergen, een venster
    openen, uitrollen en uitbrengen houden hun eigen poort.
+
+## Woorden
+
+- **Venster (protocolvenster):** een afgesproken moment waarop het vaste contract tussen app en server
+  mag veranderen. **Additief** betekent: er komt alleen iets bij, niets bestaands verandert.
+- **Readium Locator:** een open, gedeelde manier om op te schrijven waar je in een boek bent.
+- **Hash:** een vingerafdruk van een bestand. Een **gedeeltelijke hash** leest alleen een paar stukjes en
+  is snel; een volledige leest het hele bestand.
+- **ts-toolkit, SvelteKit, Flutter-koppeling:** de leesbibliotheek van Readium voor de browser, de
+  techniek waarmee Pleya Web is gebouwd, en het pakket dat die leesbibliotheek in de app bruikbaar maakt.
+- **Aanvalsgerichte review:** een review die probeert het werk stuk te krijgen.
 
 ## Verificatie
 

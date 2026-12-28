@@ -3,13 +3,23 @@
 Roadmap: regie. Hoort bij het [plan voor alles wat open staat](PLAN.md) en bij het
 [besluit van 28 december](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie).
 
-**Deze antwoorden gaf de regie op verzoek van de eigenaar op 28 december 2026.** Michel zei: "Doe
-ondersoek naar wat het beste antwoord is en beantwoord ze dan zelf". Per vraag is eerst onderzocht wat
-de documenten, de code en openbare bronnen zeggen. **Michel kan elk antwoord terugdraaien.** Noem het
-nummer, bijvoorbeeld "App 6 anders" of "Boek 4 alleen EPUB".
+**Deze antwoorden gaf de regie op verzoek van de eigenaar op 28 december 2026.** Michel typte die dag:
+"36 vragen moet joj zo goed mogelijk voor mij beantwoorden". De regie gaf daarop voorlopige antwoorden
+op de 36 vragen over de app en schreef erbij dat ze de 19 vragen over de server en de vragen over boeken
+op dezelfde manier zou beantwoorden. Daarna typte hij: "Doe ondersoek naar wat het beste antwoord is en
+beantwoord ze dan zelf".
 
-Het gaat om 75 vragen: 36 over de app, 19 over Pleya Server en Pleya Web, 15 over e-books en
-audioboeken, en 5 uit het onderzoek naar opensourceprojecten.
+- **De 36 appvragen vallen onder zijn opdracht.**
+- **De andere 39 antwoorden** (19 over Pleya Server en Pleya Web, 15 over e-books en audioboeken, 5 uit
+  het onderzoek naar opensourceprojecten) gaf de regie in dezelfde lijn. Dat is de lezing van de regie,
+  gebaseerd op haar aankondiging. Hij heeft die vragen niet apart gezien of bevestigd.
+- **Michel kan elk antwoord terugdraaien.** Noem het nummer, bijvoorbeeld "App 6 anders" of "Boek 4
+  alleen EPUB".
+
+Per vraag is eerst onderzocht wat de documenten, de code en openbare bronnen zeggen.
+
+Vaktermen zoals venster, additief, Readium Locator en hash staan uitgelegd onder
+[Woorden](PLAN.md#woorden) in het plan.
 
 Zekerheid: **hoog** betekent dat documenten en code hetzelfde zeggen. **Middel** betekent dat een deel
 een schatting is of dat het een smaakkeuze blijft. Een antwoord geeft geen toestemming om te mergen,
@@ -32,18 +42,22 @@ Deze punten kan niemand anders doen. De regie zet ze klaar, hij voert ze uit of 
 | Bestemming en sleutelplek van de back-up buiten huis (Server 4) | Zijn opslag en zijn kluis | Een stappenlijst en een hersteltest vanaf de kopie |
 | Thuis rechtstreeks kijken: lokale regel of publiek record (Server 14) | Zijn router en DNS | De meetprompt P5 |
 | De sleutel voor ondertitels zoeken invoeren | Zijn account | De functie tegen een nagebootste dienst |
-| De latere prijs van Pleya | Zijn inkomen | Niets nu; zie App 1 |
+| Prijs en Free of Pro bevestigen, voor het indienen bij Apple (App 1) | Zijn inkomen; DEC-222 hield dit bij hem | De werkaanname "eerste release gratis"; daar wordt op gepland |
+| De boekenmeting op zijn iPhone, Apple TV en Mac (Boek 2) | Eerdere besluiten eisen echte toestellen | Een voormeting op nagebootste toestellen en de stappen in de toestelronde |
+| Het boekenvenster openen: ja of nee, na de meting (Boek 3) | DEC-183 vraagt een afzonderlijk besluit | Het venstervoorstel met een akkoorde aanvalsgerichte review |
+| Een blik op het inlogscherm: northstar 17 naast voorstel I10 (App 6) | Het goedgekeurde ontwerp is van hem | De twee beelden naast elkaar |
+| De proef met zijn echte Plex-account voor A-02 | Zijn account | Een eigen opdracht, later |
 
 ## App (36)
 
 | # | Vraag in gewone taal | Antwoord | Reden in een regel | Zekerheid | Wat het vrijmaakt |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Wat kost Pleya en wat is gratis? (V20) | De eerste publieke release is gratis. Prijs en Free of Pro komen later | Er bestaat geen uitgewerkt prijsvoorstel; de site zegt al gratis tijdens de beta; het is omkeerbaar | hoog voor de inhoud; middel of Michel het zo wil | Het pad naar de release loopt zonder aankoop in de app |
+| 1 | Wat kost Pleya en wat is gratis? (V20) | **Werkaanname, wacht op zijn bevestiging:** de eerste publieke release is gratis. Prijs en Free of Pro bevestigt Michel zelf voor het indienen | Er bestaat geen uitgewerkt prijsvoorstel; de site zegt al gratis tijdens de beta; het is omkeerbaar | hoog voor de inhoud; middel of Michel het zo wil | Er hoeft nu geen aankoopcode gebouwd te worden |
 | 2 | Mag aankoop en herstel (E-03) na de release? | Ja | Een gratis versie heeft geen aankoopcode nodig; die meesturen is juist een risico bij de beoordeling | hoog | Het grootste bouwblok valt uit het pad |
 | 3 | De jurist nu inschakelen? (R5) | Ja. Benaderen en betalen blijft bij Michel; de regie zet de tien vragen klaar | Negen van de tien vragen gelden ook voor een gratis app | hoog | E-02 kan door; indienen wacht op de toets |
 | 4 | Sluit Menu het spelerpaneel op de Apple TV? (A1) | Blijft bij Michel | Alleen op zijn toestel te zien | n.v.t. | Tot de uitslag start er geen spelerwerk |
-| 5 | Is de ronde op build 474 de eindronde? | Nee, het is een tussenronde. Er komt een korte slotronde op de versie die naar Apple gaat | Na 474 kwam er al code bij; de ingediende versie moet de geaccepteerde zijn | hoog | De toestelronde kan nu, zonder te wachten op de laatste code |
-| 6 | Inlogscherm iPhone: welk ontwerp? (V23) | Voorstel I10: vier soorten servers gelijkwaardig, elk met een regel uitleg. Niet northstar 17 | Northstar 17 noemt Emby niet en maakt een server de hoofdknop | middel | Scherm 17 en het iPhone-deel van A-09 |
+| 5 | Is de eerste toestelronde de eindronde? | Nee, het is een tussenronde, op de build na 474. Er komt een slotronde op de versie die naar Apple gaat, voor alles wat daarna is gebouwd | Na 474 kwam er al code bij; de ingediende versie moet de geaccepteerde zijn | hoog | De toestelronde kan beginnen zonder te wachten op de laatste code |
+| 6 | Inlogscherm iPhone: welk ontwerp? (V23) | **Werkaanname:** bouwen volgens voorstel I10, vier soorten servers gelijkwaardig, elk met een regel uitleg. Northstar 17 blijft het goedgekeurde ontwerp tot Michel de twee beelden heeft gezien | Northstar 17 noemt Emby niet en maakt een server de hoofdknop; dat leidde eerder tot afwijzingen bij Apple | middel | Scherm 17 en het iPhone-deel van A-09, na zijn blik |
 | 7 | Mag een geleende Plex-verbinding opnames beheren? (V2) | Nee, alleen kijken | Lenen is kijken; anders kan iemand opnames van een ander wissen | hoog | De rest van A-02 |
 | 8 | Akkoord met de vijf profielkeuzes K3, K4, K6, K7, K8? (V2b) | Ja, alle vijf | Elk punt maakt het strenger of gelijker tussen servers | hoog | De vervolgpunten van A-02; K3 en K4 voor de release |
 | 9 | Wacht de release op alle reparaties voor Plex, Jellyfin en Emby? | Gesplitst. De reparaties zijn gemerged. De release wacht alleen op de pakketcontrole en de beveiligingsmeldingen | De rest van de lijst raakt geen gegevens en geen veiligheid | hoog | A-26 houdt de release niet langer breed op |
@@ -86,7 +100,7 @@ PR niet uitgevoerd; ze staan in het plan als volgende stap.
 | 2 | Geplande scans aanzetten, elke 6 uur? (V36) | Aanzetten blijft bij Michel. Advies: ja | Zonder dit werken direct scannen en de snelle melding daar niet | middel, de belasting is niet gemeten | De meting op de testserver |
 | 3 | Bijgewerkte serverpakketten uitrollen? (V10) | Uitrollen blijft bij Michel. Advies: ja, als eigen stap na bundel 4 | Dan is bij een fout duidelijk wat de oorzaak is | middel | Review, merge en proef op de testserver |
 | 4 | Back-up buiten huis: waarheen, en waar de sleutel? (V22) | Blijft bij Michel. Advies: automatisch en versleuteld; de sleutel in een kluis die niet op de server staat, plus een papieren kopie | Alleen een automatische kopie blijft vers | hoog op de vorm | Een stappenlijst en een hersteltest |
-| 5 | Een passkey verwijderen: wat is nodig? (V24) | Wachtwoord, plus 24 uur wachttijd voor zware acties met een nieuwe passkey, en een melding aan alle beheerders | Niemand raakt buitengesloten na een verloren toestel | middel | S16.3, als de review het zuiver toevoegend noemt; anders terug naar Michel |
+| 5 | Een passkey verwijderen: wat is nodig? (V24) | Wachtwoord, plus 24 uur wachttijd voor zware acties met een nieuwe passkey, en een melding aan alle beheerders. **Dit wijkt af van het advies dat eerder op zijn lijst stond** (ook een bevestiging met een passkey, met een herstelroute) | Niemand raakt buitengesloten na een verloren toestel | middel | S16.3, als de review het zuiver toevoegend noemt; anders terug naar Michel |
 | 6 | Profielfoto in Pleya Web? (S7.2) | Na de app-release, als eigen regel | De timing was al gedelegeerd; schrappen is niet nodig | hoog | S7.2 kan sluiten zonder de avatar |
 | 7 | Mag S16 dicht zonder proef met een echte agentclient? | Ja, sluiten met twee benoemde resten | Zijn twee eerdere uitspraken laten geen andere lezing toe; de functie staat uit | middel tot hoog | S16 in bundel 10 |
 | 8 | Wie beoordeelt de vier webschermen? (S8.7) | Een onafhankelijke beoordelaar, met een veto voor Michel in de toestelronde | Het ontwerp is al door hem goedgekeurd | middel | S8.7 |
@@ -104,7 +118,7 @@ PR niet uitgevoerd; ze staan in het plan als volgende stap.
 | 16 | De proef zonder Plex houden? | Ja, als sluitstuk op de testserver | Het is het enige bewijs dat de server op eigen benen staat | hoog | S15.5 in bundel 10 |
 | 17 | De hardwareronde P7 meedoen in de toestelronde? | Blijft bij Michel. Advies: ja | Zelfde toestellen, zelfde avond | hoog | De release bij Apple |
 | 18 | Realtime, server delen, meldingen van Aanvragen, geluidssterkte? | De eerste drie niet nu. Geluidssterkte: alleen het meetdeel, na bundel 6, standaard uit | Het volgt de besluiten van 21 december | middel tot hoog | C-04 D3 en D4 |
-| 19 | Uitzenddatum tonen en nummer gebruiken bij koppelen? | Datum tonen: ja. Nummer bij koppelen: nee | Het nummer is nu alleen van de plaats afgeleid en bewijst niets | hoog voor het nee, middel voor het ja | Het app-deel van S28.1 |
+| 19 | Uitzenddatum tonen en nummer gebruiken bij koppelen? | Datum tonen: ja. Nummer bij koppelen: nee. Dat is smaller dan regel S28.1 in de masterlijst nu zegt | Het nummer is nu alleen van de plaats afgeleid en bewijst niets | hoog voor het nee, middel voor het ja | Het app-deel van S28.1 |
 
 Vraag 12 telt in de lijst als een vraag met vijf delen.
 
@@ -112,12 +126,12 @@ Vraag 12 telt in de lijst als een vraag met vijf delen.
 
 | # | Vraag in gewone taal | Antwoord | Reden in een regel | Zekerheid | Wat het vrijmaakt |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Wanneer beginnen we aan boeken? | Voorbereiden nu: de oude branch herijken, het venstervoorstel, de lezerproef. Bouwen na serverbundels 4 tot en met 6 | Voorbereiden is documentwerk en mag vooruitlopen | hoog | Bundels B0, B2 en B2p |
-| 2 | De meting op toestellen | Eerst een Mac-sessie op nagebootste toestellen met een releasebuild. De controle op echte toestellen komt in de toestelronde. Of dat bewijs volstaat beslist de strenge review van het venstervoorstel, niet de bouwer | Zo wacht de voorbereiding niet op de toestelronde | middel | Bundel B1 |
-| 3 | Mag het boekenvenster open zonder apart ja? | Ja, zodra de meting binnen is en een aanvalsgerichte review het voorstel akkoord vindt. Alleen additief | Het voorstel voegt alleen toe, achter eigen vlaggen | hoog | Bundel B3 |
+| 1 | Wanneer beginnen we aan boeken? | Voorbereiden nu: de oude branch herijken, het venstervoorstel, de lezerproef. Bouwen na serverbundels 4 tot en met 6; in de rij van het plan na bundel 8 | Voorbereiden is documentwerk en mag vooruitlopen | hoog | Bundels B0, B2 en B2p |
+| 2 | De meting op toestellen | **Blijft bij Michel.** De meting op een echte iPhone, Apple TV en Mac blijft de poort; ze gaat mee in de toestelronde. Advies van de regie: een Mac-sessie doet eerst een voormeting op nagebootste toestellen, als voorbereiding. Die sluit de poort niet | Eerdere besluiten eisen echte toestellen; de toestelronde komt ruim voor de bouw | hoog | De voormeting van bundel B1 |
+| 3 | Mag het boekenvenster open zonder apart ja? | **Blijft bij Michel:** ja of nee, na de meting. Advies van de regie: ja, zodra de meting binnen is en een aanvalsgerichte review het voorstel akkoord vindt, alleen additief | DEC-183 vraagt een afzonderlijk besluit; het voorstel voegt alleen toe, achter eigen vlaggen | hoog voor het advies | Het venstervoorstel schrijven mag nu; bundel B3 wacht op zijn ja |
 | 4 | Welke formaten? | Golf 1: EPUB, PDF en CBZ. Golf 2: CBR, vaste opmaak, MOBI en AZW3 via omzetten. Nooit KFX, AAX of ontsleutelen | Het is de gedeelde set van de grote projecten, met vrije lezers | hoog | Het model is vanaf het begin werk, editie, bestand |
 | 5 | Beveiligde boeken? | Niet ondersteunen, met een nette melding | Geen enkel onderzocht project ontsleutelt zelf | hoog | De spec van de boekenlezer op de server |
-| 6 | Waar lees je in de eerste versie? | Eerst browser, iPhone en iPad. Daarna Android. Op de Mac via de weblezer. Geen lezer op tv in golf 1 | De leesbibliotheek die we kiezen kent geen Mac en geen tv | middel | Bundels B8, B9, B10 |
+| 6 | Waar lees je in de eerste versie? | Eerst browser, iPhone en iPad. Daarna Android. Op de Mac via de weblezer. Geen lezer op tv in golf 1 | De leesbibliotheek uit het onderzoek kent geen Mac en geen tv | middel | Bundels B8, B9, B10 |
 | 7 | Offline lezen in de app? | Eerst alleen online. Offline later, met een eigen ontwerp en vrijgave | Het is niet ontworpen en niet vrijgegeven | hoog | Geen werk in golf 1 |
 | 8 | Downloaden in de browser? | Ja | Het staat zo in het goedgekeurde ontwerp | hoog | Bundel B5 |
 | 9 | De drie schermen zonder ontwerp? | Alleen boekeninstellingen nu ontwerpen; de andere twee later | Downloads hangt aan offline, aanbevelingen staat buiten de eerste fase | hoog | Bundel B11 |
@@ -135,26 +149,35 @@ De onderbouwing staat in het [boekenonderzoek](BOEKEN-ONDERZOEK.md).
 | # | Vraag in gewone taal | Antwoord | Reden in een regel | Zekerheid | Wat het vrijmaakt |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Gaat audio mee in golf 1? | Nee | Audioboeken hebben een eigen spoor met spec en ontwerp | hoog | Golf 1 blijft klein |
-| 2 | Hoe herkent de server een boek dat verplaatst is? | Op grootte plus een gedeeltelijke hash, met een prullenbak voor verdwenen boeken. Volledig hashen hooguit als achtergrondtaak | Volledig hashen is zwaar op een grote bibliotheek en mag de zichtbaarheid niet ophouden | middel | Het venstervoorstel |
+| 2 | Hoe herkent de server een boek dat verplaatst is? | Op grootte plus een gedeeltelijke hash, met een prullenbak voor verdwenen boeken. Volledig hashen als achtergrondtaak. **Dit wijkt af van het onderzoek,** dat grootte plus volledige hash adviseert; de review van het venstervoorstel toetst de kans dat twee verschillende boeken dezelfde uitkomst geven | Volledig hashen is zwaar op een grote bibliotheek en mag de zichtbaarheid niet ophouden | middel | Het venstervoorstel |
 | 3 | Hoe bewaren we de leespositie? | Als Readium Locator, per gebruiker en editie. De nieuwste tijdstempel wint; een oudere schrijfactie wordt geweigerd | Het is het enige model dat meerdere servers en lezers delen | hoog | Het venstervoorstel, pakket F |
 | 4 | OPDS en KOSync? | Na golf 2 | Eerst de eigen lezers | hoog | Geen werk in golf 1 |
-| 5 | Wat moet de lezerproef beantwoorden? | Drie vragen: werkt de ts-toolkit in SvelteKit, is de Flutter-koppeling volwassen genoeg, en wat doen we op macOS | De keuze van de lezer verschilt per platform | hoog | Bundel B2p |
+| 5 | Wat moet de lezerproef beantwoorden? | Drie vragen: werkt de leesbibliotheek voor de browser in Pleya Web, is het pakket voor de app volwassen genoeg, en wat doen we op de Mac | De keuze van de lezer verschilt per platform | hoog | Bundel B2p |
+
+**Licenties.** Pleya valt zelf onder GPL-3.0. Wat dat betekent voor de leesbibliotheken staat in het
+[boekenonderzoek](BOEKEN-ONDERZOEK.md#lezers-en-licenties). Dat is een inschatting van de regie en geen
+juridisch advies; het gaat mee in de vragen aan de jurist.
 
 ## Waar een antwoord een eerder besluit raakt
 
 Het volledige overzicht staat in het
-[besluit](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie). Kort:
+[besluit](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie). Geen van deze punten is apart
+aan Michel gevraagd. Kort:
 
-- App 1 en 2: de prijs bleef in DEC-222 bij Michel. Hij gaf op 28 december opdracht om ook deze vraag te
-  beantwoorden. Het antwoord is "gratis, prijs later"; de prijs zelf blijft van hem.
-- App 5: vult keuze 4 van 21 december aan (een grote acceptatieronde) met een korte slotronde.
-- App 6: herziet northstar 17 voor het inlogscherm.
+- App 1 en 2: de prijs bleef in DEC-222 bij Michel en blijft daar. "Eerste release gratis" is een
+  werkaanname; hij bevestigt prijs en Free of Pro zelf voor het indienen.
+- App 5: vult keuze 4 van 21 december aan (een grote acceptatieronde) met een slotronde.
+- App 6: bouwt als werkaanname volgens voorstel I10; northstar 17 wordt pas vervangen na zijn blik.
+- Server 5: wijkt af van het advies over de passkey dat eerder op zijn lijst stond.
+- Server 19: versmalt regel S28.1 van de masterlijst (het nummer niet gebruiken bij koppelen).
 - App 8: K6 vervangt DEC-075 voor kopieën op de server van een ander.
 - App 9: vervangt punt 5 van de roadmapafwijking van 22 december (A-26).
 - App 23: bevestigt DEC-220.
 - Server 9: vervangt DEC-153 punt 3 deels.
 - Server 12a en 12b: nieuwe scope in S28.
-- Boek 1: boeken eerder voorbereiden dan de volgorde van DEC-150.
-- Boek 2 en 3: de meting eerst op nagebootste toestellen, en het venster open volgens het mandaat.
+- Boek 1: boeken eerder voorbereiden dan de volgorde van DEC-150. Dat besluit gaf het naar voren halen
+  aan Michel zelf.
+- Boek 2 en 3: wijzigen niets. De meting op echte toestellen en het besluit over het venster blijven
+  bij hem.
 - Boek 4: meer formaten dan het voorstel voor de eerste boekenfase noemt (alleen EPUB).
 - Boek 15: de spec voor audioboeken nu, niet pas in fase 5.

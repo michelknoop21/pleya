@@ -11,24 +11,60 @@ Stand: 28 december 2026.
 
 ## Alleen jij
 
-Op 28 december vroeg je de regie om de open vragen na onderzoek zelf te beantwoorden. Dat is gedaan:
-alle antwoorden staan in [ANTWOORDEN](../2026-12-28-alles-open/ANTWOORDEN.md), de werkvolgorde in het
+Op 28 december vroeg je de regie om 36 vragen zo goed mogelijk te beantwoorden, na onderzoek. Dat waren
+de 36 vragen over de app. De regie heeft in dezelfde lijn ook 39 vragen over de server, boeken en het
+boekenonderzoek beantwoord. **Die 39 heb je niet apart gezien; dat is de lezing van de regie.** Alle
+antwoorden staan in [ANTWOORDEN](../2026-12-28-alles-open/ANTWOORDEN.md), de werkvolgorde in het
 [plan voor alles wat open staat](../2026-12-28-alles-open/PLAN.md). **Je kunt elk antwoord terugdraaien**;
-noem het nummer. Dit is wat alleen jij kunt doen:
+noem het nummer.
+
+**Vier keer ja of nee, of even kijken**
+
+1. **Prijs (V20), een zin:** is de eerste publieke release gratis, met de prijs later? Wij plannen zo en
+   bouwen nu geen aankoop, tot je iets anders zegt. Prijs en Free of Pro bevestig je zelf voor het
+   indienen bij Apple. Zeg daarbij of die eerste release nog beta heet; de site belooft de prijs ruim
+   voor het einde van de beta.
+2. **Inlogscherm iPhone (V23), een minuut:** leg
+   [northstar 17](../../assets/ios-unified/northstar/17-inloggen.png) naast
+   [voorstel I10](../../assets/ui-herziening-2026-12/ios/I10b-inloggen.png). Wij willen bouwen volgens
+   I10, omdat het oude ontwerp tot afwijzingen bij Apple leidde. Northstar 17 blijft het goedgekeurde
+   ontwerp tot jij hebt gekeken.
+3. **De boekenmeting** op je iPhone, Apple TV en Mac: gaat mee in de toestelronde. Een sessie doet
+   vooraf een proef op nagebootste toestellen; die telt niet als de meting.
+4. **Het boekenvenster openen:** ja of nee, na die meting. Tot je ja wordt er voor boeken niets aan het
+   contract of de server gebouwd.
+
+**Wijzigt een eerdere keuze van jou.** Deze antwoorden zijn je niet apart voorgelegd:
+
+- Boeken worden eerder gebouwd dan je op 19 oktober koos (toen: na de proef zonder Plex).
+- Namen uit je eigen infobestanden worden gekoppeld aan de metadatabron, alleen bij een eenduidige naam
+  (V16; je koos eerder: alleen uit je eigen bestanden).
+- Een cijfer gaat niet meer naar kopieën op de server van een ander (V2b, K6).
+- Twee nieuwe functies voor Pleya Server: intro overslaan via hoofdstuknamen (V11) en een rij extra's
+  uit lokale mappen (V12).
+- Een passkey verwijderen (V24): het antwoord is wachtwoord plus een wachttijd en een melding. Het
+  advies dat hier eerder stond was anders: ook een bevestiging met een passkey.
+- De app gebruikt het eigen nummer van een aflevering voorlopig niet bij het koppelen; de datum toont hij
+  wel.
+
+**Wat alleen jij kunt doen**
 
 1. **Nu, 5 minuten:** [stap A1](TOESTELRONDE.md#a-apple-tv-106-min), Menu in de speler op je Apple TV.
-2. **Plakken op de Mac:** P8 opnieuw (je server) en P2 (Android). P4 wanneer het uitkomt.
+2. **Plakken op de Mac:** P8 opnieuw (je server) en P2 (Android). P4 wanneer het uitkomt. P5 (metingen
+   voor thuis rechtstreeks kijken) zodra je de prompt krijgt.
 3. **Je ja per bundel** voor je echte server: de [zin onder P8](#ja-voor-de-echte-server), en later V10.
-4. **De toestelronde,** met de lijst voor de Mac en de hardwareronde P7. De ronde op build 474 is een
-   tussenronde; voor het indienen komt er een korte slotronde.
+4. **De toestelronde,** met de lijst voor de Mac, de hardwareronde P7 en de boekenmeting. Stap A1 en
+   deel H kunnen op build 474; de rest op de build erna. Het is een tussenronde: voor het indienen komt
+   er een slotronde voor alles wat daarna is gebouwd.
 5. **V36:** geplande scans aanzetten op je server (advies: elke 6 uur).
 6. **V22:** waar de back-up buiten huis heen gaat en waar je de sleutel bewaart.
 7. **V21:** thuis rechtstreeks kijken, na de metingen van P5.
 8. **De jurist** benaderen (R5). Het dossier met de tien vragen zetten wij klaar.
 9. **Privacylabels en indienen** bij Apple (R6). Je krijgt een invullijst.
 10. **R1 en R2:** de controle bij je netwerkdienst en je eigen monitor.
-11. **Later:** de sleutel voor ondertitels zoeken (R3), ontwerpakkoord voor boekeninstellingen en
-    audioboeken, en de prijs van Pleya.
+11. **De proef met je echte Plex-account** voor A-02; daar krijg je een eigen opdracht voor.
+12. **Later:** de sleutel voor ondertitels zoeken (R3); een eigen sleutel voor Pleya bij een publieke
+    serverrelease (R4); ontwerpakkoord voor boekeninstellingen en audioboeken.
 
 De rest van dit document is de stand tot 28 december. Bij elke vraag in deel 2 staat nu het antwoord.
 
@@ -43,7 +79,7 @@ Vier delen, in de volgorde waarin je ze het handigst afhandelt:
 3. [Toestelronde](#3-toestelronde): kijken en proberen op je toestellen.
 4. [Buiten de code](#4-buiten-de-code): wat alleen jij kunt regelen.
 
-Heb je weinig tijd? Doe de eerste drie punten van [Alleen jij](#alleen-jij). (Tot 28 december stond hier: plak P6, zeg ja of nee op V41 en V42 en beantwoord V36, V20 en V2. P6 is gedaan en die vragen zijn beantwoord.)
+Heb je weinig tijd? Doe de eerste drie punten van [Alleen jij](#alleen-jij). (Tot 28 december stond hier: plak P6, zeg ja of nee op V41 en V42 en beantwoord V36, V20 en V2. P6 is gedaan; V41, V42, V20 en V2 zijn beantwoord, waarbij V20 op je bevestiging wacht; V36 blijft bij jou.)
 
 ## 1. Plakken op de Mac
 
@@ -152,7 +188,7 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
     bovendien een wijziging van de server of het protocol vragen. Dit blijft dus open en komt bij je terug na die
     meting; het is niet doorgeschoven naar de lijst voor na de release.
   - **Niet gebouwd: een spoor zonder taalcode.** Kiezen op de naam van een spoor is een nieuwe regel, en die
-    hebben we je nog niet precies voorgelegd. Dat is V41; zolang je daar niet op antwoordt, bouwen we het niet.
+    hebben we je nog niet precies voorgelegd. Dat is V41; zolang je daar niet op antwoordt, bouwen we het niet. (Na 28 december: V41 is beantwoord met ja, alleen bij een exact gelijke en unieke naam.)
 - **Windows.** De Windows-app bouwt weer (#879). Er komt geen Windows-uitgave tot de volledige bouw met
   installer een keer is geslaagd. Je hoeft niets te doen; wel is er een vraag over een vaste controle (V40).
 - **Series bij een nieuwe aflevering (#715).** Je zei ja op V32. De PR is overgenomen, bijgewerkt en gemerged. Een
@@ -168,7 +204,7 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
 
 ## 2. Vragen
 
-**Beantwoord op 28 december.** Op jouw verzoek heeft de regie deze vragen na onderzoek beantwoord; het antwoord staat vooraan in elke rij, met een verwijzing naar [ANTWOORDEN](../2026-12-28-alles-open/ANTWOORDEN.md). Waar "Blijft bij jou" staat, wacht het nog op jou. Zinnen als "zolang je niet antwoordt" in de rijen beschrijven de stand van voor 28 december. Wil je een antwoord anders, noem dan het nummer.
+**Beantwoord op 28 december.** De regie heeft deze vragen na onderzoek beantwoord: de appvragen op jouw verzoek, de vragen over Pleya Server in dezelfde lijn zonder dat je die apart bevestigde; het antwoord staat vooraan in elke rij, met een verwijzing naar [ANTWOORDEN](../2026-12-28-alles-open/ANTWOORDEN.md). Waar "Blijft bij jou" staat, wacht het nog op jou. Zinnen als "zolang je niet antwoordt" in de rijen beschrijven de stand van voor 28 december. Wil je een antwoord anders, noem dan het nummer.
 
 Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij staat. Een nummer dat ontbreekt
 (V1, V3, V19, V27 en V28) heb je op 25 december beantwoord. V32 beantwoordde je op 26 december met ja.
@@ -212,11 +248,11 @@ Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij
 | # | Vraag | Advies | Wat erop wacht |
 | --- | --- | --- | --- |
 | V31 | **Beantwoord: gewone letters ([App 17](../2026-12-28-alles-open/ANTWOORDEN.md#app-36)).** **Licht thema: een wit filmlogo.** Sommige films tonen hun titel als wit logo. Op de lichte waas over het filmbeeld is dat slecht te lezen. Wat wil je dan zien: de titel in gewone letters, een schaduw achter het logo, of een vlak achter het logo? | De titel in gewone letters; die is altijd te lezen | Bij zo'n film zie je het logo dan niet in het lichte thema. Zonder antwoord blijft het zoals nu. Het donkere thema verandert niet |
-| V20 | **Beantwoord: de eerste publieke release is gratis, prijs later. De prijs zelf blijft bij jou ([App 1](../2026-12-28-alles-open/ANTWOORDEN.md#app-36)).** **Prijs en Free of Pro (E-01).** Wat kost Pleya en wat is gratis? ([BESLUITEN.md](BESLUITEN.md), punt 13) | Geen advies over de prijs; wel om dit als eerste zakelijke punt te kiezen | Aankoop en herstel (E-03), en daarmee de acceptatieronde en de release |
+| V20 | **Voorlopig antwoord van de regie, wacht op je bevestiging: de eerste publieke release is gratis, prijs later. Prijs en Free of Pro bevestig je zelf voor het indienen ([App 1](../2026-12-28-alles-open/ANTWOORDEN.md#app-36)).** **Prijs en Free of Pro (E-01).** Wat kost Pleya en wat is gratis? ([BESLUITEN.md](BESLUITEN.md), punt 13) | Geen advies over de prijs; wel om dit als eerste zakelijke punt te kiezen | Aankoop en herstel (E-03), en daarmee de acceptatieronde en de release |
 | V21 | **Blijft bij jou, na de metingen ([Server 14](../2026-12-28-alles-open/ANTWOORDEN.md#pleya-server-en-pleya-web-19)).** **Thuis rechtstreeks kijken (B2, C-07).** Een lokale DNS-regel in je router of een publiek A-record? | Nog niet kiezen; eerst de metingen van P5 | Fase 1 van C-07 |
 | V22 | **Blijft bij jou: bestemming en sleutelplek ([Server 4](../2026-12-28-alles-open/ANTWOORDEN.md#pleya-server-en-pleya-web-19)).** **Back-up buiten de deur (S25.7).** Waar gaat de kopie heen, en waar bewaar je de sleutel? | Nog geen; het hangt af van welke opslag je hebt. Bewaar de sleutel in elk geval niet alleen op de NAS | S25.7. Zonder kopie buiten de NAS ben je bij brand of diefstal de database en de instellingen van Pleya Server kwijt |
-| V23 | **Beantwoord: voorstel I10 ([App 6](../2026-12-28-alles-open/ANTWOORDEN.md#app-36)).** **Inlogscherm iPhone.** Northstar 17 zoals hij is (Plex, Jellyfin en Pleya Server als knoppen, Pleya Share en Lokale map eronder), of voorstel I10 (vier duidelijke keuzes met één regel uitleg en een herstelstaat, [UI-herziening](../2026-12-19-ui-herziening-plex.md))? | Nog geen; leg de twee beelden naast elkaar: [northstar 17](../../assets/ios-unified/northstar/17-inloggen.png) en [I10](../../assets/ui-herziening-2026-12/ios/I10b-inloggen.png) | Rij 17 van het [iOS-register](../../ios-unified-implementation-register.md) en het iPhone-deel van A-09 |
-| V24 | **Beantwoord: wachtwoord, plus 24 uur wachttijd en een melding ([Server 5](../2026-12-28-alles-open/ANTWOORDEN.md#pleya-server-en-pleya-web-19)).** **Een passkey verwijderen (G1).** Vraagt dat alleen je wachtwoord, zoals het contract nu zegt, ook een bevestiging met een passkey, of komt er een wachttijd of een melding aan de andere beheerders bij? | Ook een bevestiging, met een herstelroute via een andere beheerder | Dan is je wachtwoord alleen niet genoeg om een passkey te verwijderen. Vraagt een wijziging van het [G1-contract](../../pleya-server-mcp-g1-contract-proposal.md). Zonder herstelroute kan een huishouden met één beheerder na verlies van de passkey geen zware acties via een agent meer goedkeuren |
+| V23 | **Werkaanname, wacht op je blik: bouwen volgens voorstel I10; northstar 17 blijft goedgekeurd tot je hebt gekeken ([App 6](../2026-12-28-alles-open/ANTWOORDEN.md#app-36)).** **Inlogscherm iPhone.** Northstar 17 zoals hij is (Plex, Jellyfin en Pleya Server als knoppen, Pleya Share en Lokale map eronder), of voorstel I10 (vier duidelijke keuzes met één regel uitleg en een herstelstaat, [UI-herziening](../2026-12-19-ui-herziening-plex.md))? | Nog geen; leg de twee beelden naast elkaar: [northstar 17](../../assets/ios-unified/northstar/17-inloggen.png) en [I10](../../assets/ui-herziening-2026-12/ios/I10b-inloggen.png) | Rij 17 van het [iOS-register](../../ios-unified-implementation-register.md) en het iPhone-deel van A-09 |
+| V24 | **Beantwoord, anders dan het advies hiernaast: wachtwoord, plus 24 uur wachttijd en een melding ([Server 5](../2026-12-28-alles-open/ANTWOORDEN.md#pleya-server-en-pleya-web-19)).** **Een passkey verwijderen (G1).** Vraagt dat alleen je wachtwoord, zoals het contract nu zegt, ook een bevestiging met een passkey, of komt er een wachttijd of een melding aan de andere beheerders bij? | Ook een bevestiging, met een herstelroute via een andere beheerder | Dan is je wachtwoord alleen niet genoeg om een passkey te verwijderen. Vraagt een wijziging van het [G1-contract](../../pleya-server-mcp-g1-contract-proposal.md). Zonder herstelroute kan een huishouden met één beheerder na verlies van de passkey geen zware acties via een agent meer goedkeuren |
 | V25 | **Beantwoord: niet ombouwen, schrappen na de release ([App 24](../2026-12-28-alles-open/ANTWOORDEN.md#app-36)).** **Simkl.** Ombouwen of schrappen? De huidige inlogvorm stopt naar verwachting rond april 2027 | Geen; Simkl staat uit in releases, dus niemand merkt het | Een regel van [A-26](KOPPELINGEN.md) |
 | V26 | **Beantwoord: variant A ([Server 10](../2026-12-28-alles-open/ANTWOORDEN.md#pleya-server-en-pleya-web-19)).** **OpenSubtitles, met of zonder je account.** A: alleen de sleutel, 5 ondertitels per dag, gedeeld met andere programma's bij jou thuis die OpenSubtitles gebruiken. B: de server gebruikt je wachtwoord één keer en bewaart alleen een tijdelijke inlog; af en toe log je opnieuw in. C: de server bewaart je wachtwoord, dat dan leesbaar op de server en in elke back-up staat | B; C raden we af | Zonder jouw keuze bouwen we A; B kan er later bij. Hoofdstuk 9 van het [voorstel](../../pleya-server-ondertitels-venstervoorstel.md) |
 | V37 | **Beantwoord: installatieknop ja, meldingen later, offline en achtergrond nee ([Server 13](../2026-12-28-alles-open/ANTWOORDEN.md#pleya-server-en-pleya-web-19)).** **Pleya Web als app: wat moet erbij?** De eerste versie (#878) is alleen te installeren en bewaart niets van een gebruiker. Vier dingen zitten er niet in: meldingen via de web-app, offline kijken, een eigen installatieknop in Pleya Web, en bijwerken op de achtergrond | Nog geen; de eerste versie werkt zonder | Noem wat je wilt. Elk van de vier is eigen werk; offline kijken vraagt ook een besluit over wissen bij afmelden en bij een profielwissel |
