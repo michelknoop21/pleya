@@ -1,5 +1,8 @@
 # Plan: Pleya afmaken
 
+> **Aangevuld op 28 december 2026** door het [plan voor alles wat open staat](../2026-12-28-alles-open/PLAN.md).
+> Dat plan geeft de werkvolgorde per bundel en de [antwoorden](../2026-12-28-alles-open/ANTWOORDEN.md) op de open vragen.
+
 Datum: 21 december 2026. Status: voorstel van een volgorde.
 
 **`docs/ROADMAP.md` blijft de autoriteit.** Tot stap 0 gemerged is gelden de roadmap en haar

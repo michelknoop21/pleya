@@ -6805,3 +6805,48 @@ De punten 1 tot en met 4 zijn hem letterlijk zo voorgelegd: "Het plan: de grens 
 **Afgewezen:** alleen een melding in de app (op een server met grens 1 is dan een half uur lang geen volgende aflevering te starten); een token van het toestel in het adres van de video, zoals Plex en Jellyfin (een gelekt token opent dan alles); een plaats per tabblad; een rusttijd van 90 seconden (korter dan de hartslag van oudere apps).
 
 **Nog niet bewezen:** server, contract en Pleya Web zijn gebouwd en met tests gedekt (de controles uit hoofdstuk 14 van het voorstel die server en Web raken, elk met een negatieve controle), tegen een testdatabase en met nagebootste browseronderdelen. Niet gemeten: een echte browser tegen een echte server, de app, en het gedrag onder echte gelijktijdige belasting. De bouw van server, contract en Pleya Web is aanvalsgericht gereviewd: contract en server akkoord, en één belangrijk punt in Pleya Web (een film op pauze wacht met zijn herstel tot de kijker hervat) is hersteld met een test; de hercontrole van dat herstel is akkoord. Daarna is ook de app gebouwd en aanvalsgericht gereviewd: akkoord. Alles is op 27 december 2026 gemerged (PR #894, #897 en #898). Niet uitgerold: de testserver en de echte server draaien deze code niet, en de app is niet gemeten op een simulator of een toestel. De vergelijking met Jellyfin, Emby en Plex is het onderzoek van de regie en is bij het schrijven van het voorstel niet opnieuw nagelopen.
+
+<a id="dec-xxx-open-vragen-beantwoord-door-de-regie"></a>
+
+## DEC-XXX: Open vragen beantwoord door de regie op verzoek van de eigenaar, 28 december 2026
+
+**Date:** 2026-12-28
+**Status:** accepted voor de delegatie; de antwoorden zelf zijn uitwerking van de regie. Michel gaf op 28 december 2026 in de regiesessie drie opdrachten, hier letterlijk: (a) "Ja maak een plan voor alles wat nog open staat", (b) "Kijk ook naar grote opensource projecten hoe we om moeten gaan met matching en voortgang van boeken en verschillende formaten van boeken qua extensies" en (c) over de open vragen: "Doe ondersoek naar wat het beste antwoord is en beantwoord ze dan zelf". De antwoorden zelf heeft hij niet per stuk gezien. Hij kan elk antwoord terugdraaien. Het nummer van dit besluit komt bij de merge.
+**Roadmap:** regie; raakt A-02, A-09, A-12, A-22, A-26, C-03, C-05, C-08, D-01 tot en met D-06, E-01, E-03 en REG-02.
+**Context:** op de lijst [Voor Michel](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md) en in zes onderzoeken van 28 december stonden 75 open vragen: 36 over de app, 19 over Pleya Server en Pleya Web, 15 over e-books en audioboeken en 5 uit het onderzoek naar opensourceprojecten. Veel bouwwerk wachtte erop. Het [mandaatbesluit](#dec-xxx-mandaat-zelfstandig-afronden) (DEC-222) liet de regie al de aanbeveling volgen voor de besluitenlijst van 21 december, maar hield een aantal punten bij Michel.
+**Decision:**
+
+1. De regie heeft per vraag onderzocht wat de documenten, de code en openbare bronnen zeggen en daarna een antwoord gegeven. Alle antwoorden staan, met reden en zekerheid, in [`ANTWOORDEN.md`](plans/2026-12-28-alles-open/ANTWOORDEN.md). De werkvolgorde die eruit volgt staat in het [plan voor alles wat open staat](plans/2026-12-28-alles-open/PLAN.md); het onderzoek naar boeken in [`BOEKEN-ONDERZOEK.md`](plans/2026-12-28-alles-open/BOEKEN-ONDERZOEK.md).
+2. Elk antwoord geldt als "gedelegeerd door Michel op 28 december 2026, terug te draaien". Wie zich bij een volgende stap op een antwoord beroept, verwijst naar dit besluit en naar het nummer van de vraag.
+3. Een antwoord geeft richting en geen toestemming. Mergen, een protocolvenster openen, uitrollen en uitbrengen houden hun eigen poort.
+
+**Grenzen. Dit blijft bij Michel, ook na deze opdracht:**
+
+- elke uitrol naar zijn echte server, per bundel, na de testserver, een back-up van hooguit 24 uur en een hersteltest ([DEC-229](#dec-xxx-altijd-testflight-en-ronde-zonder-michel));
+- instellingen op zijn echte server, zijn router en DNS, de bestemming en de sleutelplek van de back-up buiten huis;
+- alles met zijn accounts en wachtwoorden, waaronder de privacylabels en het indienen bij Apple;
+- de jurist benaderen en betalen;
+- proeven op echte toestellen, waaronder de hardwareronde P7;
+- de latere prijs van Pleya;
+- een protocolvenster dat niet alleen toevoegt, en nieuwe productscope die niet in ANTWOORDEN staat.
+
+De antwoorden App 32, 33 en 34 gelden als zijn ja voor het sluiten van #534, #469 en #802 en het mergen van #883 na review. Voor geen andere PR van een andere sessie of van Dependabot.
+
+**Eerdere besluiten die hierdoor deels worden vervangen of aangevuld.** Deze besluiten zijn voor dit record nagelezen.
+
+1. **DEC-150, punt 1 (volgorde van boeken).** Boeken volgden direct na de vervangingspoort voor Plex; Michel kon ze naar voren halen. Nu: de voorbereiding (branch herijken, venstervoorstel, lezerproef) begint direct, en het bouwen begint na serverbundels 4 tot en met 6. De rest van DEC-150 blijft staan.
+2. **DEC-153, punt 3 (cast en regie uit de eigen bestanden).** De namen blijven uit de eigen bestanden komen. Nieuw is dat de server er een persoon van de metadatabron aan koppelt, alleen als de naam precies een keer voorkomt in de credits van de bevestigde titel. Foto's worden pas opgehaald bij eerste gebruik. De regel over afbeeldingsadressen uit die bestanden blijft staan.
+3. **DEC-222, "Blijft van Michel", de prijs (E-01).** Het antwoord is dat de eerste publieke release gratis is en dat aankoop en herstel (E-03) na de release komen. Er bestaat geen uitgewerkt prijsvoorstel en de site zegt al dat Pleya gratis is tijdens de beta. Dit valt onder wat DEC-222 bij Michel hield; de grond is zijn opdracht (c) van 28 december. De latere prijs en de indeling in Free en Pro blijven van hem. De andere voorbehouden van DEC-222 blijven ongewijzigd.
+4. **DEC-128, DEC-149 en DEC-183 (de boekenmeting en het boekenvenster).** De meting gebeurt eerst op nagebootste toestellen met een releasebuild; de controle op echte toestellen komt in de toestelronde. Of dat bewijs volstaat beslist de aanvalsgerichte review van het venstervoorstel, niet de bouwer. Het boekenvenster mag open volgens punt 2 van DEC-222 zodra de meting binnen is en die review akkoord is, alleen additief. De andere voorwaarden blijven: geen beveiligde boeken, winkel of abonnement, geen lezer op tv, de filmtabellen blijven voor film en serie.
+5. **Het voorstel voor de eerste boekenfase (alleen EPUB).** Golf 1 is EPUB, PDF en CBZ, met een model van werk, editie en bestand. De sterke controlewaarde uit dat voorstel en de vingerafdruk uit DEC-183 blijven nodig; de volledige hash wordt als achtergrondtaak berekend.
+6. **DEC-220 (afleveringen koppelen op eigen bewijs).** Stond op "voorgesteld, wacht op zijn bevestiging". Het antwoord App 23 bevestigt het, als gedelegeerd antwoord.
+7. **DEC-075 (een cijfer geldt voor de titel).** Met K6 gaat een cijfer niet meer naar kopieën op de server van een ander.
+8. **De besluitenlijst van 21 december, punt 12 en keuze 4.** De spec voor audioboeken mag nu, niet pas in fase 5. De toestelronde op build 474 is een tussenronde; er komt een korte slotronde op de versie die naar Apple gaat.
+9. **De roadmapafwijking van 22 december, punt 5 (A-26).** De release wacht niet op de hele lijst, alleen op de pakketcontrole en de beveiligingsmeldingen; de reparaties voor Plex, Jellyfin en Emby zijn al gemerged.
+10. **Northstar 17 (inlogscherm iPhone).** Herzien naar voorstel I10: vier soorten servers gelijkwaardig.
+
+**Afgewezen:** (a) de vragen laten staan tot Michel ze een voor een beantwoordt; dat houdt het bouwwerk op en hij vroeg het anders. (b) De adviezen alleen als voorstel opschrijven; dan verandert er niets aan de wachtrij. (c) Ook de punten onder Grenzen beantwoorden; die raken zijn server, zijn accounts, zijn geld of zijn toestellen.
+
+**Nog niet bewezen:** geen enkel antwoord is uitgevoerd. De zekerheid per antwoord staat in ANTWOORDEN. Middel is de zekerheid onder meer bij het inlogscherm, de passkeyregel, de meting op nagebootste toestellen en de herkenning op een gedeeltelijke hash. Of Michel zijn opdracht ook voor de prijs zo bedoelde, is niet apart aan hem gevraagd.
+
+**Consequences:** `docs/ROADMAP.md` krijgt een afwijkingsnotitie. De lijst Voor Michel markeert de beantwoorde vragen. De masterlijst en de registers wijzigen pas bij de stap die een antwoord uitvoert, elk met zijn eigen review. Nieuwe regels voor intro overslaan en voor extra's uit lokale mappen komen in een aparte roadmapdiff. **Unified impact:** dit besluit wijzigt geen gedrag. Per antwoord dat gebouwd wordt noemt de PR de Unified impact; boeken komen alleen van Pleya Server.

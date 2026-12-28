@@ -1,5 +1,8 @@
 # Plan: Pleya Server afmaken, eerst wat half af is
 
+> **Vervangen als werkvolgorde op 28 december 2026** door het [plan voor alles wat open staat](../2026-12-28-alles-open/PLAN.md), spoor 2.
+> Dit plan blijft staan als verslag van de keuzes van 21 december.
+
 Roadmap: C-05 (met A-21 voor push, BP-08b voor geheugensync). Geen nieuw werkpakket.
 
 Goedgekeurd door Michel op 21 december 2026. Dit is de server/web-stroom uit het
