@@ -1083,4 +1083,235 @@ void main() {
       expect(await TrackPreferenceStore.readAllForActiveScope(), hasLength(1));
     });
   });
+
+  // Bevinding 28 december 2026: bij tegenspraak tussen servers stond een serie
+  // meer dan een keer in Taal en ondertitels en liet wissen een regel staan.
+  group('een rij per serie, ook als de servers iets anders hebben', () {
+    Future<void> subtitleOnPleyaAfterAudioOnPlex() async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      await _later();
+      await TrackPreferenceStore.saveSubtitle(
+        _pleyaEpisode('e2'),
+        language: 'en',
+        serverAccountId: 'acct',
+        seriesIds: _numbers,
+        ownOnly: true,
+      );
+    }
+
+    Future<void> nothingLeft() async {
+      expect(await TrackPreferenceStore.readAllForActiveScope(), isEmpty);
+      final stored = (await SettingsService.getInstance()).read(SettingsService.trackLanguagePreferences);
+      expect([
+        for (final e in stored.entries)
+          if (!e.value.isEmpty) e.key,
+      ], isEmpty);
+      // Afspelen op beide servers brengt niets terug.
+      expect(
+        await TrackPreferenceStore.alignShared(
+          _pleyaEpisode('e5'),
+          _numbers,
+          serverAccountId: 'acct',
+          serverChoice: const TrackLanguageChoice(audioLanguage: 'en', updatedAt: 0),
+        ),
+        isFalse,
+      );
+      expect(await TrackPreferenceStore.alignShared(_plexEpisode('e5'), _numbers), isFalse);
+      expect(await TrackPreferenceStore.readAllForActiveScope(), isEmpty);
+    }
+
+    test('alleen een ondertitel kiezen op Pleya Server geeft een rij, met titel en de hele keuze', () async {
+      await subtitleOnPleyaAfterAudioOnPlex();
+      final rows = await TrackPreferenceStore.readAllForActiveScope();
+      expect(rows, hasLength(1));
+      expect(rows.single.choice.provenance?.title, 'Een serie');
+      expect((rows.single.choice.audioLanguage, rows.single.choice.subtitleLanguage), ('dut', 'en'));
+      expect((await TrackPreferenceStore.readGroup(rows.single.key)).map((m) => m.key), contains(rows.single.key));
+      // Aan wat er speelt verandert niets.
+      final own = await TrackPreferenceStore.read(_pleyaEpisode('e3'), serverAccountId: 'acct');
+      expect((own?.hasAudio, own?.subtitleLanguage), (false, 'en'));
+      final onPlex = await TrackPreferenceStore.read(_plexEpisode('e3'), seriesIds: _numbers);
+      expect((onPlex?.audioLanguage, onPlex?.subtitleLanguage), ('dut', 'en'));
+    });
+
+    test('na afspelen op beide servers is het nog steeds een rij', () async {
+      await subtitleOnPleyaAfterAudioOnPlex();
+      const server = TrackLanguageChoice(audioLanguage: 'en', subtitleLanguage: 'en', updatedAt: 0);
+      await TrackPreferenceStore.alignShared(
+        _pleyaEpisode('e3'),
+        _numbers,
+        serverAccountId: 'acct',
+        serverChoice: server,
+      );
+      expect(await TrackPreferenceStore.readAllForActiveScope(), hasLength(1));
+      await TrackPreferenceStore.alignShared(_plexEpisode('e3'), _numbers);
+      final rows = await TrackPreferenceStore.readAllForActiveScope();
+      expect(rows, hasLength(1));
+      expect((rows.single.choice.audioLanguage, rows.single.choice.subtitleLanguage), ('dut', 'en'));
+      // De rij noemt ook de Pleya Server, zodat wissen het daar kan melden.
+      expect(
+        (await TrackPreferenceStore.readGroup(rows.single.key)).map((m) => m.choice.provenance?.serverId),
+        containsAll(['plex', 'pleya']),
+      );
+    });
+
+    test('wissen van die rij haalt alle regels weg en afspelen brengt niets terug', () async {
+      await subtitleOnPleyaAfterAudioOnPlex();
+      final rows = await TrackPreferenceStore.readAllForActiveScope();
+      await TrackPreferenceStore.clearKey(rows.first.key);
+      await nothingLeft();
+    });
+
+    test('wissen op de titel haalt bij de Pleya Server ook de keuze van de andere kopie weg', () async {
+      await subtitleOnPleyaAfterAudioOnPlex();
+      await TrackPreferenceStore.clear(_pleyaEpisode('e3'), seriesIds: _numbers);
+      await nothingLeft();
+    });
+
+    test('gedeeltelijk overnemen bij alleen afspelen geeft een rij, en wissen haalt alles weg', () async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      await TrackPreferenceStore.saveSubtitle(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      await _later();
+      // De server heeft zelf een audiotaal, dus alleen de ondertitel wordt overgenomen.
+      expect(
+        await TrackPreferenceStore.alignShared(
+          _pleyaEpisode('e2'),
+          _numbers,
+          serverAccountId: 'acct',
+          serverChoice: const TrackLanguageChoice(audioLanguage: 'en', updatedAt: 0),
+        ),
+        isTrue,
+      );
+      final rows = await TrackPreferenceStore.readAllForActiveScope();
+      expect(rows, hasLength(1));
+      expect((rows.single.choice.audioLanguage, rows.single.choice.subtitleLanguage), ('dut', 'dut'));
+
+      // Wissen vanaf de regel van de Pleya Server, zoals een oudere lijst die toonde.
+      await TrackPreferenceStore.clearKey('pleya:pleya:acct:show-uuid');
+      await nothingLeft();
+    });
+
+    test('gekozen voor de nummers bekend waren en de server zwijgt: delen geeft een rij', () async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      await _later();
+      await TrackPreferenceStore.saveSubtitle(
+        _pleyaEpisode('e2'),
+        language: 'en',
+        serverAccountId: 'acct',
+        ownOnly: true,
+      );
+      await TrackPreferenceStore.alignShared(_pleyaEpisode('e2'), _numbers, serverAccountId: 'acct', takeOver: false);
+      final rows = await TrackPreferenceStore.readAllForActiveScope();
+      expect(rows, hasLength(1));
+      expect((rows.single.choice.audioLanguage, rows.single.choice.subtitleLanguage), ('dut', 'en'));
+      final own = await TrackPreferenceStore.read(_pleyaEpisode('e3'), serverAccountId: 'acct');
+      expect((own?.hasAudio, own?.subtitleLanguage), (false, 'en'));
+    });
+
+    test('de andere kopie leest haar audiotaal nog voor de nummers bekend zijn', () async {
+      await subtitleOnPleyaAfterAudioOnPlex();
+      expect((await TrackPreferenceStore.read(_plexEpisode('e3')))?.audioLanguage, 'dut');
+    });
+
+    test('een latere keuze op de andere kopie: weer een rij zodra de Pleya Server afspeelt', () async {
+      await subtitleOnPleyaAfterAudioOnPlex();
+      await _later();
+      await TrackPreferenceStore.saveSubtitle(_plexEpisode('e3'), language: 'fr', seriesIds: _numbers);
+      // Tot dan staat wat op de Pleya Server gekozen is er nog apart.
+      expect(await TrackPreferenceStore.readAllForActiveScope(), hasLength(2));
+      await TrackPreferenceStore.alignShared(
+        _pleyaEpisode('e4'),
+        _numbers,
+        serverAccountId: 'acct',
+        serverChoice: const TrackLanguageChoice(audioLanguage: 'en', subtitleLanguage: 'en', updatedAt: 0),
+      );
+      final rows = await TrackPreferenceStore.readAllForActiveScope();
+      expect(rows, hasLength(1));
+      expect((rows.single.choice.audioLanguage, rows.single.choice.subtitleLanguage), ('dut', 'fr'));
+    });
+
+    Future<void> onPleya({String? audio, String? subtitle}) async {
+      await _later();
+      if (audio != null) {
+        await TrackPreferenceStore.saveAudio(
+          _pleyaEpisode('e2'),
+          language: audio,
+          serverAccountId: 'acct',
+          seriesIds: _numbers,
+          ownOnly: true,
+        );
+      } else {
+        await TrackPreferenceStore.saveSubtitle(
+          _pleyaEpisode('e2'),
+          language: subtitle,
+          serverAccountId: 'acct',
+          seriesIds: _numbers,
+          ownOnly: true,
+        );
+      }
+    }
+
+    Future<void> oneRowThatClears(String audio, String subtitle) async {
+      final rows = await TrackPreferenceStore.readAllForActiveScope();
+      expect(rows, hasLength(1));
+      expect((rows.single.choice.audioLanguage, rows.single.choice.subtitleLanguage), (audio, subtitle));
+      await TrackPreferenceStore.clearKey(rows.single.key);
+      await nothingLeft();
+    }
+
+    test('een tweede keuze op Pleya Server, een andere audiotaal: een rij, en wissen haalt alles weg', () async {
+      await subtitleOnPleyaAfterAudioOnPlex();
+      await onPleya(audio: 'ger');
+      await oneRowThatClears('ger', 'en');
+    });
+
+    test('een tweede keuze op Pleya Server, een andere ondertitel: de andere kopie houdt haar audiotaal', () async {
+      await subtitleOnPleyaAfterAudioOnPlex();
+      await onPleya(subtitle: 'fr');
+      expect((await TrackPreferenceStore.read(_plexEpisode('e3')))?.audioLanguage, 'dut');
+      await oneRowThatClears('dut', 'fr');
+    });
+
+    test('is de eigen regel van de Pleya Server volledig, dan gaat de andere kopie nog steeds mee', () async {
+      await subtitleOnPleyaAfterAudioOnPlex();
+      await onPleya(audio: 'dut');
+      await onPleya(subtitle: 'fr');
+      expect((await TrackPreferenceStore.read(_plexEpisode('e3')))?.audioLanguage, 'dut');
+      await oneRowThatClears('dut', 'fr');
+    });
+
+    test('gekozen op Pleya Server voor de nummers bekend waren: de andere kopie leest haar taal nog', () async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      await _later();
+      await TrackPreferenceStore.saveSubtitle(
+        _pleyaEpisode('e2'),
+        language: 'en',
+        serverAccountId: 'acct',
+        ownOnly: true,
+      );
+      await TrackPreferenceStore.alignShared(_pleyaEpisode('e2'), _numbers, serverAccountId: 'acct', takeOver: false);
+      expect((await TrackPreferenceStore.read(_plexEpisode('e3')))?.audioLanguage, 'dut');
+      await oneRowThatClears('dut', 'en');
+    });
+
+    test('twee series met dezelfde talen blijven twee rijen, en wissen raakt de andere niet', () async {
+      await subtitleOnPleyaAfterAudioOnPlex();
+      await _later();
+      final other = MediaItem(
+        id: 'x1',
+        backend: MediaBackend.plex,
+        kind: MediaKind.episode,
+        serverId: 'plex',
+        grandparentId: '9000',
+        grandparentTitle: 'Een andere serie',
+        grandparentGuid: 'plex://show/000000000000000000000001',
+      );
+      await TrackPreferenceStore.saveAudio(other, language: 'dut');
+      await TrackPreferenceStore.saveSubtitle(other, language: 'en');
+      final rows = await TrackPreferenceStore.readAllForActiveScope();
+      expect(rows, hasLength(2));
+      await TrackPreferenceStore.clearKey(rows.last.key);
+      expect(await TrackPreferenceStore.readAllForActiveScope(), hasLength(1));
+    });
+  });
 }
