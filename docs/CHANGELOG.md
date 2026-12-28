@@ -6,7 +6,7 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 
 ## [2026-12-28] Een serie staat een keer in Taal en ondertitels, en wissen wist alles
 
-Roadmap A-12. Vervolg op [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld), lid 6.
+Roadmap A-12. Vervolg op [DEC-239 (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld), lid 6.
 
 - Had de ene server een audiotaal en koos je op Pleya Server alleen een ondertitel, dan stond de serie drie keer in de
   lijst, een keer zonder titel. Wissen liet een regel staan en de gewiste regel kwam bij afspelen terug.
@@ -26,7 +26,7 @@ Roadmap A-12. Vervolg op [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-ser
 
 ## [2026-12-27] Pleya Server krijgt alleen de taalkeuze die je net maakte
 
-Roadmap A-12. Vervolg op [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld), lid 8.
+Roadmap A-12. Vervolg op [DEC-239 (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld), lid 8.
 
 - Koos je op Pleya Server alleen een ondertitel, dan ging de audiotaal van de andere kopie van de serie mee naar de
   server en kwam ze ook op het toestel voor de keuze van de server te staan. Nu gaat alleen het gekozen veld naar de
@@ -64,7 +64,7 @@ Roadmap A-12. Reparatie, gevonden bij de melding over de audiotaal per serie.
 
 ## [2026-12-27] De taal die je voor een serie kiest geldt ook op de andere server
 
-Roadmap A-12. Besluit: [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld).
+Roadmap A-12. Besluit: [DEC-239 (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld).
 
 - **Melding:** bij een Nederlandse serie het geluid op Nederlands gezet, en de volgende aflevering stond weer op Engels.
   Nagebootst: staat dezelfde serie op twee servers en speelt de volgende aflevering via de andere, dan vond Pleya de

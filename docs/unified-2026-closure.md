@@ -333,7 +333,7 @@ blijven voor andere wijzigingen en eindacceptatie gelden.
 Restpunten uit reviews van 23 tot en met 25 december 2026 waarvoor geen eigen rij in een register staat (regel
 van [het afmaakplan](plans/2026-12-21-pleya-afmaken/PLAN.md), bij punt 1). Stand gelezen op `main`
 `a51851c15`, voor #817 op `508688ae2`, voor #819
-en #820 op `075f3b2dc`. Op 27 december 2026 aangevuld met de laatste negen rijen (stand `main` `b575b02aa`). De audiosporen van Pleya Server bij direct afspelen staan hier bewust niet: Michel gaf daar opdracht voor, dus dat punt staat open in [VOOR-MICHEL](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md#audiotaal-bijvangsten). Ze houden de release niet tegen en niemand bouwt ze zonder werkpakket uit de roadmap.
+en #820 op `075f3b2dc`. Op 27 december 2026 aangevuld met de laatste negen rijen (stand `main` `b575b02aa`), en op 28 december met een tiende. De audiosporen van Pleya Server bij direct afspelen staan hier bewust niet: Michel gaf daar opdracht voor, dus dat punt staat open in [VOOR-MICHEL](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md#audiotaal-bijvangsten). De rijen hieronder houden de release niet tegen en niemand bouwt ze zonder werkpakket uit de roadmap.
 
 Al in een register: `PLR-GUESTCONTROL-1224` (een gast zonder bedienrecht kan op drie plekken toch iets
 bedienen, #808) en `CW-FOCUS2` (alleen nog Films en Series) in de [tvOS-correctieronde](tvos-fysieke-correctieronde.md), en F7 (wissel van
@@ -379,3 +379,4 @@ iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 | #897 | Pleya Web: een zoekactie in de speler gaat verloren als er op dat moment een herstel van de streamsessie wacht | `pleya_web`, speler |
 | #897 | Pleya Web: "Opnieuw kijken" op een eindscherm dat lang open stond; het gedrag daar is nog na te lopen | `pleya_web`, speler |
 | #878 | Codecommentaar in negen bestanden noemt nog DEC-XXX; het is DEC-237 (Pleya Web als app) | `pleya_server/internal/web/web.go` en acht bestanden onder `pleya_web/` (`csp.ts`, `src/app.html`, `src/csp.test.ts`, `webOffline.ts`, `shellPolicy.ts`, `shellWorker.ts`, `src/service-worker/index.ts`, `tests/e2e/pwa.spec.ts`) |
+| #900 | Het commentaar bovenaan een test noemt nog DEC-XXX; het is DEC-239 (seriekeuze gedeeld) | `test/services/track_preference_shared_series_test.dart` |
