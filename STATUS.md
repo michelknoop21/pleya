@@ -4,7 +4,7 @@
 
 Bijgewerkte uitgangsstand voor het [plan Pleya afmaken](docs/plans/2026-12-21-pleya-afmaken/PLAN.md);
 de volgorde staat in `docs/ROADMAP.md`, de detailstatus in de registers. Deze stand is opgemaakt
-tegen `origin/main` `76378c435` (merge van #900, nacht van 27 op 28 december) en vervangt die van 26 december.
+tegen `origin/main` `8e058f2e6` (merge van #902, 28 december) en vervangt die van 26 december.
 
 - **Builds.** Laatste build: 2.8.1 (473) van 24 december voor iOS, tvOS en Mac, broncommit `45867a77a`.
   Van alles wat na die commit is gemerged, is nog geen build vastgelegd. De Mac-ronde voor een nieuwe build
@@ -15,7 +15,8 @@ tegen `origin/main` `76378c435` (merge van #900, nacht van 27 op 28 december) en
   geslaagd (run 52019222551 op `32ac4b9a3`, 26 december, met alle drie de herstellen; run 52013800600 slaagde
   ook, nog zonder #887). Een nieuwe ronde op de Mac draait de proeven zelf opnieuw. De
   [prompt voor de build](docs/plans/2026-12-21-pleya-afmaken/prompts/volgende-build-testflight.md) is op
-  28 december vrijgegeven: hij rekent op #900 en #901 en stopt als een van beide niet gemerged is. #899 gaat niet
+  28 december vrijgegeven (PR #903; plakken kan na die merge): hij rekent op #900, #901, #902 en #904 en stopt als
+  er een niet gemerged is. #899 gaat niet
   mee; de voorcontrole daarvoor doet dezelfde sessie na het uploaden. De bundel met het werk van 25 tot en met
   27 december is nog niet gebouwd. Geen publieke
   release. `docs/RELEASES.md` heeft nog geen record voor 469 en 470 (REG-03).
@@ -41,7 +42,8 @@ tegen `origin/main` `76378c435` (merge van #900, nacht van 27 op 28 december) en
   telt als hetzelfde antwoord als JSON (#891), downloads tellen een geweigerde aanmelding en fouten per server en
   account (#895), een race in een test van Pleya Server is weg (#893), en de streamsessie per toestel staat op
   main: het voorstel (#894), server, contract en Pleya Web (#897) en de app (#898). Daarna: de taalkeuze per
-  serie geldt ook op de kopie van een andere server (#900, DEC-239).
+  serie geldt ook op de kopie van een andere server (#900, DEC-239), Jellyfin onthoudt een taalwissel via de
+  bronlijst (#901) en Pleya Server krijgt alleen de taalkeuze die de kijker net maakte (#902).
   Niets daarvan is op een toestel geaccepteerd.
 - **Pleya Server.** Migraties op main tot en met `0042`. De testserver en de echte server draaien sinds
   26 december bundel 2 en 3 (schema 42; verslagen in #798 en #871, beide gemerged). Bundel 3 ging naar de
@@ -69,9 +71,8 @@ tegen `origin/main` `76378c435` (merge van #900, nacht van 27 op 28 december) en
   #833 (server) wacht op de proef op de testserver en op Michels ja op V10. #878 (Pleya Web als app) en de
   opvolging #889 zijn gemerged en nog niet uitgerold. Nog niet gemerged op 28 december: #899 (iPhone en
   iPad: de decoder vernieuwen na beeld-in-beeld; nagekeken en akkoord, onder voorwaarde van een korte
-  voorcontrole op de Mac; gaat niet mee in de komende build), #901 (Jellyfin onthoudt een taalwissel via de
-  bronlijst; akkoord), #902 (Pleya Server krijgt alleen de taalkeuze die de kijker net maakte; in herstel na
-  review) en #896 (niet akkoord bevonden en in de wacht; voor #899 niet nodig). #883 is het
+  voorcontrole op de Mac; gaat niet mee in de komende build), #904 (een serie staat een keer in Taal en
+  ondertitels, en wissen wist alles; akkoord, volgt) en #896 (niet akkoord bevonden en in de wacht; voor #899 niet nodig). #883 is het
   verslag van de gestopte Mac-ronde en wacht op Michels ja. #715 is gemerged; een echte Plex en een toestel staan nog open. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
   oudere is werk voor REG-02.
 

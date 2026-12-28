@@ -1,6 +1,6 @@
 # De volgende TestFlight-build, zonder jou
 
-**Deze prompt kan nu** (stand 28 december 2026), zodra #901 gemerged is; de sessie controleert dat zelf en stopt
+**Deze prompt kan nu** (stand 28 december 2026), zodra #904 gemerged is; de sessie controleert dat zelf en stopt
 anders. Een eerste ronde stopte op 26 december bij de eerste proef op de nagebootste Apple TV; er kwam geen build.
 De fouten zaten in de meting en zijn hersteld (#882, #885, #886, #887); daarna slaagden alle drie de proeven op een
 nagebootste Apple TV bij GitHub. De sessie draait ze zelf opnieuw. Ze maakt één build voor iPhone, iPad, Apple TV
@@ -8,7 +8,7 @@ en Mac, met alles wat sinds build 473 is gemerged, en zet hem in TestFlight. Je 
 
 Wat er sinds 27 december bij zit: downloads bij een trage of weggevallen server, het filter Beschikbaar in de
 kijklijst, de audiotaal en ondertitels per serie die ook op je andere server gelden als Pleya zeker weet dat het
-dezelfde serie is (#900, #901) en de app-kant van
+dezelfde serie is (#900, #901, #902, #904) en de app-kant van
 kijken op meer toestellen (#898). **Niet in deze build:** het herstel voor beeld-in-beeld op iPhone en iPad
 (#899). Dat wacht op een korte controle op je Mac, en die doet deze sessie na het uploaden (stap 6a). Het
 herstel komt dan in de build daarna.
@@ -113,17 +113,15 @@ Lees eerst `AGENTS.md`, `docs/agents/heavy-work.md`, `docs/agents/build-and-bran
 
    Bewaar voor het verslag het run-id, de uitkomst van poging 1 en van poging 2 (`gh run view <run-id> --repo
    michelknoop21/pleya --attempt 1`), en per job de stapnaam, hoe lang die duurde en de ene logregel die het bewijst.
-5. De site en de toestelronde rekenen op #814, #839, #845, #851 en #855, de eerste proef van stap 3 op #882, en de tweede op #885, #886 en #887. Deze build rekent ook op #900 en #901. Haal per nummer de mergecommit op met
+5. De site en de toestelronde rekenen op #814, #839, #845, #851 en #855, de eerste proef van stap 3 op #882, en de tweede op #885, #886 en #887. Deze build rekent ook op #900, #901, #902 en #904. Haal per nummer de mergecommit op met
    `gh pr view <nummer> --repo michelknoop21/pleya --json state,mergeCommit` en controleer met
    `git merge-base --is-ancestor <mergecommit> <sha>` dat hij erin zit. Zo niet: stop.
-   Twee nummers horen daar niet bij. #899 (beeld-in-beeld op iPhone en iPad) gaat niet mee: het wacht op stap 6a.
-   Kijk of het toch in de vaste sha zit en noteer ja of nee; geen van beide is een stop. #902 (Pleya Server krijgt
-   alleen de taalkeuze die de kijker net maakte) gaat mee als de merge in de vaste sha zit en anders niet. Ook dat
-   is geen stop; noteer het voor stap 6 en het verslag. Merge zelf niets.
+   Eén nummer hoort daar niet bij. #899 (beeld-in-beeld op iPhone en iPad) gaat niet mee: het wacht op stap 6a.
+   Kijk of het toch in de vaste sha zit en noteer ja of nee; geen van beide is een stop. Merge zelf niets.
 6. `git log --first-parent --oneline 45867a77a..<sha>` is de lijst van deze build; `45867a77a` is de bron van
    build 473. Bewaar hem voor stap 6. De teksten in `docs/RELEASES.md` lopen tot en met #889
    (main `64e9f0a4e`, 27 december). Wat er daarna gemerged is, vul je in stap 6 aan; op 27 en 28 december waren dat
-   in elk geval #888, #890, #891, #895, #897, #898, #900 en #901, en #902 als het erin zit.
+   in elk geval #888, #890, #891, #895, #897, #898, #900, #901, #902 en #904.
 
 ## 2. Klaarzetten
 
@@ -316,11 +314,13 @@ enige verschil met wat je bouwde. Een tag houdt die commit vindbaar.
      downloadt Pleya niet langer een bestand uit de cache. Dit gaat niet over de kijklijst.
    - **Kijklijst** (#890): met het filter Beschikbaar aan blijft een titel staan als een andere server hem nog
      heeft, ook nadat een server is verwijderd of erbij kwam.
-   - **Audiotaal en ondertitels per serie** (#900, en #901 en #902 voor zover ze meegaan): de keuze die je bij een
+   - **Audiotaal en ondertitels per serie** (#900, #901, #902 en #904): de keuze die je bij een
      serie maakt geldt ook op de kopie van een andere server, als Pleya zeker weet dat het dezelfde serie is
      (hetzelfde TMDB- of TVDB-nummer). Beloof niet "op al je servers": lokale mappen en Pleya Share delen niet.
      Schrijf erbij dat een tester al zijn toestellen naar deze build moet bijwerken: een toestel op een oudere
      build kan de keuzes via iCloud weer weggooien.
+   - **Taal en ondertitels in Instellingen** (#904): een serie staat daar één keer, en wissen haalt de hele keuze
+     voor die serie weg.
    - **Kijken op meer toestellen** (#898): de app geeft zijn plaats op Pleya Server terug als een titel stopt, en
      start niet maar zegt het als de grens bereikt is. Dat merkt een tester pas tegen een Pleya Server met de
      nieuwe versie; schrijf dat erbij.
@@ -389,7 +389,7 @@ sla je punt 2 en 3 over en schrijf je op wat je vond. Je merget niets, commit ni
    - **de site:** staat deze build met #814, #839 en #845 voor iOS, tvOS en macOS in TestFlight, ja of nee. Bij ja
      mag de site live; dat doet een andere sessie. Bij nee wacht ook de nieuwe Android-versie;
    - **Voorcontrole #899:** de uitslag van stap 6a onder een eigen kop, of waarom hij is overgeslagen;
-   - of #899 en #902 in de vaste sha zaten (stap 1.5);
+   - of #899 in de vaste sha zat (stap 1.5);
    - **open voor Michel:** de toestelronde, met het nummer, en de serverprompt die hij daarna kan plakken;
    - wat niet bewezen is: een simulator is geen Apple TV, en niemand zag de build op een toestel.
 2. Zet `pubspec.yaml` op die branch op het nummer (`scripts/bump_build_number.sh --to <nummer>`), alleen als er een
