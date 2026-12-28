@@ -39,10 +39,39 @@ void main() {
   late List<String> fetched;
   late List<ConnectivityResult> connection;
   late bool serverThere;
+  late DownloadStorageService storage;
+  // What the server does with a request for [path]: null answers it.
+  late Object? Function(String path) refuse;
+  // Runs while the manager reads the connection, after the reading is taken.
+  Future<void> Function()? whileReading;
 
   bool isPicture(String path) => path != '/sub.srt';
   List<String> pictures() => fetched.where(isPicture).toList();
   List<String> subtitles() => fetched.where((path) => !isPicture(path)).toList();
+
+  /// A manager on what is stored now: the app as it starts.
+  DownloadManagerService open(MediaBackend backend) {
+    final client = _Client(backend);
+    final manager = DownloadManagerService(
+      database: db,
+      storageService: storage,
+      clientResolver: (serverId, {clientScopeId}) => serverThere ? client : null,
+      http: MediaServerHttpClient(client: _RecordingHttpClient(fetched, (path) => refuse(path))),
+      downloadsSupportedOverride: true,
+      fileDownloaderOverride: () async {},
+      nativeResumeOverride: (_) async => true,
+      taskRecords: DownloadTaskRecords(allRecords: (_) async => [], deleteRecords: (_) async {}),
+      connectivityOverride: () async {
+        final seen = connection;
+        final during = whileReading;
+        whileReading = null;
+        await during?.call();
+        return seen;
+      },
+    );
+    addTearDown(manager.dispose);
+    return manager;
+  }
 
   Future<DownloadManagerService> start({required bool wifiOnly, required MediaBackend backend}) async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -53,8 +82,10 @@ void main() {
     PathProviderPlatform.instance = _FakePathProvider(root);
     final settings = await SettingsService.getInstance();
     await settings.write(SettingsService.downloadOnWifiOnly, wifiOnly);
-    final storage = DownloadStorageService.instance;
+    storage = DownloadStorageService.instance;
     await storage.initialize(settings);
+    refuse = (_) => null;
+    whileReading = null;
     db = AppDatabase.forTesting(NativeDatabase.memory());
     // The one cache in this file: every backend falls back on it.
     PlexApiCache.initialize(db);
@@ -79,26 +110,13 @@ void main() {
       },
     });
 
-    final client = _Client(backend);
-    final manager = DownloadManagerService(
-      database: db,
-      storageService: storage,
-      clientResolver: (serverId, {clientScopeId}) => serverThere ? client : null,
-      http: MediaServerHttpClient(client: _RecordingHttpClient(fetched)),
-      downloadsSupportedOverride: true,
-      fileDownloaderOverride: () async {},
-      nativeResumeOverride: (_) async => true,
-      taskRecords: DownloadTaskRecords(allRecords: (_) async => [], deleteRecords: (_) async {}),
-      connectivityOverride: () async => connection,
-    );
     addTearDown(() async {
-      manager.dispose();
       await db.close();
       DownloadStorageService.resetForTesting();
       SettingsService.resetForTesting();
       if (await root.exists()) await root.delete(recursive: true);
     });
-    return manager;
+    return open(backend);
   }
 
   Future<void> finishVideo(DownloadManagerService manager) async {
@@ -189,6 +207,123 @@ void main() {
       });
     });
   }
+
+  group('what waits does come', () {
+    const backend = MediaBackend.plex;
+    const all = ['/film-thumb', '/film-art', '/chapter-1'];
+
+    // I1 of the review of #920: Wi-Fi comes back while a round on mobile is
+    // still under way. The round then left the title behind with nothing to
+    // fetch it later.
+    for (final turns in [1, 3, 8, 20]) {
+      test('Wi-Fi comes back $turns turns into a round that started on mobile', () async {
+        final manager = await start(wifiOnly: true, backend: backend);
+        serverThere = false;
+        await finishVideo(manager);
+        serverThere = true;
+        manager.resumeQueuedDownloads(_Client(backend));
+        for (var i = 0; i < turns; i++) {
+          await Future<void>.microtask(() {});
+        }
+        connection = wifi;
+        await manager.debugHandleConnectivity(wifi);
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        expect(pictures(), containsAll(all));
+        expect(subtitles(), ['/sub.srt']);
+      });
+    }
+
+    test('Wi-Fi comes back while a finished video still reads the connection as mobile', () async {
+      final manager = await start(wifiOnly: true, backend: backend);
+      whileReading = () async {
+        connection = wifi;
+        await manager.debugHandleConnectivity(wifi);
+      };
+      await finishVideo(manager);
+      expect(pictures(), containsAll(all));
+      expect(subtitles(), ['/sub.srt']);
+    });
+
+    test('the app closes before there is Wi-Fi: after a restart the pictures still come', () async {
+      final first = await start(wifiOnly: true, backend: backend);
+      await finishVideo(first);
+      expect(pictures(), isEmpty);
+      first.dispose();
+
+      // Still mobile at the start: they keep waiting.
+      final second = open(backend);
+      await serverShowsUp(second, backend);
+      expect(pictures(), isEmpty);
+      second.dispose();
+
+      // And once more, now on Wi-Fi from the start.
+      connection = wifi;
+      final third = open(backend);
+      await serverShowsUp(third, backend);
+      expect(pictures(), containsAll(all));
+      expect(subtitles(), ['/sub.srt'], reason: 'only the pictures were left');
+    });
+
+    test('a round on Wi-Fi that does not get through leaves them waiting', () async {
+      final manager = await start(wifiOnly: true, backend: backend);
+      await finishVideo(manager);
+      refuse = (path) => isPicture(path) ? const SocketException('gone') : null;
+      connection = wifi;
+      await manager.debugHandleConnectivity(wifi);
+      expect(pictures(), isEmpty);
+
+      refuse = (_) => null;
+      await serverShowsUp(manager, backend);
+      expect(pictures(), containsAll(all));
+
+      // Done is done: the next round asks for nothing.
+      fetched.clear();
+      await serverShowsUp(manager, backend);
+      expect(fetched, isEmpty);
+    });
+
+    test('the same after a restart in between', () async {
+      final first = await start(wifiOnly: true, backend: backend);
+      await finishVideo(first);
+      refuse = (path) => isPicture(path) ? const SocketException('gone') : null;
+      connection = wifi;
+      await first.debugHandleConnectivity(wifi);
+      first.dispose();
+
+      refuse = (_) => null;
+      final second = open(backend);
+      await serverShowsUp(second, backend);
+      expect(pictures(), containsAll(all));
+    });
+
+    test('a picture the server says it does not have is not asked for for ever', () async {
+      final manager = await start(wifiOnly: true, backend: backend);
+      await finishVideo(manager);
+      final asked = <String>[];
+      refuse = (path) {
+        if (path != '/chapter-1') return null;
+        asked.add(path);
+        return 404;
+      };
+      connection = wifi;
+      await manager.debugHandleConnectivity(wifi);
+      expect(pictures(), containsAll(['/film-thumb', '/film-art']));
+      expect(asked, hasLength(1));
+
+      await serverShowsUp(manager, backend);
+      expect(asked, hasLength(1));
+    });
+
+    test('a download that is deleted meanwhile is let go', () async {
+      final manager = await start(wifiOnly: true, backend: backend);
+      await finishVideo(manager);
+      await db.deleteDownload('srv:film');
+      connection = wifi;
+      await manager.debugHandleConnectivity(wifi);
+      await serverShowsUp(manager, backend);
+      expect(pictures(), isEmpty);
+    });
+  });
 }
 
 class _Client implements MediaServerClient {
@@ -236,12 +371,18 @@ class _Client implements MediaServerClient {
 }
 
 class _RecordingHttpClient extends http.BaseClient {
-  _RecordingHttpClient(this.fetched);
+  _RecordingHttpClient(this.fetched, this.refuse);
 
   final List<String> fetched;
 
+  /// An exception to throw, a status code to answer with, or null.
+  final Object? Function(String path) refuse;
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final refusal = refuse(request.url.path);
+    if (refusal is int) return http.StreamedResponse(const Stream<List<int>>.empty(), refusal, request: request);
+    if (refusal != null) throw refusal;
     fetched.add(request.url.path);
     return http.StreamedResponse(Stream<List<int>>.value(utf8.encode('image bytes')), 200, request: request);
   }

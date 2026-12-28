@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../exceptions/media_server_exceptions.dart';
 import '../media/ids.dart';
 
 import '../media/download_resolution.dart';
@@ -10,7 +11,7 @@ import 'download_artwork_helpers.dart';
 import 'download_storage_service.dart';
 
 class _ArtworkDownloadOperation {
-  final Future<void> future;
+  final Future<bool> future;
 
   const _ArtworkDownloadOperation(this.future);
 }
@@ -57,33 +58,39 @@ class DownloadArtworkService {
     await ensureArtworkSpecs(ServerId(serverId), client.resolveDownloadArtwork(metadata));
   }
 
-  Future<void> ensureArtworkSpecs(ServerId serverId, Iterable<DownloadArtworkSpec> specs) async {
+  /// False when one of [specs] is worth another try, as
+  /// [downloadSingleArtwork] says it.
+  Future<bool> ensureArtworkSpecs(ServerId serverId, Iterable<DownloadArtworkSpec> specs) async {
+    var settled = true;
     for (final spec in specs) {
-      await downloadSingleArtwork(serverId, spec);
+      if (!await downloadSingleArtwork(serverId, spec)) settled = false;
     }
+    return settled;
   }
 
   /// Download one artwork blob if it is missing or unusable.
   ///
   /// The HTTP helper writes atomically. This method validates the final file so
   /// HTML/JSON error bodies do not poison future existence checks.
-  Future<void> downloadSingleArtwork(ServerId serverId, DownloadArtworkSpec spec) async {
+  ///
+  /// False when it is worth another try: the server gave no answer at all.
+  /// True when the picture is there, and also when the server answered that it
+  /// has none or sent something that is no picture, which asking again does
+  /// not change.
+  Future<bool> downloadSingleArtwork(ServerId serverId, DownloadArtworkSpec spec) async {
     if (spec.url.isEmpty) {
       appLogger.w('Empty artwork URL for: ${spec.localKey}');
-      return;
+      return true;
     }
 
     final filePath = await localPath(serverId, spec.localKey);
     final inFlight = _downloadsByPath[filePath];
-    if (inFlight != null) {
-      await inFlight.future;
-      return;
-    }
+    if (inFlight != null) return inFlight.future;
 
     final operation = _ArtworkDownloadOperation(_downloadSingleArtworkToPath(serverId, spec, filePath));
     _downloadsByPath[filePath] = operation;
     try {
-      await operation.future;
+      return await operation.future;
     } finally {
       if (identical(_downloadsByPath[filePath], operation)) {
         _downloadsByPath.remove(filePath);
@@ -91,11 +98,11 @@ class DownloadArtworkService {
     }
   }
 
-  Future<void> _downloadSingleArtworkToPath(ServerId serverId, DownloadArtworkSpec spec, String filePath) async {
+  Future<bool> _downloadSingleArtworkToPath(ServerId serverId, DownloadArtworkSpec spec, String filePath) async {
     try {
       if (await existsUsable(serverId, spec.localKey)) {
         appLogger.d('Artwork already exists: ${spec.localKey}');
-        return;
+        return true;
       }
 
       final file = File(filePath);
@@ -110,14 +117,20 @@ class DownloadArtworkService {
       if (!await isUsableArtworkFile(file)) {
         if (await file.exists()) await file.delete();
         appLogger.w('Downloaded artwork was not a usable image: ${spec.localKey}');
-        return;
+        return true;
       }
 
       appLogger.i('Downloaded artwork: ${spec.localKey} -> $filePath');
+      return true;
     } catch (e, stack) {
       appLogger.w('Failed to download artwork: ${spec.localKey}', error: e, stackTrace: stack);
+      return serverAnswered(e);
     }
   }
+
+  /// Whether [error] is the server saying no (a status code), and not a request
+  /// that never got an answer.
+  static bool serverAnswered(Object error) => error is MediaServerHttpException && error.statusCode != null;
 
   static Future<bool> isUsableArtworkFile(File file) async {
     try {
