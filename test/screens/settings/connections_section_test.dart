@@ -576,6 +576,46 @@ void main() {
       });
     });
 
+    // Melding 28 december 2026 (iPhone): "Plex-servers beheren" tekende de
+    // rij in een kaart met een tweede kaart eromheen. De pagina stopte de
+    // lijst, die zelf al een kaart was, nog eens in een kaart.
+    group('one card around the sources, not two', () {
+      testWidgets('a profile source sits in exactly one card', (tester) async {
+        final profile = Profile.local(id: 'local-a', displayName: 'A', createdAt: DateTime(2026));
+        await tester.runAsync(() async {
+          await ProfileRegistry(db).upsert(profile);
+          await connections.upsert(jellyfin());
+          await profileConnections.upsert(
+            ProfileConnection(profileId: profile.id, connectionId: 'jf/1', userIdentifier: 'u'),
+          );
+        });
+        await pumpSection(tester, seed: [jellyfin()], sources: ConnectionSourceKind.jellyfin, active: profile);
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+
+        expect(find.byType(ConnectionSourceRow), findsOneWidget);
+        expect(find.byType(SettingsGroup), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(seconds: 10));
+      });
+
+      testWidgets('a device-wide source sits in exactly one card', (tester) async {
+        await pumpSection(tester, seed: [_server()], sources: ConnectionSourceKind.pleyaServer);
+
+        expect(find.byType(ConnectionSourceRow), findsOneWidget);
+        expect(find.byType(SettingsGroup), findsOneWidget);
+      });
+
+      testWidgets('without a source the hint stands on the page, not in a card', (tester) async {
+        await pumpSection(tester, sources: ConnectionSourceKind.pleyaServer);
+
+        final hint = find.byType(SettingsFootnote);
+        expect(hint, findsOneWidget);
+        expect(find.ancestor(of: hint, matching: find.byType(SettingsGroup)), findsNothing);
+        expect(find.byType(SettingsGroup), findsNothing);
+      });
+    });
+
     testWidgets('a saved Jellyfin edit rebinds the active profile', (tester) async {
       final profile = Profile.local(id: 'local-a', displayName: 'A', createdAt: DateTime(2026));
       await tester.runAsync(() async {
