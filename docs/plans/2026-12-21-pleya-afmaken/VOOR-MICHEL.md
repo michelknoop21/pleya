@@ -76,6 +76,20 @@ gaat niet meer naar kopieën op de server van een ander (V2b, K6). Terug te draa
 11. **De proef met je echte Plex-account** voor A-02; daar krijg je een eigen opdracht voor.
 12. **Later:** de sleutel voor ondertitels zoeken (R3); een eigen sleutel voor Pleya bij een publieke
     serverrelease (R4); ontwerpakkoord voor boekeninstellingen en audioboeken.
+13. <a id="boeken-in-de-app"></a>**Boeken in de app: zes keuzes, nodig voor de bouw van de app
+    begint (B9).** Geen haast: ze houden nu niets tegen. Achtergrond: de
+    [herijking van de boekenbranch](../2026-12-28-alles-open/BOEKEN-HERIJKING.md#28-de-plek-in-de-balk).
+    - **De balk op de iPhone.** In het goedgekeurde ontwerp staat Boeken op de vierde plek. Daar staat
+      nu Live TV. Waar gaat Live TV heen als je beide hebt?
+    - **De iPad.** Waar komt Boeken op de iPad? Daar is geen ontwerp voor.
+    - **Downloaden.** Het goedgekeurde ontwerp tekent een knop Downloaden op het boekscherm en een
+      filterkeuze "Gedownload". De eerste versie leest alleen online. Mogen die twee er voorlopig uit?
+    - **Catalogus zonder lezer.** De catalogus is eerder klaar dan de lezer. Mag je dan al boeken
+      zien die je nog niet kunt openen, of blijft Boeken verborgen tot de lezer er is?
+    - **Titels in de ontwerpen.** De ontwerpen en de proefgegevens gebruiken titels van bestaande
+      boeken. Voorstel: verzonnen titels, en de ontwerpen opnieuw maken met die titels. Akkoord?
+    - **De samengestelde mockup** toont covers die op bestaande uitgaven lijken. Mag dat beeld zo in
+      de openbare repo, of blijft het op de oude branch?
 
 De rest van dit document is de stand tot 28 december. Bij elke vraag in deel 2 staat nu het antwoord.
 
