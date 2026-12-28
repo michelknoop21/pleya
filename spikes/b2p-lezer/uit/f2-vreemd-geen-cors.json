@@ -1,0 +1,283 @@
+{
+ "naam": "f2-vreemd-geen-cors",
+ "opt": {
+  "build": "build-v",
+  "vreemd": true,
+  "cors": false
+ },
+ "console": [
+  "Access to fetch at 'http://127.0.0.1:8871/pleya/v1/ebooks/files/f1/publication/manifest.json' from origin 'http://127.0.0.1:8870' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested reso",
+  "Failed to load resource: net::ERR_FAILED"
+ ],
+ "stappen": [],
+ "chromium": "158.0.8127.88",
+ "status": "fout: TypeError: Failed to fetch",
+ "log": [
+  {
+   "m": "GET",
+   "pad": "/",
+   "status": 200,
+   "auth": false,
+   "cookie": false,
+   "range": null,
+   "origin": null,
+   "dest": "document",
+   "site": "none",
+   "type": "text/html"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/start.BjCMtBDR.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/payload.DSmR2FwN.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/HclGiUj8.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/9Sz1Il4j.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/DvETVfYO.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/DHro9v_K.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/app.d4fhCgym.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/lezer?bron=http%3A%2F%2F127.0.0.1%3A8871",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "document",
+   "site": "none",
+   "type": "text/html"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/nodes/0.CSDQhi_L.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/start.BjCMtBDR.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/payload.DSmR2FwN.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/HclGiUj8.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/9Sz1Il4j.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/DvETVfYO.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/DHro9v_K.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/app.d4fhCgym.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/nodes/0.CSDQhi_L.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/nodes/1.BqCfFgQJ.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/nodes/3.fYqvKzta.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/assets/3.DAB5g5jI.css",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "style",
+   "site": "same-origin",
+   "type": "text/css"
+  }
+ ],
+ "logVreemd": [
+  {
+   "m": "OPTIONS",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/manifest.json",
+   "status": 405,
+   "auth": false,
+   "cookie": false,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "empty",
+   "site": "same-site",
+   "type": null
+  }
+ ]
+}

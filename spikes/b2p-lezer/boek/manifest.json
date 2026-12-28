@@ -1,0 +1,58 @@
+{
+ "@context": "https://readium.org/webpub-manifest/context.jsonld",
+ "metadata": {
+  "@type": "http://schema.org/Book",
+  "conformsTo": "https://readium.org/webpub-manifest/profiles/epub",
+  "identifier": "urn:uuid:0b2b2b2b-0000-4000-8000-00000000b2b2",
+  "title": "Proefboek B2p",
+  "language": "nl",
+  "author": "Proefschrijver",
+  "modified": "2026-12-28T00:00:00Z",
+  "presentation": {
+   "layout": "reflowable"
+  }
+ },
+ "links": [
+  {
+   "rel": "self",
+   "href": "manifest.json",
+   "type": "application/webpub+json"
+  },
+  {
+   "href": "positions.json",
+   "type": "application/vnd.readium.position-list+json"
+  }
+ ],
+ "readingOrder": [
+  {
+   "href": "OEBPS/tekst/h1.xhtml",
+   "type": "application/xhtml+xml",
+   "title": "Hoofdstuk een"
+  },
+  {
+   "href": "OEBPS/tekst/h2.xhtml",
+   "type": "application/xhtml+xml",
+   "title": "Hoofdstuk twee"
+  }
+ ],
+ "resources": [
+  {
+   "href": "OEBPS/stijl/boek.css",
+   "type": "text/css"
+  },
+  {
+   "href": "OEBPS/beeld/vlak.png",
+   "type": "image/png"
+  }
+ ],
+ "toc": [
+  {
+   "href": "OEBPS/tekst/h1.xhtml",
+   "title": "Hoofdstuk een"
+  },
+  {
+   "href": "OEBPS/tekst/h2.xhtml",
+   "title": "Hoofdstuk twee"
+  }
+ ]
+}

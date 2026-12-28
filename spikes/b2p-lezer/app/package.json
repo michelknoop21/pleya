@@ -1,0 +1,21 @@
+{
+  "name": "b2p-proef",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "4.0.0",
+    "@sveltejs/kit": "3.0.0",
+    "@sveltejs/vite-plugin-svelte": "7.3.0",
+    "svelte": "5.57.2",
+    "svelte-check": "^4.7.6",
+    "typescript": "6.0.3",
+    "vite": "8.2.4"
+  },
+  "dependencies": {
+    "@readium/navigator": "2.19.1",
+    "@readium/shared": "2.11.0"
+  }
+}

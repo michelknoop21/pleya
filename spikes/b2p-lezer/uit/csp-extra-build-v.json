@@ -1,0 +1,1 @@
+{"frame-src":["blob:"],"base-uri!":["http://127.0.0.1:8871"],"script-src":["blob:"],"style-src":["blob:"],"style-src-attr":["unsafe-inline"],"style-src-elem":["self","blob:","unsafe-inline","http://127.0.0.1:8871"],"connect-src":["http://127.0.0.1:8871"],"img-src":["http://127.0.0.1:8871"],"font-src":["http://127.0.0.1:8871"]}

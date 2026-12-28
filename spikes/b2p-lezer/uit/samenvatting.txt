@@ -1,0 +1,13 @@
+a-pleya-csp          status='laden' css=None img=None h2na=None herstel=None boekscript=null sub=[] range=0 options=0 cspmeldingen=2
+c-werkend            status='geladen' css=rgb(34, 68, 102) img=120 h2na=12 herstel=gelijk boekscript={} sub=[200] range=0 options=0 cspmeldingen=6
+d-js-lever           status='geladen' css=rgb(34, 68, 102) img=120 h2na=12 herstel=gelijk boekscript={"bestand": "liep", "token": "GEHEIM-TOKEN", "api": "api-bereikt:met-cookie"} sub=[200] range=0 options=0 cspmeldingen=6
+e-auth-alles         status='geladen' css=rgb(18, 18, 18) img=0 h2na=12 herstel=gelijk boekscript={} sub=[401] range=0 options=0 cspmeldingen=6
+g-geen-posities      status='fout: TypeError: Cannot read properties ' css=None img=None h2na=None herstel=None boekscript=null sub=[] range=0 options=0 cspmeldingen=0
+h-zonder-beleid      status='geladen' css=rgb(34, 68, 102) img=120 h2na=12 herstel=gelijk boekscript={} sub=[200] range=0 options=0 cspmeldingen=6
+m1-geen-script-blob  status='geladen' css=rgb(34, 68, 102) img=120 h2na=12 herstel=gelijk boekscript={} sub=[200] range=0 options=0 cspmeldingen=12
+m2-geen-style-elem   status='geladen' css=rgb(34, 68, 102) img=120 h2na=12 herstel=gelijk boekscript={} sub=[200] range=0 options=0 cspmeldingen=7
+m3-base-uri-none     status='geladen' css=rgb(18, 18, 18) img=0 h2na=12 herstel=gelijk boekscript={} sub=[] range=0 options=0 cspmeldingen=5
+m4-geen-style-attr   status='geladen' css=rgb(34, 68, 102) img=120 h2na=12 herstel=gelijk boekscript={} sub=[200] range=0 options=0 cspmeldingen=7
+f-vreemd-cors        status='geladen' css=rgb(34, 68, 102) img=120 h2na=12 herstel=gelijk boekscript={} sub=[200] range=0 options=4 cspmeldingen=7
+f2-vreemd-geen-cors  status='fout: TypeError: Failed to fetch' css=None img=None h2na=None herstel=None boekscript=null sub=[] range=0 options=1 cspmeldingen=0
+f3-vreemd-auth       status='geladen' css=rgb(18, 18, 18) img=0 h2na=12 herstel=gelijk boekscript={} sub=[401] range=0 options=7 cspmeldingen=7

@@ -1,0 +1,959 @@
+{
+ "naam": "d-js-lever",
+ "opt": {
+  "build": "build-c",
+  "js": "lever"
+ },
+ "console": [
+  "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
+  "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
+  "Executing inline event handler violates the following Content Security Policy directive 'script-src 'self' blob: 'sha256-Uxw5STAOWLZQdKQbL8fUIju8M3wxCcUssM9u+3LeQh4=''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note th",
+  "Executing inline event handler violates the following Content Security Policy directive 'script-src 'self' blob: 'sha256-Uxw5STAOWLZQdKQbL8fUIju8M3wxCcUssM9u+3LeQh4=''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note th",
+  "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
+  "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
+  "Executing inline script violates the following Content Security Policy directive 'script-src 'self' blob: 'sha256-Uxw5STAOWLZQdKQbL8fUIju8M3wxCcUssM9u+3LeQh4=''. Either the 'unsafe-inline' keyword, a hash ('sha256-K6h418NoLZXAohtLVlmUmqjwGgdvASEComYVE2hartU='), or a nonce ('nonce-...') is required t",
+  "Executing inline event handler violates the following Content Security Policy directive 'script-src 'self' blob: 'sha256-Uxw5STAOWLZQdKQbL8fUIju8M3wxCcUssM9u+3LeQh4=''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note th",
+  "Loading the image 'https://voorbeeld.invalid/baken.png' violates the following Content Security Policy directive: \"img-src 'self' blob: data:\". The action has been blocked.",
+  "Loading the image 'https://voorbeeld.invalid/baken.png' violates the following Content Security Policy directive: \"img-src http://127.0.0.1:8870/pleya/v1/ebooks/files/f1/publication/ blob: data:\". The action has been blocked.",
+  "Loading the image 'http://127.0.0.1:8870/pleya/v1/geheim?via=img' violates the following Content Security Policy directive: \"img-src http://127.0.0.1:8870/pleya/v1/ebooks/files/f1/publication/ blob: data:\". The action has been blocked.",
+  "Executing inline script violates the following Content Security Policy directive 'script-src 'self' blob: 'sha256-Uxw5STAOWLZQdKQbL8fUIju8M3wxCcUssM9u+3LeQh4=''. Either the 'unsafe-inline' keyword, a hash ('sha256-ZqldAQljB1UAovAFz1DhGMjRIsRWnovjd3JUg/7JLws='), or a nonce ('nonce-...') is required t",
+  "Executing inline event handler violates the following Content Security Policy directive 'script-src 'self' blob: 'sha256-Uxw5STAOWLZQdKQbL8fUIju8M3wxCcUssM9u+3LeQh4=''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note th",
+  "Framing 'http://127.0.0.1:8870/pleya/v1/ebooks/files/f1/publication/OEBPS/tekst/h1.xhtml' violates the following Content Security Policy directive: \"frame-src blob:\". The request has been blocked.\n",
+  "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "Loading plugin data from 'http://127.0.0.1:8870/pleya/v1/ebooks/files/f1/publication/OEBPS/beeld/script.svg' violates the following Content Security Policy directive: \"object-src 'none'\". The action has been blocked.",
+  "Executing inline script violates the following Content Security Policy directive 'script-src 'self' blob: 'sha256-Uxw5STAOWLZQdKQbL8fUIju8M3wxCcUssM9u+3LeQh4=''. Either the 'unsafe-inline' keyword, a hash ('sha256-opzCkW1NwavivmR6nsh81pxiH7VNawg4B+MwWs0MP24='), or a nonce ('nonce-...') is required t",
+  "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
+  "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
+  "Executing inline event handler violates the following Content Security Policy directive 'script-src 'self' blob: 'sha256-Uxw5STAOWLZQdKQbL8fUIju8M3wxCcUssM9u+3LeQh4=''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note th",
+  "Executing inline event handler violates the following Content Security Policy directive 'script-src 'self' blob: 'sha256-Uxw5STAOWLZQdKQbL8fUIju8M3wxCcUssM9u+3LeQh4=''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note th",
+  "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
+  "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
+  "Executing inline script violates the following Content Security Policy directive 'script-src 'self' blob: 'sha256-Uxw5STAOWLZQdKQbL8fUIju8M3wxCcUssM9u+3LeQh4=''. Either the 'unsafe-inline' keyword, a hash ('sha256-K6h418NoLZXAohtLVlmUmqjwGgdvASEComYVE2hartU='), or a nonce ('nonce-...') is required t",
+  "Executing inline event handler violates the following Content Security Policy directive 'script-src 'self' blob: 'sha256-Uxw5STAOWLZQdKQbL8fUIju8M3wxCcUssM9u+3LeQh4=''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note th",
+  "Loading the image 'https://voorbeeld.invalid/baken.png' violates the following Content Security Policy directive: \"img-src 'self' blob: data:\". The action has been blocked.",
+  "Loading the image 'https://voorbeeld.invalid/baken.png' violates the following Content Security Policy directive: \"img-src http://127.0.0.1:8870/pleya/v1/ebooks/files/f1/publication/ blob: data:\". The action has been blocked.",
+  "Loading the image 'http://127.0.0.1:8870/pleya/v1/geheim?via=img' violates the following Content Security Policy directive: \"img-src http://127.0.0.1:8870/pleya/v1/ebooks/files/f1/publication/ blob: data:\". The action has been blocked.",
+  "Executing inline script violates the following Content Security Policy directive 'script-src 'self' blob: 'sha256-Uxw5STAOWLZQdKQbL8fUIju8M3wxCcUssM9u+3LeQh4=''. Either the 'unsafe-inline' keyword, a hash ('sha256-ZqldAQljB1UAovAFz1DhGMjRIsRWnovjd3JUg/7JLws='), or a nonce ('nonce-...') is required t",
+  "Executing inline event handler violates the following Content Security Policy directive 'script-src 'self' blob: 'sha256-Uxw5STAOWLZQdKQbL8fUIju8M3wxCcUssM9u+3LeQh4=''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note th",
+  "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "Framing 'http://127.0.0.1:8870/pleya/v1/ebooks/files/f1/publication/OEBPS/tekst/h1.xhtml' violates the following Content Security Policy directive: \"frame-src blob:\". The request has been blocked.\n",
+  "Loading plugin data from 'http://127.0.0.1:8870/pleya/v1/ebooks/files/f1/publication/OEBPS/beeld/script.svg' violates the following Content Security Policy directive: \"object-src 'none'\". The action has been blocked.",
+  "Executing inline script violates the following Content Security Policy directive 'script-src 'self' blob: 'sha256-Uxw5STAOWLZQdKQbL8fUIju8M3wxCcUssM9u+3LeQh4=''. Either the 'unsafe-inline' keyword, a hash ('sha256-opzCkW1NwavivmR6nsh81pxiH7VNawg4B+MwWs0MP24='), or a nonce ('nonce-...') is required t",
+  "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
+  "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing."
+ ],
+ "stappen": [
+  {
+   "ok": true,
+   "l": {
+    "href": "OEBPS/tekst/h1.xhtml",
+    "type": "application/xhtml+xml",
+    "title": "Hoofdstuk een",
+    "locations": {
+     "fragments": [],
+     "progression": 0.125,
+     "totalProgression": 0.058823529411764705,
+     "position": 3
+    }
+   }
+  },
+  {
+   "ok": true,
+   "l": {
+    "href": "OEBPS/tekst/h1.xhtml",
+    "type": "application/xhtml+xml",
+    "title": "Hoofdstuk een",
+    "locations": {
+     "fragments": [],
+     "progression": 0.25,
+     "totalProgression": 0.11764705882352941,
+     "position": 5
+    }
+   }
+  },
+  {
+   "ok": true,
+   "l": {
+    "href": "OEBPS/tekst/h1.xhtml",
+    "type": "application/xhtml+xml",
+    "title": "Hoofdstuk een",
+    "locations": {
+     "fragments": [],
+     "progression": 0.375,
+     "totalProgression": 0.17647058823529413,
+     "position": 7
+    }
+   }
+  }
+ ],
+ "chromium": "158.0.8127.88",
+ "status": "geladen",
+ "aantalPosities": 34,
+ "start": {
+  "href": "OEBPS/tekst/h1.xhtml",
+  "type": "application/xhtml+xml",
+  "title": "Hoofdstuk een",
+  "locations": {
+   "fragments": [],
+   "progression": 0,
+   "totalProgression": 0,
+   "position": 1
+  }
+ },
+ "frames": [
+  {
+   "url": "blob:http://127.0.0.1:8870/91a",
+   "tekst": 14958,
+   "css": "rgb(34, 68, 102)",
+   "img": 120
+  }
+ ],
+ "inH2": {
+  "naStappen": 12,
+  "l": {
+   "href": "OEBPS/tekst/h2.xhtml",
+   "type": "application/xhtml+xml",
+   "title": "Hoofdstuk twee",
+   "locations": {
+    "fragments": [],
+    "progression": 0.3333333333333333,
+    "totalProgression": 0.6470588235294118,
+    "position": 23
+   }
+  }
+ },
+ "boekscript": {
+  "bestand": "liep",
+  "token": "GEHEIM-TOKEN",
+  "api": "api-bereikt:met-cookie"
+ },
+ "gaTerug": {
+  "doel": {
+   "href": "OEBPS/tekst/h1.xhtml",
+   "type": "application/xhtml+xml",
+   "title": "Hoofdstuk een",
+   "locations": {
+    "fragments": [],
+    "progression": 0.375,
+    "totalProgression": 0.17647058823529413,
+    "position": 7
+   }
+  },
+  "ok": true,
+  "nu": {
+   "href": "OEBPS/tekst/h1.xhtml",
+   "type": "application/xhtml+xml",
+   "title": "Hoofdstuk een",
+   "locations": {
+    "fragments": [],
+    "progression": 0.375,
+    "totalProgression": 0.17647058823529413,
+    "position": 7
+   }
+  }
+ },
+ "naHerladen": {
+  "gestuurd": {
+   "href": "OEBPS/tekst/h2.xhtml",
+   "type": "application/xhtml+xml",
+   "locations": {
+    "progression": 0.3333333333333333,
+    "totalProgression": 0.6470588235294118
+   }
+  },
+  "status": "geladen",
+  "nu": {
+   "href": "OEBPS/tekst/h2.xhtml",
+   "type": "application/xhtml+xml",
+   "title": "Hoofdstuk twee",
+   "locations": {
+    "fragments": [],
+    "progression": 0.3333333333333333,
+    "totalProgression": 0.6470588235294118,
+    "position": 23
+   }
+  }
+ },
+ "log": [
+  {
+   "m": "GET",
+   "pad": "/",
+   "status": 200,
+   "auth": false,
+   "cookie": false,
+   "range": null,
+   "origin": null,
+   "dest": "document",
+   "site": "none",
+   "type": "text/html"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/start.BjCMtBDR.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/payload.DSmR2FwN.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/HclGiUj8.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/9Sz1Il4j.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/DvETVfYO.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/DHro9v_K.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/app.d4fhCgym.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/nodes/0.CSDQhi_L.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/lezer?",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "document",
+   "site": "none",
+   "type": "text/html"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/start.BjCMtBDR.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/payload.DSmR2FwN.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/HclGiUj8.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/9Sz1Il4j.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/DvETVfYO.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/DHro9v_K.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/app.d4fhCgym.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/nodes/0.CSDQhi_L.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/nodes/1.BqCfFgQJ.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/assets/3.DAB5g5jI.css",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "style",
+   "site": "same-origin",
+   "type": "text/css"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/nodes/3.fYqvKzta.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/manifest.json",
+   "status": 200,
+   "auth": true,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "empty",
+   "site": "same-origin",
+   "type": "application/webpub+json"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/positions.json",
+   "status": 200,
+   "auth": true,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "empty",
+   "site": "same-origin",
+   "type": "application/vnd.readium.position-list+json"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/Bv-tfvmN.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/uYpRVbD_.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/BFl0trrc.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/tekst/h1.xhtml",
+   "status": 200,
+   "auth": true,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "empty",
+   "site": "same-origin",
+   "type": "application/xhtml+xml"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/stijl/boek.css",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "style",
+   "site": "same-origin",
+   "type": "text/css"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/beeld/vlak.png",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "image",
+   "site": "same-origin",
+   "type": "image/png"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/tekst/h2.xhtml",
+   "status": 200,
+   "auth": true,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "empty",
+   "site": "same-origin",
+   "type": "application/xhtml+xml"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/stijl/boek.css",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "style",
+   "site": "same-origin",
+   "type": "text/css"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/beeld/vlak.png",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "image",
+   "site": "same-origin",
+   "type": "image/png"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/js/proef.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/geheim?via=script",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "empty",
+   "site": "same-origin",
+   "type": "text/plain"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/beeld/script.svg",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "image",
+   "site": "same-origin",
+   "type": "image/svg+xml"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/tekst/x",
+   "status": 404,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "image",
+   "site": "same-origin",
+   "type": null
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/stijl/boek.css",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "style",
+   "site": "same-origin",
+   "type": "text/css"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/beeld/vlak.png",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "image",
+   "site": "same-origin",
+   "type": "image/png"
+  },
+  {
+   "m": "GET",
+   "pad": "/lezer?begin=%7B%22href%22%3A%22OEBPS%2Ftekst%2Fh2.xhtml%22%2C%22type%22%3A%22application%2Fxhtml%2Bxml%22%2C%22locations%22%3A%7B%22progression%22%3A0.3333333333333333%2C%22totalProgression%22%3A0.6470588235294118%7D%7D",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "document",
+   "site": "none",
+   "type": "text/html"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/start.BjCMtBDR.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/payload.DSmR2FwN.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/HclGiUj8.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/9Sz1Il4j.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/DvETVfYO.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/DHro9v_K.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/entry/app.d4fhCgym.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/nodes/0.CSDQhi_L.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/nodes/1.BqCfFgQJ.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/nodes/3.fYqvKzta.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/assets/3.DAB5g5jI.css",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "style",
+   "site": "same-origin",
+   "type": "text/css"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/manifest.json",
+   "status": 200,
+   "auth": true,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "empty",
+   "site": "same-origin",
+   "type": "application/webpub+json"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/positions.json",
+   "status": 200,
+   "auth": true,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "empty",
+   "site": "same-origin",
+   "type": "application/vnd.readium.position-list+json"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/Bv-tfvmN.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/uYpRVbD_.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/_app/immutable/chunks/BFl0trrc.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": "http://127.0.0.1:8870",
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/tekst/h2.xhtml",
+   "status": 200,
+   "auth": true,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "empty",
+   "site": "same-origin",
+   "type": "application/xhtml+xml"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/stijl/boek.css",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "style",
+   "site": "same-origin",
+   "type": "text/css"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/beeld/vlak.png",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "image",
+   "site": "same-origin",
+   "type": "image/png"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/js/proef.js",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "script",
+   "site": "same-origin",
+   "type": "text/javascript"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/geheim?via=script",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "empty",
+   "site": "same-origin",
+   "type": "text/plain"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/beeld/script.svg",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "image",
+   "site": "same-origin",
+   "type": "image/svg+xml"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/tekst/x",
+   "status": 404,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "image",
+   "site": "same-origin",
+   "type": null
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/tekst/h1.xhtml",
+   "status": 200,
+   "auth": true,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "empty",
+   "site": "same-origin",
+   "type": "application/xhtml+xml"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/stijl/boek.css",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "style",
+   "site": "same-origin",
+   "type": "text/css"
+  },
+  {
+   "m": "GET",
+   "pad": "/pleya/v1/ebooks/files/f1/publication/OEBPS/beeld/vlak.png",
+   "status": 200,
+   "auth": false,
+   "cookie": true,
+   "range": null,
+   "origin": null,
+   "dest": "image",
+   "site": "same-origin",
+   "type": "image/png"
+  }
+ ]
+}
