@@ -16,7 +16,7 @@ terug te draaien.
   opname of regel zegt dat het een geleende verbinding is. De app stuurt zo'n verzoek ook niet naar de server. Wie een
   eigen verbinding heeft, ook als gedeelde kijker of als lid van een Plex Home, beheert zijn opnames als voorheen. Dat
   geldt per verbinding: een Plex Home-profiel met daarnaast een geleend account houdt het beheer op de server van zijn
-  eigen account.
+  eigen account. Een server die het eigen en het geleende account allebei bereiken is op dat profiel alleen kijken.
 - Geleend is wat de app al zo noemt: elk Plex-account dat een profiel anders dan als Plex Home-profiel heeft. Een
   lokaal profiel dat zelf bij Plex inlogt valt daar ook onder en beheert op dat profiel dus geen opnames; het Plex
   Home-profiel van dat account wel. Dat volgt uit de bestaande definitie en staat op de toestelronde.

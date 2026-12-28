@@ -131,6 +131,12 @@ class MultiServerManager {
   /// per-server `accessToken` may be a Home member's `/switch` token.
   final Map<String, PlexAccountConnection> _plexAccountByServer = {};
 
+  /// Every Plex account connection that has claimed a server since its client
+  /// was last removed. [_plexAccountByServer] only knows who claimed it last,
+  /// which need not be whose token the client carries; [canManageRecordings]
+  /// asks all of them.
+  final Map<String, Set<String>> _plexConnectionsByServer = {};
+
   /// Shared plex.tv client for [plexSharingFor]; closed in [dispose].
   MediaServerHttpClient? _plexTvHttp;
 
@@ -301,6 +307,7 @@ class MultiServerManager {
       final id = server.clientIdentifier;
       _clientIdByServer[id] = connection.clientIdentifier;
       _plexAccountByServer[id] = connection;
+      (_plexConnectionsByServer[id] ??= {}).add(connection.id);
       _plexServers[id] = server;
       _serverStatus[id] = false;
       _authErrorServers.add(id);
@@ -468,6 +475,8 @@ class MultiServerManager {
   ///     shared viewer may record is the server's call.
   ///   - A borrowed connection (any backend): `false`. Borrowing is for
   ///     watching.
+  ///   - A Plex server that an own and a borrowed account both reach:
+  ///     `false`, whichever bound last.
   ///   - Unknown server, or a Plex server whose account is not known:
   ///     `false`.
   ///
@@ -477,9 +486,10 @@ class MultiServerManager {
     final client = _clients[serverId];
     if (client == null) return false;
     if (client is PlexClient) {
-      // No known account is no proof the connection is the profile's own.
-      final account = _plexAccountByServer[serverId];
-      return account != null && !_borrowedPlexConnections.contains(account.id);
+      // No known account is no proof the connection is the profile's own,
+      // and one borrowed account among them is enough to refuse.
+      final claimed = _plexConnectionsByServer[serverId];
+      return claimed != null && claimed.isNotEmpty && !claimed.any(_borrowedPlexConnections.contains);
     }
     return true;
   }
@@ -741,6 +751,7 @@ class MultiServerManager {
     }
     _plexServers.remove(serverId);
     _plexAccountByServer.remove(serverId);
+    _plexConnectionsByServer.remove(serverId);
     _serverStatus.remove(serverId);
     _authErrorServers.remove(serverId);
     _offlineAddRetry.remove(serverId)?.cancel();
@@ -789,6 +800,7 @@ class MultiServerManager {
       final serverId = server.clientIdentifier;
       _clientIdByServer[serverId] = connection.clientIdentifier;
       _plexAccountByServer[serverId] = connection;
+      (_plexConnectionsByServer[serverId] ??= {}).add(connection.id);
       _plexServers[serverId] = server;
       try {
         final client = await _createClientForServer(
@@ -845,6 +857,7 @@ class MultiServerManager {
       final serverId = server.clientIdentifier;
       _clientIdByServer[serverId] = connection.clientIdentifier;
       _plexAccountByServer[serverId] = connection;
+      (_plexConnectionsByServer[serverId] ??= {}).add(connection.id);
       _plexServers[serverId] = server;
       final existing = _clients[serverId];
       if (existing is PlexClient && ((_serverStatus[serverId] ?? false) || _authErrorServers.contains(serverId))) {
@@ -899,6 +912,7 @@ class MultiServerManager {
       _authErrorServers.remove(id);
       _clientIdByServer.remove(id);
       _plexAccountByServer.remove(id);
+      _plexConnectionsByServer.remove(id);
       _unreachableSince.remove(id);
       _reconnectBackoff.succeeded(id);
       _releaseGeneration(ServerId(id));
@@ -2071,6 +2085,7 @@ class MultiServerManager {
     _serverGenerations.clear();
     _clientIdByServer.clear();
     _plexAccountByServer.clear();
+    _plexConnectionsByServer.clear();
     _activeOptimizations.clear();
     _sharePollTimer?.cancel();
     _sharePollTimer = null;

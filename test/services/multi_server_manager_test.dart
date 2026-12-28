@@ -685,6 +685,128 @@ void main() {
           ),
         );
 
+    // An own and a borrowed Plex account that both see server-1. Whatever
+    // the order, recordings on that server are not managed.
+    PlexAccountConnection sharedAccount(String id) => PlexAccountConnection(
+      id: id,
+      accountToken: 'account-token-$id',
+      clientIdentifier: 'account-client',
+      accountLabel: id,
+      servers: [
+        PlexServer(
+          name: 'Plex',
+          clientIdentifier: 'server-1',
+          accessToken: 'token-$id',
+          connections: const [],
+          owned: id == 'lender',
+        ),
+      ],
+      createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+    );
+
+    bool manages(MultiServerManager m) {
+      final viaManager = m.canManageRecordings(ServerId('server-1'));
+      expect(m.getPlexClient(ServerId('server-1'))?.liveTvDvr?.canManageRecordings ?? false, viaManager);
+      return viaManager;
+    }
+
+    Future<MultiServerManager> sharedManager() async {
+      final m = await plexManager(owned: false);
+      m.removePlexAccount(sharedAccount('account-1'));
+      m.debugRegisterClientForTesting(
+        PlexClient.forTesting(
+          config: PlexConfig(
+            baseUrl: 'https://plex.example',
+            token: 'token',
+            clientIdentifier: 'client-id',
+            product: 'Plezy',
+            version: '1.0.0',
+          ),
+          serverId: ServerId('server-1'),
+          serverName: 'Plex',
+          httpClient: MockClient((_) async => http.Response('{}', 200)),
+        ),
+        online: true,
+      );
+      m.setServerAuthorityRestrictions(plexAccountClientIds: {'account-client'}, borrowedPlexConnectionIds: {'lender'});
+      return m;
+    }
+
+    test('recordings: an own and a borrowed account on one server, in either order and after a rebind', () async {
+      for (final order in [
+        ['own', 'lender'],
+        ['lender', 'own'],
+        ['own', 'lender', 'own'],
+        ['lender', 'own', 'lender', 'own'],
+      ]) {
+        final m = await sharedManager();
+        for (final id in order) {
+          await m.refreshTokensForProfile(sharedAccount(id));
+        }
+        expect(manages(m), isFalse, reason: 'order $order');
+      }
+    });
+
+    test('recordings: the own account alone on that server manages them', () async {
+      final m = await sharedManager();
+      await m.refreshTokensForProfile(sharedAccount('own'));
+      expect(manages(m), isTrue);
+    });
+
+    test('recordings: a sign-in error on the own account changes nothing for the borrowed one', () async {
+      final m = await sharedManager();
+      await m.refreshTokensForProfile(sharedAccount('lender'));
+      expect(manages(m), isFalse);
+      m.markPlexConnectionAuthError(sharedAccount('own'));
+      expect(manages(m), isFalse);
+    });
+
+    test('recordings: a connect of the own account that fails changes nothing for the borrowed one', () async {
+      final m = await sharedManager();
+      await m.refreshTokensForProfile(sharedAccount('lender'));
+      m.updateServerStatus(ServerId('server-1'), false);
+      // No endpoint answers, so the client stays the one that was there.
+      await m.refreshTokensForProfile(sharedAccount('own'), timeout: const Duration(milliseconds: 200));
+      expect(manages(m), isFalse);
+    });
+
+    test('recordings: removing the borrowed account takes its servers along; the own account starts clean', () async {
+      final m = await sharedManager();
+      await m.refreshTokensForProfile(sharedAccount('own'));
+      await m.refreshTokensForProfile(sharedAccount('lender'));
+      m.removePlexAccount(sharedAccount('lender'));
+      expect(manages(m), isFalse, reason: 'no client');
+      m.debugRegisterClientForTesting(
+        PlexClient.forTesting(
+          config: PlexConfig(
+            baseUrl: 'https://plex.example',
+            token: 'token',
+            clientIdentifier: 'client-id',
+            product: 'Plezy',
+            version: '1.0.0',
+          ),
+          serverId: ServerId('server-1'),
+          serverName: 'Plex',
+          httpClient: MockClient((_) async => http.Response('{}', 200)),
+        ),
+        online: true,
+      );
+      await m.refreshTokensForProfile(sharedAccount('own'));
+      expect(manages(m), isTrue);
+    });
+
+    test('recordings: after a profile switch the same two accounts follow the new profile', () async {
+      final m = await sharedManager();
+      await m.refreshTokensForProfile(sharedAccount('own'));
+      await m.refreshTokensForProfile(sharedAccount('lender'));
+      // The next profile holds 'lender' as its own and borrows 'own'.
+      m.setServerAuthorityRestrictions(plexAccountClientIds: {'account-client'}, borrowedPlexConnectionIds: {'own'});
+      expect(manages(m), isFalse);
+      // And one that borrows neither.
+      m.setServerAuthorityRestrictions();
+      expect(manages(m), isTrue);
+    });
+
     test('two Plex accounts on one server: bind order never opens rights to a borrower (closed side)', () async {
       // Own account sees the server as shared; the borrowed lender account
       // sees it as owned but is restricted. Whichever binds last, no owner
