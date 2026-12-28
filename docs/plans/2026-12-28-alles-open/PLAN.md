@@ -13,6 +13,8 @@ Dit plan **vervangt als werkvolgorde** het
 - [Antwoorden](ANTWOORDEN.md): de 75 beantwoorde vragen en wat bij Michel blijft.
 - [Boekenonderzoek](BOEKEN-ONDERZOEK.md): wat grote opensourceprojecten doen met boeken.
 - [Herijking van de boekenbranch](BOEKEN-HERIJKING.md): de uitkomst van B0.
+- [Venstervoorstel boeken](BOEKEN-VENSTERVOORSTEL.md): het voorstel van B2. Niet gereviewd, niet
+  geaccepteerd; het opent geen venster.
 - Het [besluit van 28 december, DEC-240](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie).
 
 ## Context
@@ -155,7 +157,9 @@ Uitgangspunten, uit de [antwoorden](ANTWOORDEN.md#e-books-en-audioboeken-15) en 
 - **Identiteit.** Nooit het pad. Grootte plus een gedeeltelijke hash, met een prullenbak voor verdwenen
   boeken. De volledige hash loopt als achtergrondtaak.
 - **Voortgang.** Een Readium Locator per gebruiker en editie. De nieuwste tijdstempel wint; een oudere
-  schrijfactie wordt geweigerd.
+  schrijfactie wordt geweigerd. Dit is het patroon uit het onderzoek, niet de gekozen regel: de
+  beslisregel blijft die van DEC-183, zie het
+  [venstervoorstel, 4.5](BOEKEN-VENSTERVOORSTEL.md#45-pakket-f-leespositie-en-verder-lezen).
 - **Waar.** Eerst browser, iPhone en iPad. Daarna Android. Op de Mac via de weblezer. Geen lezer op tv
   in golf 1. Eerst alleen online.
 - **Unified impact.** Boeken komen alleen van Pleya Server. Plex, Jellyfin, Emby en lokale mappen

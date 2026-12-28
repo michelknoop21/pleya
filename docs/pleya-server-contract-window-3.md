@@ -3,6 +3,12 @@
 **Status:** voorstel, deels geaccepteerd: pakket B, C en D1 zijn vrijgegeven met DEC-152 (D1 uitgewerkt in 4.4); de rest blijft voorstel. Herzien op 10 oktober 2026 na een review (één kritieke en
 elf belangrijke bevindingen, verwerkt in deze versie). `docs/pleya-protocol/v1/openapi.yaml`, de
 schema's en de fixtures zijn niet aangeraakt; het venster staat dicht.
+**Nieuwere versie voor boeken (28 december 2026):** voor de pakketten A, D2, E, F en G staat een
+bijgewerkt voorstel in
+[het venstervoorstel boeken](plans/2026-12-28-alles-open/BOEKEN-VENSTERVOORSTEL.md). Dat is een
+voorstel, niet gereviewd en niet geaccepteerd, en het opent geen venster. De tekst hieronder is voor
+die pakketten de versie van 10 oktober en is niet aangepast. B, C en D1 blijven gelden zoals ze hier
+staan.
 **Datum:** 10 oktober 2026
 **Auteur:** Michel Knoop
 **Betreft:** het gebundelde contractvenster voor S3 tot en met S6 waarop Michel op 10 oktober 2026

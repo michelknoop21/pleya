@@ -163,7 +163,9 @@ zijn nagelezen [7, 28, 32, 33, 45, 63]; de uitleg hieronder niet.
    leespositie (DEC-183) en het voorstel voor de eerste boekenfase rekenen erop.
 3. **Matching:** de rangorde hierboven. Geen automatische koppeling op titel en auteur onder een drempel.
 4. **Voortgang:** de Readium Locator letterlijk, geen eigen variant. Nieuwste tijdstempel wint, oudere
-   schrijfactie geweigerd, nooit stil terugspringen.
+   schrijfactie geweigerd, nooit stil terugspringen. Dit is wat het onderzoek vond, niet de gekozen
+   regel: de beslisregel blijft die van DEC-183, zie het
+   [venstervoorstel, 4.5](BOEKEN-VENSTERVOORSTEL.md#45-pakket-f-leespositie-en-verder-lezen).
 5. **Formaten:** golf 1 is EPUB, PDF en CBZ. Golf 2 is CBR, vaste opmaak, MOBI en AZW3 via omzetten.
    Nooit KFX, AAX of ontsleutelen.
 6. **Lezers:** web met de ts-toolkit en pdf.js; iPhone, iPad en Android met `flutter_readium` als de proef
