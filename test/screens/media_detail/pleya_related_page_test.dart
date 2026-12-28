@@ -320,6 +320,55 @@ void main() {
     expect(played, isEmpty);
   });
 
+  testWidgets('tv: a fresh client resumes the episode persisted by a previous viewing', (tester) async {
+    final fake = PleyaFakeServer(watchState: true, watchStateOwnership: true)
+      ..addLibrary(id: 'series', title: 'Series', kind: 'shows')
+      ..addItem(id: 'show', kind: 'show', title: 'Example', libraryId: 'series')
+      ..addItem(id: 'season', kind: 'season', title: 'Season 1', parentId: 'show', index: 1);
+    for (var episode = 1; episode <= 7; episode++) {
+      fake.addItem(
+        id: 'e$episode',
+        kind: 'episode',
+        title: 'Episode $episode',
+        parentId: 'season',
+        index: episode,
+        durationMs: 3000000,
+      );
+    }
+    // No resume state is seeded: it must be written through the watch API.
+    final first = fake.client();
+    await first.refreshCapabilities();
+    const duration = Duration(minutes: 50);
+    const offset = Duration(minutes: 12);
+    await first.reportPlaybackStarted(itemId: 'e6', position: Duration.zero, duration: duration);
+    await first.reportPlaybackProgress(itemId: 'e6', position: offset, duration: duration);
+    await first.reportPlaybackProgress(itemId: 'e6', position: offset, duration: duration, isPaused: true);
+    await first.reportPlaybackStopped(itemId: 'e6', position: offset, duration: duration);
+    expect(fake.watchStates['e6']?['position_ms'], offset.inMilliseconds);
+    first.close();
+
+    final played = <MediaItem>[];
+    MediaDetailScreen.debugOnPlayEpisode = played.add;
+    addTearDown(() => MediaDetailScreen.debugOnPlayEpisode = null);
+    await pumpPage(tester, tv: true, fixture: fake, itemId: 'show');
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await settle(tester);
+    }
+
+    await press(LogicalKeyboardKey.arrowRight);
+    await press(LogicalKeyboardKey.arrowDown);
+    // Browse the row at an earlier episode. The main CTA remains E6.
+    expect(tester.widget<TvDetailPlayPill>(find.byType(TvDetailPlayPill)).label, 'Resume · S1 E6 · 38 min left');
+    expect(tester.widget<TvDetailPlayPill>(find.byType(TvDetailPlayPill)).progress, closeTo(0.24, 0.001));
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'play_button');
+    await press(LogicalKeyboardKey.enter);
+    expect(played, hasLength(1));
+    expect(played.single.id, 'e6');
+    expect(played.single.viewOffsetMs, offset.inMilliseconds);
+  });
+
   testWidgets('phone: the related row, and the page of an actor', (tester) async {
     await pumpPage(tester, tv: false);
     expect(related(tester), ['Haven', 'Zolder']);
