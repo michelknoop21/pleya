@@ -1384,8 +1384,8 @@ class TranslationsSearchEn {
 	/// en: 'Your media server has no title like this.'
 	String get nothingOnOneServerBody => 'Your media server has no title like this.';
 
-	/// en: 'These results may be incomplete. A title may still be there.'
-	String get resultsIncomplete => 'These results may be incomplete. A title may still be there.';
+	/// en: 'These results may be incomplete. What you are looking for may still be there.'
+	String get resultsIncomplete => 'These results may be incomplete. What you are looking for may still be there.';
 
 	/// en: 'Search on Requests'
 	String get searchOnRequests => 'Search on Requests';
@@ -6657,8 +6657,8 @@ class TranslationsLanguageSettingsEn {
 	/// en: 'Select a series to see its preference or to put it back to the global one. An episode that is missing the language changes nothing here.'
 	String get seriesFootnote => 'Select a series to see its preference or to put it back to the global one. An episode that is missing the language changes nothing here.';
 
-	/// en: 'This list is full. A new choice drops the oldest one.'
-	String get seriesFull => 'This list is full. A new choice drops the oldest one.';
+	/// en: 'This list is full, for all profiles together. A new choice drops the oldest one.'
+	String get seriesFull => 'This list is full, for all profiles together. A new choice drops the oldest one.';
 
 	/// en: 'Audio: ${audio} · Subtitles: ${subtitles}'
 	String rowLanguages({required Object audio, required Object subtitles}) => 'Audio: ${audio} · Subtitles: ${subtitles}';
@@ -11495,7 +11495,7 @@ extension on Translations {
 			'search.nothingOnServersTitle' => 'Nothing found on your servers',
 			'search.nothingOnServersBody' => ({required Object count}) => 'None of your ${count} media servers has a title like this.',
 			'search.nothingOnOneServerBody' => 'Your media server has no title like this.',
-			'search.resultsIncomplete' => 'These results may be incomplete. A title may still be there.',
+			'search.resultsIncomplete' => 'These results may be incomplete. What you are looking for may still be there.',
 			'search.searchOnRequests' => 'Search on Requests',
 			'hotkeys.setShortcutFor' => ({required Object actionName}) => 'Set Shortcut for ${actionName}',
 			'hotkeys.clearShortcut' => 'Clear shortcut',
@@ -13473,7 +13473,7 @@ extension on Translations {
 			'languageSettings.seriesCount' => ({required Object count}) => '${count} series · they appear by themselves when you pick another language during a series',
 			'languageSettings.seriesEmpty' => 'Series preferences appear by themselves when you pick another language during a series.',
 			'languageSettings.seriesFootnote' => 'Select a series to see its preference or to put it back to the global one. An episode that is missing the language changes nothing here.',
-			'languageSettings.seriesFull' => 'This list is full. A new choice drops the oldest one.',
+			'languageSettings.seriesFull' => 'This list is full, for all profiles together. A new choice drops the oldest one.',
 			'languageSettings.rowLanguages' => ({required Object audio, required Object subtitles}) => 'Audio: ${audio} · Subtitles: ${subtitles}',
 			'languageSettings.rowOrigin' => ({required Object date, required Object episode, required Object device}) => 'Chosen on ${date} at ${episode} · ${device}',
 			'languageSettings.rowOriginNoEpisode' => ({required Object date, required Object device}) => 'Chosen on ${date} · ${device}',

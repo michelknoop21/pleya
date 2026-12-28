@@ -12,16 +12,22 @@ A-13. De antwoorden staan in [ANTWOORDEN](plans/2026-12-28-alles-open/ANTWOORDEN
 - **Een wachtende start vervalt op een andere pagina (App 15, V29).** Druk je op Afspelen en antwoordt de server nog
   niet, dan start er niets meer als je intussen een andere pagina opent of van tab wisselt. Dat maakt de regel van
   DEC-233 rond, naast de achtergrond, Menu en een andere keuze. Een menu, een sheet, een dialoog en de vraag zelf
-  tellen niet als andere pagina. Een tab of een pagina van de tv-schil die uit beeld gaat beëindigt de start meteen;
-  een pagina die eroverheen opent wordt gezien zodra de server antwoordt en anders binnen 5 seconden.
+  tellen niet als andere pagina. Een tab, een pagina van de tv-schil of een pagina die de startpagina helemaal
+  bedekt beëindigt de start meteen, zodra de startpagina uit beeld is. Een pagina die haar niet bedekt wordt gezien
+  zodra de server antwoordt en anders binnen 5 seconden. Bekend gat: ligt er op zo'n niet-dekkende pagina nog een
+  dialoog of sheet, dan start de speler toch. Vandaag is dat vrijwel niet te bereiken.
 - **Zoeken zegt dat er iets kan ontbreken (App 18, V33).** Is na de tweede poging nog niet zeker of de uitslag
   compleet is, of mislukt die poging, dan staat er een regel bij de resultaten. Op tv is het dezelfde regel als in de
   kijklijst (`TvCoverageNotice`, nu gedeeld), zonder focusstop. De tekst is eigen: de zin van de kijklijst noemt een
-  server die niet bereikbaar was, en dat is hier niet de oorzaak.
+  server die niet bereikbaar was, en dat is hier niet de oorzaak. Is er niets gevonden, dan staat de regel in plaats
+  van de zin dat je servers de titel niet hebben.
 - **De lijst met serievoorkeuren is vol (App 14, V44).** Taal en ondertitels zegt onder de lijst dat een nieuwe
   keuze de oudste verdringt, zodra de opslag geen ruimte meer heeft. De grens geldt voor alle profielen samen; de
-  regel staat er alleen als het profiel zelf serievoorkeuren heeft.
-- **De afmeldvraag bij Plex noemt downloads (App 19, V34).** Een zin erbij; het afmelden zelf verandert niet.
+  regel zegt dat en staat er alleen als het profiel zelf serievoorkeuren heeft. Bij de grens in bytes kan er net
+  iets wegvallen voordat de regel verschijnt.
+- **De afmeldvraag bij Plex noemt downloads (App 19, V34).** Een zin erbij, in het Nederlands en het Engels; het
+  afmelden zelf verandert niet. De 14 andere talen houden hun eigen, oudere zin zonder downloads. Die zin is niet
+  onjuist, alleen korter.
 - **Niet gebouwd: een audiospoor zonder taalcode op naam onthouden (App 12, V41).** Het is geen kleine bouw: een
   keuze zonder taal telt in de opslag als leeg, en leeg is ook hoe een gewiste keuze wordt bewaard. De regels die
   een keuze over servers delen, samenvoegen en begrenzen vergelijken op taal. Er zijn twee schrijfpaden en twee

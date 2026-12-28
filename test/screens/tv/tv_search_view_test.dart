@@ -118,10 +118,12 @@ void main() {
       expect(tester.getSize(find.text(t.search.resultsIncomplete)).width, lessThan(tester.getSize(notice).width));
     });
 
-    testWidgets('with nothing found the empty state says it too', (tester) async {
+    testWidgets('with nothing found the empty state says it, in place of "no server has it"', (tester) async {
+      await pumpView(tester, serverCount: 1);
+      expect(find.textContaining(t.search.nothingOnOneServerBody), findsOneWidget);
       await pumpView(tester, resultsIncomplete: true, serverCount: 1);
       expect(find.textContaining(t.search.resultsIncomplete), findsOneWidget);
-      expect(find.textContaining(t.search.nothingOnOneServerBody), findsOneWidget);
+      expect(find.textContaining(t.search.nothingOnOneServerBody), findsNothing);
     });
   });
 

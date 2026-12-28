@@ -315,6 +315,13 @@ void main() {
       await _pumpPage(tester);
       await toEnd(tester);
       expect(full, findsOneWidget);
+      // The cap is one for every profile together, and the line says so: a
+      // profile with a short list of its own reads it too.
+      expect(t.languageSettings.seriesFull, contains('all profiles together'));
+      expect(
+        (await tester.runAsync(AppLocale.nl.build))!.languageSettings.seriesFull,
+        contains('alle profielen samen'),
+      );
       // A line of text, not a stop for the remote.
       expect(find.ancestor(of: full, matching: find.byType(FocusableWrapper)), findsNothing);
     });

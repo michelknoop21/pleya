@@ -584,7 +584,7 @@ class _TranslationsSearchNl extends TranslationsSearchEn {
 	@override String get nothingOnServersTitle => 'Niets gevonden op je servers';
 	@override String nothingOnServersBody({required Object count}) => 'Geen van je ${count} mediaservers heeft een titel die hierop lijkt.';
 	@override String get nothingOnOneServerBody => 'Je mediaserver heeft geen titel die hierop lijkt.';
-	@override String get resultsIncomplete => 'Deze resultaten zijn mogelijk niet compleet. Een titel kan er toch zijn.';
+	@override String get resultsIncomplete => 'Deze resultaten zijn mogelijk niet compleet. Wat je zoekt kan er toch staan.';
 	@override String get searchOnRequests => 'Zoek op Aanvragen';
 }
 
@@ -2717,7 +2717,7 @@ class _TranslationsLanguageSettingsNl extends TranslationsLanguageSettingsEn {
 	@override String seriesCount({required Object count}) => '${count} series · ontstaan vanzelf als je tijdens een serie een andere taal kiest';
 	@override String get seriesEmpty => 'Serievoorkeuren ontstaan vanzelf als je tijdens een serie een andere taal kiest.';
 	@override String get seriesFootnote => 'Selecteer een serie om de voorkeur te bekijken of terug te zetten naar de globale voorkeur. Een aflevering die de taal mist, verandert hier niets aan.';
-	@override String get seriesFull => 'De lijst is vol. Bij een nieuwe keuze valt de oudste weg.';
+	@override String get seriesFull => 'De lijst is vol, voor alle profielen samen. Bij een nieuwe keuze valt de oudste weg.';
 	@override String rowLanguages({required Object audio, required Object subtitles}) => 'Audio: ${audio} · Ondertitels: ${subtitles}';
 	@override String rowOrigin({required Object date, required Object episode, required Object device}) => 'Gekozen op ${date} bij ${episode} · ${device}';
 	@override String rowOriginNoEpisode({required Object date, required Object device}) => 'Gekozen op ${date} · ${device}';
@@ -5258,7 +5258,7 @@ extension on TranslationsNl {
 			'search.nothingOnServersTitle' => 'Niets gevonden op je servers',
 			'search.nothingOnServersBody' => ({required Object count}) => 'Geen van je ${count} mediaservers heeft een titel die hierop lijkt.',
 			'search.nothingOnOneServerBody' => 'Je mediaserver heeft geen titel die hierop lijkt.',
-			'search.resultsIncomplete' => 'Deze resultaten zijn mogelijk niet compleet. Een titel kan er toch zijn.',
+			'search.resultsIncomplete' => 'Deze resultaten zijn mogelijk niet compleet. Wat je zoekt kan er toch staan.',
 			'search.searchOnRequests' => 'Zoek op Aanvragen',
 			'hotkeys.setShortcutFor' => ({required Object actionName}) => 'Stel sneltoets in voor ${actionName}',
 			'hotkeys.clearShortcut' => 'Wis sneltoets',
@@ -7236,7 +7236,7 @@ extension on TranslationsNl {
 			'languageSettings.seriesCount' => ({required Object count}) => '${count} series · ontstaan vanzelf als je tijdens een serie een andere taal kiest',
 			'languageSettings.seriesEmpty' => 'Serievoorkeuren ontstaan vanzelf als je tijdens een serie een andere taal kiest.',
 			'languageSettings.seriesFootnote' => 'Selecteer een serie om de voorkeur te bekijken of terug te zetten naar de globale voorkeur. Een aflevering die de taal mist, verandert hier niets aan.',
-			'languageSettings.seriesFull' => 'De lijst is vol. Bij een nieuwe keuze valt de oudste weg.',
+			'languageSettings.seriesFull' => 'De lijst is vol, voor alle profielen samen. Bij een nieuwe keuze valt de oudste weg.',
 			'languageSettings.rowLanguages' => ({required Object audio, required Object subtitles}) => 'Audio: ${audio} · Ondertitels: ${subtitles}',
 			'languageSettings.rowOrigin' => ({required Object date, required Object episode, required Object device}) => 'Gekozen op ${date} bij ${episode} · ${device}',
 			'languageSettings.rowOriginNoEpisode' => ({required Object date, required Object device}) => 'Gekozen op ${date} · ${device}',

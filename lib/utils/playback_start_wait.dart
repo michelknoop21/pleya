@@ -208,6 +208,10 @@ class PlaybackStartWait {
   /// The viewer is on another page than the one of this start: another tab or
   /// a page of the shell over it, or another page route in front. A dialog, a
   /// sheet or a menu is not a page, and neither is the question itself.
+  ///
+  /// A page that covers this one takes it out of sight, which ends the start
+  /// at once. Only the top route is looked at, so a page that does not cover
+  /// it with a dialog on top goes unseen; none can be reached that way today.
   bool get _elsewhere {
     if (!(_inFront?.value ?? true)) return true;
     final page = _page;

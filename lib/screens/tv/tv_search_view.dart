@@ -284,10 +284,13 @@ class TvSearchViewState extends State<TvSearchView> {
             icon: Symbols.search_off_rounded,
             title: t.search.nothingOnServersTitle,
             body: [
-              widget.serverCount == 1
-                  ? t.search.nothingOnOneServerBody
-                  : t.search.nothingOnServersBody(count: widget.serverCount),
-              if (widget.resultsIncomplete) t.search.resultsIncomplete,
+              // Not both: "no server has it" is a claim the line takes back.
+              if (widget.resultsIncomplete)
+                t.search.resultsIncomplete
+              else if (widget.serverCount == 1)
+                t.search.nothingOnOneServerBody
+              else
+                t.search.nothingOnServersBody(count: widget.serverCount),
               if (widget.requestsIncomplete) t.seerr.searchIncomplete,
             ].join(' '),
             actionLabel: action == null ? null : (onRequests != null ? t.search.searchOnRequests : t.common.retry),

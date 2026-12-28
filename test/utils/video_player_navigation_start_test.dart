@@ -1270,11 +1270,12 @@ void main() {
         final start = navigateToVideoPlayer(context, metadata: stored);
         await tester.pump(const Duration(seconds: 1));
         await openPage(tester, context);
+        // A page that covers the first one ends the start once it is in.
+        expect(await start, isNull);
+        expect(startNotices(), isEmpty);
         client.release(answer);
         await tester.pump();
-        expect(await start, isNull);
         expect(spy.players, isEmpty);
-        expect(startNotices(), isEmpty);
       });
 
       testWidgets('a page opened over it is asked nothing, and the notice goes within five seconds', (tester) async {
