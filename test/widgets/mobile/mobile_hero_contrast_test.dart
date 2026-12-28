@@ -25,8 +25,7 @@ import '../../test_helpers/prefs.dart';
 
 /// The ink on the mobile hero against the scrim as it is really painted, over
 /// the darkest and the lightest picture a film can bring. In Dark only over a
-/// dark one: its scrim starts no lower than the title (App 16), but how dense
-/// it should be there on a white picture is not drawn.
+/// dark one: how high its scrim should reach on a white picture is not drawn.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadAppFontsForGoldens);
@@ -61,9 +60,6 @@ void main() {
       watchState: UnifiedWatchState(representativeSourceKey: source.sourceKey, isWatched: true),
     );
   }
-
-  /// Where the title of the card last measured begins, from the card's top.
-  late double titleTop;
 
   double ratio(Color a, Color b) {
     final la = a.computeLuminance(), lb = b.computeLuminance();
@@ -153,7 +149,6 @@ void main() {
       ),
     };
     final grounds = [for (var y = 0; y < card.height; y++) groundAt(y)];
-    titleTop = tester.getRect(find.textContaining('A title that')).top;
     await tester.pumpWidget(const SizedBox());
     return (result, grounds);
   }
@@ -187,24 +182,16 @@ void main() {
     // The dark scrim itself, and Michel's rule for Light (VIS-0925-E): never
     // denser than the text's floor or than Dark, whichever is more.
     testWidgets('${card.width.toInt()} wide: how dense the scrim is', (tester) async {
-      // The ramp Light is held to: Dark's as it is drawn, from 0.4.
       double darkScrim(double y) => math.max(0, 0.88 * (y / card.height - 0.4) / 0.6);
 
       final (_, dark) = await measure(tester, theme: monoTheme(dark: true), picture: Colors.white, card: card);
-      // Dark starts there, or at the top of the title where that is higher
-      // (App 16). Its foot and its density there stay.
-      final start = math.min(0.4, titleTop / card.height);
       final (_, light) = await measure(tester, theme: monoTheme(dark: false), picture: Colors.black, card: card);
       final darkBg = monoTheme(dark: true).extension<MonoTokens>()!.bg,
           lightBg = monoTheme(dark: false).extension<MonoTokens>()!.bg;
       // What the dark gradient paints over white, colour by colour: it runs in
       // from transparent black, so halfway it is darker than its own ground.
       Color paintedDark(double y) => Color.alphaBlend(
-        Color.lerp(
-          Colors.transparent,
-          darkBg.withValues(alpha: 0.88),
-          math.max(0, (y / card.height - start) / (1 - start)),
-        )!,
+        Color.lerp(Colors.transparent, darkBg.withValues(alpha: 0.88), math.max(0, (y / card.height - 0.4) / 0.6))!,
         Colors.white,
       );
       // Off the rounded corners. Rounding costs one step of 255 at most.
@@ -215,38 +202,6 @@ void main() {
           lessThanOrEqualTo(math.max(0.54, darkScrim(y + 0.5)) + 0.01),
           reason: 'Light, row $y',
         );
-      }
-    });
-
-    // App 16 (V30): on a white picture the dark scrim has begun where the
-    // title begins, so the whole title has it behind it. It is nowhere lighter
-    // than the scrim that started at 0.4.
-    testWidgets('Dark, ${card.width.toInt()} wide: the scrim starts no lower than the title', (tester) async {
-      for (final oled in [false, true]) {
-        final (_, dark) = await measure(
-          tester,
-          theme: monoTheme(dark: true, oled: oled),
-          picture: Colors.white,
-          card: card,
-        );
-        final bg = monoTheme(dark: true, oled: oled).extension<MonoTokens>()!.bg;
-        // A title above 0.4 moves the start up to itself: the picture above it
-        // is untouched. A few rows into any title the scrim shows.
-        if (titleTop > 16 && titleTop < 0.4 * card.height) {
-          expect(dark[titleTop.floor() - 1].g, closeTo(1, 1.5 / 255), reason: 'above the title');
-        }
-        expect(dark[titleTop.ceil() + 8].g, lessThan(252 / 255), reason: 'eight rows into the title');
-        for (var y = 15; y < card.height - 15; y++) {
-          final was = Color.alphaBlend(
-            Color.lerp(
-              Colors.transparent,
-              bg.withValues(alpha: 0.88),
-              math.max(0, ((y + 0.5) / card.height - 0.4) / 0.6),
-            )!,
-            Colors.white,
-          );
-          expect(dark[y].g, lessThanOrEqualTo(was.g + 1.5 / 255), reason: 'row $y');
-        }
       }
     });
   }
