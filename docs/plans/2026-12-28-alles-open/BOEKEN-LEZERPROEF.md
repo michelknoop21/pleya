@@ -5,7 +5,8 @@ Roadmap: D-01. Unified impact: geen (onderzoek). Hoort bij het
 [venstervoorstel](BOEKEN-VENSTERVOORSTEL.md) (vragen V9 tot en met V12).
 
 Dit is het verslag van een wegwerpproef, gedraaid op 28 december 2026 in een cloudsessie. Er staat
-geen proefcode in de repo. Het boekenvenster is niet geopend en `openapi.yaml` is niet aangeraakt.
+geen proefcode op `main`; de proef is bewaard op een eigen branch die niet gemerged wordt (zie
+[Herhalen](#herhalen)). Het boekenvenster is niet geopend en `openapi.yaml` is niet aangeraakt.
 Het toesteldeel van B2p (iPhone, iPad, Android, Mac) is niet gedaan en blijft open.
 
 Bij elke bewering staat hoe ze is vastgesteld: **[gedraaid]** is hier uitgevoerd en gemeten,
@@ -17,7 +18,9 @@ Bij elke bewering staat hoe ze is vastgesteld: **[gedraaid]** is hier uitgevoerd
    schermt boekinhoud niet zelf af.** Laden, bladeren, de plek uitlezen en terugzetten werken. De
    `href` is het pad in de zip, zonder voorvoegsel. Scripts uit het proefboek liepen niet, maar dat
    hangt aan twee voorwaarden die wij zelf moeten afdwingen. Valt een van de twee weg, dan las een
-   script uit het boek het token van de pagina en bereikte het de API. Dat is een keuze voor Michel.
+   script uit het proefboek de proefsleutel van de proefpagina en bereikte het een proefadres van
+   de API. Boeken bestaan in Pleya nog niet: dit is een eis aan de bouw, geen bevinding over het
+   huidige Pleya Web. Waar de lezer draait is een keuze voor Michel.
 2. **App: `flutter_readium` is actief en niet meer versie 0.2, maar past niet op de gepinde
    toolchain.** Met Flutter 3.44.0 kiest pub versie 0.3.3 van augustus; alles vanaf 0.4.0 vraagt
    Flutter 3.44.8 of nieuwer. Voor Android vraagt het pakket bovendien een nieuwere bouwketen dan de
@@ -45,15 +48,16 @@ Alles in deze paragraaf is **[gedraaid]**.
 - Een proefserver in Node op `127.0.0.1` die de vorm van pakket E nabootst
   (`/pleya/v1/ebooks/files/f1/publication/manifest.json` en `.../publication/{pad in de zip}`), de
   bundel op dezelfde oorsprong serveert, en elke aanvraag vastlegt met kopregels.
-- Dertien scenario's in de voorgeinstalleerde Chromium (158.0.8127.88) via Playwright 1.63.0,
+- Dertien scenario's in de voorgeïnstalleerde Chromium (158.0.8127.88) via Playwright 1.63.0,
   `chromium.launch()` zonder opties. Per scenario: laden, vooruit bladeren tot in hoofdstuk twee,
   terug naar een eerdere plek, de pagina herladen met alleen `href`, `type`, `progression` en
   `totalProgression`, en de plek vergelijken.
 - `svelte-check` 4.7.6 op de proefpagina: 0 fouten onder `strict` en `noUncheckedIndexedAccess`.
 
-Opdrachten, in de proefmap: `python3 maak_epub.py boek`, `./bouw.sh <map> '<extra CSP als JSON>'`
-(roept `vite build` aan onder Node 24.22.3), `node proef.cjs <naam> '<opties>'`, en `./alles.sh` voor
-alle scenario's achter elkaar.
+Opdrachten, in de proefmap: `python3 maak_epub.py boek`, `./bouw-alles.sh` (roept per bundel
+`vite build` aan onder Node 24.22.3), `node proef.cjs <naam> '<opties>'`, en `./alles.sh` voor alle
+scenario's achter elkaar. De proef is na de review opnieuw gebouwd en gedraaid; de uitkomsten waren
+gelijk en de bewaarde uitvoer is van die tweede keer.
 
 ### Wat ik mat
 
@@ -61,15 +65,17 @@ alle scenario's achter elkaar.
 | --- | --- |
 | CSP van Pleya Web letterlijk | **Werkt niet.** De lezer blijft op laden staan. Chromium weigert het kader (`frame-src` valt terug op `default-src 'self'`, het kader is een `blob:`) en weigert de `<base>` (`base-uri 'none'`) |
 | CSP met vijf toevoegingen (zie hieronder) | **Werkt.** Tekst, stijlblad en plaatje zichtbaar; in 12 stappen in hoofdstuk twee; terugzetten in de sessie en na herladen geeft exact dezelfde `href`, `progression` en `totalProgression` |
-| Zonder positielijst in het manifest | **Werkt niet.** `load()` faalt met `TypeError: Cannot read properties of undefined (reading 'href')` |
-| Elke boekroute eist een bearer | De tekst komt, **stijlblad en plaatje krijgen `401`**. De hoofdstukken haalt de toolkit met onze `fetch` op; de rest haalt het kader zelf op, zonder `Authorization` |
+| Zonder positielijst (geen link in het manifest, dus een lege lijst) | **Werkt niet.** `load()` faalt met `TypeError: Cannot read properties of undefined (reading 'href')` |
+| Elke boekroute van de proefserver eist een bearer | De tekst komt, **stijlblad en plaatje krijgen `401`**. De hoofdstukken haalt de toolkit met onze `fetch` op; de rest haalt het kader zelf op, zonder `Authorization` |
 | Boek op een andere poort, met CORS | Werkt. Een `OPTIONS` vooraf per aanvraag met bearer (manifest, positielijst, elk hoofdstuk) |
 | Boek op een andere poort, zonder CORS | Werkt niet: `Failed to fetch` op het manifest |
 | Kopregels van eis 6.4 punt 7 op elk onderdeel aan of uit | Geen verschil voor de lezer |
 | Bereikverzoeken | In geen enkel scenario stuurde de lezer een `Range` |
 
-**Bundel.** De route `/lezer` laadt 491.203 bytes JavaScript en CSS (137.749 gzip). Daarvan is
-411.695 bytes (107.008 gzip) niet nodig op de startpagina van de proefapp; dat is de lezer. Kit
+**Bundel.** De route `/lezer` laadt 491.051 bytes JavaScript en CSS (137.602 gzip). Daarvan is
+411.543 bytes (106.861 gzip) niet nodig op de startpagina van de proefapp; dat is de lezer.
+Telwijze: elk bestand onder `/_app` dat de browser bij het openen van `/lezer` ophaalde, uit het
+logboek van de proefserver, ongecomprimeerd en met gzip op stand 9. Kit
 splitst het af, dus andere routes betalen het niet. Niet geoptimaliseerd.
 
 **De vijf toevoegingen aan de CSP**, en wat er zonder elk gebeurde:
@@ -82,6 +88,17 @@ splitst het af, dus andere routes betalen het niet. Niet geoptimaliseerd.
 | `style-src-elem 'self' blob: 'unsafe-inline'` | Bladeren en plek werkten; twee `<style>`-blokken van de toolkit geblokkeerd. Zichtbaar gevolg niet gemeten |
 | `style-src-attr 'unsafe-inline'` | Bladeren en plek werkten; een stijlattribuut geblokkeerd |
 
+Als invoer voor `bouw.sh` (een sleutel met `!` vervangt de directive, de rest komt erbij):
+
+```json
+{"frame-src": ["blob:"], "base-uri!": ["self"], "script-src": ["blob:"], "style-src": ["blob:"],
+ "style-src-attr": ["unsafe-inline"], "style-src-elem": ["self", "blob:", "unsafe-inline"]}
+```
+
+De vier bundels van de tweede tabel laten elk een regel weg; de bundel voor de andere poort voegt
+die oorsprong toe aan `base-uri`, `connect-src`, `img-src`, `font-src` en `style-src-elem`. Per
+bundel staat de invoer bewaard in `uit/csp-extra-<bundel>.json`.
+
 De CSP van Kit is een meta-tag in de ene `index.html` van de SPA. Een verruiming geldt dus voor heel
 Pleya Web, niet alleen voor de leespagina. De gastpagina moet de kaders ook zelf een maat geven
 (klasse `readium-navigator-iframe`); zonder dat zijn ze 300 bij 150 pixels.
@@ -91,19 +108,27 @@ Pleya Web, niet alleen voor de leespagina. De gastpagina moet de kaders ook zelf
 - **Manifest.** Een Readium Web Publication Manifest met `metadata` (met `conformsTo` voor EPUB),
   een `self`-link, `readingOrder` met `href`, `type` en `title`, `resources` en `toc`. Verwijzingen
   relatief aan de map van het manifest. Dat past op E1. **[gedraaid]**
-- **Een positielijst. Dit staat niet in het venstervoorstel.** De toolkit zoekt in het manifest een
-  link van het type `application/vnd.readium.position-list+json` en start niet zonder. In de proef
-  leverde de server `positions.json` naast het manifest, een positie per 1024 bytes van elk
-  hoofdstuk. **[gedraaid]** Het alternatief is dat de client de lijst zelf rekent en aan de
-  navigator geeft; dat vraagt de grootte van elk hoofdstuk en is niet geprobeerd. Een bestand met
-  die naam in de wortel van een boek botst op dezelfde manier als het manifest (4.4, tweede punt).
+- **Een positielijst. Bevinding, geen besluit.** De navigator start niet met een lege
+  positielijst: `load()` faalt dan. **[gedraaid]** Hij krijgt de lijst als parameter; is die leeg,
+  dan zoekt hij zelf in het manifest een link van het type
+  `application/vnd.readium.position-list+json`, en zonder link blijft de lijst leeg. **[gelezen]**
+  in `EpubNavigator.ts` en `Publication.ts`. De eis is dus een niet-lege lijst, niet een link. In
+  de proef kwam de lijst uit zo'n link: de proefserver leverde `positions.json` naast het manifest,
+  een positie per 1024 bytes van elk hoofdstuk, en de proefpagina haalde hem met
+  `positionsFromManifest()`. **[gedraaid]** De andere weg is dat de client de lijst zelf rekent en
+  aan de navigator geeft; dat vraagt de grootte van elk hoofdstuk en is niet geprobeerd. Het
+  venstervoorstel noemt geen positielijst; of er een aanvulling komt is een voorstel voor later.
+  Een bestand met die naam in de wortel van een boek botst op dezelfde manier als het manifest
+  (4.4, tweede punt).
 - **`totalProgression` en `position` hangen aan die lijst.** Rekenen web en app de lijst anders,
   dan verschilt het totaal tussen toestellen. `href` en `progression` hangen er niet aan.
   **[gedraaid]** voor web; niet vergeleken met een andere leesmotor.
 - **Inloggen (V10).** De bearer bereikt manifest, positielijst en hoofdstukken, maar niet de
   stijlbladen, plaatjes en lettertypen: die haalt de browser zelf op vanuit het kader.
-  **[gedraaid]** Een cookie op dezelfde oorsprong ging wel mee. Vier wegen, geen ervan gebouwd: de
-  inhoudsroute accepteert de bestaande sessiecookie; een kort levende sleutel in het pad voor de
+  **[gedraaid]** De proefcookie op dezelfde oorsprong ging wel mee. Vier wegen, geen ervan
+  gebouwd: de inhoudsroute aanvaardt een cookie (die is er nu niet: de server kent alleen cookies
+  voor verversen en voor een stream, elk aan een eigen pad gebonden, **[gelezen]** in
+  `pleya_server/internal/auth/`); een kort levende sleutel in het pad voor de
   map `publication` (eis 6.4 punt 6 laat dat toe, de `href` blijft zonder voorvoegsel); de service
   worker zet de kopregel; of de lezer haalt alles zelf op en geeft het door. Voor het laatste biedt
   de toolkit geen haak. **[gelezen]** in `FrameBlobBuilder.ts` van 2.19.1.
@@ -159,9 +184,14 @@ erft, plus de server. **[gedraaid]**:
 | Plaatje dat een API-adres van de eigen server opvraagt | Geblokkeerd door de CSP van de toolkit, die beelden tot de boekmap beperkt |
 
 **De tegenproef.** Leverde de server het scriptbestand uit het boek als `text/javascript`, dan
-liep het (`script-src 'self'` laat de eigen oorsprong toe). Het schreef in de pagina, las de
-proefsleutel uit `localStorage` van de pagina, en haalde via `window.parent.fetch` een API-adres op
-dat met de sessiecookie `200` gaf. **[gedraaid]**
+liep het (`script-src 'self'` laat de eigen oorsprong toe). Het schreef in de proefpagina, las
+de proefsleutel uit `localStorage` van de proefpagina, en haalde via `window.parent.fetch` een
+proefadres op dat met de proefcookie `200` gaf. **[gedraaid]** Sleutel, adres en cookie zijn van de
+proefopstelling; dit zegt niets over hoe Pleya Web nu inlogt of iets bewaart.
+
+**Als eis voor de bouw:** boekinhoud mag nooit in een kader met de oorsprong van de web-app
+draaien op een manier waarop een script uit het boek kan lopen. Wie de lezer bouwt, bewijst dat
+met een test die een script uit een boek probeert te laten lopen, zoals deze tegenproef.
 
 Wat dat betekent voor de eisen:
 
@@ -170,7 +200,9 @@ Wat dat betekent voor de eisen:
   tweede is de vaste lijst van mediatypen uit 6.4 punt 4.
 - **Eis 2** (boekinhoud kan de sessie niet gebruiken) hangt geheel aan eis 1. Er is geen tweede
   laag: het kader deelt de oorsprong met de web-app.
-- **Eis 3 en 8** hielden voor wat getest is. Navigeren buiten het kader is niet getest.
+- **Eis 3 en 8** hielden voor wat getest is, en dat zijn alleen plaatjes en kaders. Niet getest:
+  `url()` en `@import` in een stijlblad, lettertypen, tekenen over de bediening van de lezer, en
+  navigeren buiten het kader.
 - **Eis 7** kan zonder de lezer te hinderen.
 
 Het venstervoorstel zegt: werkt de leesmotor alleen als eis 1 of 2 wijkt, dan gaat de keuze naar
@@ -184,10 +216,11 @@ ruimer. Dat hoort bij hem, en het is security-gevoelig: een eigen aanvalsgericht
   aparte oorsprong), zodat de CSP van de rest van Pleya Web dicht blijft. Niet gebouwd.
 - Navigatie vanuit het boek (`javascript:`-links, een link naar buiten, `meta refresh`), en
   lettertypen uit een boek.
-- Het echte inlogpad. De proef gebruikte een vaste bearer en een proefcookie; of de sessiecookie
-  van Pleya Web op een inhoudsroute zou gelden is niet nagegaan.
-- Een andere oorsprong die ook een andere site is. De tweede poort was dezelfde site, dus de cookie
-  ging mee.
+- Het echte inlogpad. De proef gebruikte een vaste bearer en een eigen proefcookie op `/`. Pleya
+  Web heeft zo'n cookie niet; of en hoe een inhoudsroute een cookie zou aanvaarden is niet
+  ontworpen.
+- Een andere oorsprong die ook een andere site is. De tweede poort was dezelfde site, dus de
+  proefcookie ging mee.
 - PDF en CBZ op het web (V12). De ts-toolkit toont geen PDF; dat blijft pdf.js uit het onderzoek.
 - Een echt, groot boek: duur van de positielijst, geheugen, vaste opmaak, rechts-naar-links.
 - De standaard `upgradeInsecureRequests: 'always'`; de proef draaide op http met `'never'`.
@@ -204,7 +237,8 @@ Michel voor, in deze volgorde:
 1. Waar de lezer draait: in de bestaande SPA met een ruimere CSP voor alles, of in een eigen
    document met een eigen CSP. Het tweede is eerst een korte vervolgproef waard.
 2. Hoe onderdelen inloggen (de vier wegen hierboven). Dit bepaalt de vorm van E2.
-3. De positielijst als onderdeel van pakket E, of rekenen in de client.
+3. De positielijst: een latere aanvulling op pakket E, of rekenen in de client. Niet besloten, en
+   de tweede weg is niet gemeten.
 
 De twee voorwaarden onder eis 1 horen als test in B7 en B8: een onderdeel krijgt nooit een
 scripttype, en `script-src` krijgt nooit `'unsafe-inline'`.
@@ -235,8 +269,10 @@ scripttype, en `script-src` krijgt nooit `'unsafe-inline'`.
 
 De rij "kiest pub" is **[gedraaid]**, de rest **[gelezen]**.
 
-- **De pin.** `flutter pub add flutter_readium:0.11.0` faalt onder de pin: "flutter_readium >=0.4.0
-  which requires Flutter SDK version >=3.44.8". **[gedraaid]** Zonder versie kiest pub stil 0.3.3,
+- **De pin.** `flutter pub add flutter_readium:0.11.0` faalt onder de pin, met exit 65: "Because
+  b2pflapp depends on flutter_readium >=0.4.0 which requires Flutter SDK version >=3.44.8, version
+  solving failed." **[gedraaid]**, twee keer; de uitvoer van de tweede keer staat in
+  `flutter-uit/pub-add.txt` op de proefbranch. Zonder versie kiest pub stil 0.3.3,
   zeventien versies achter. De Dart-grens uit `pubspec.yaml` (3.12 of nieuwer) is geen bezwaar.
 - **Onderhoud.** Ongeveer een versie per week sinds juni. 40 sterren, 21 forks, 2.119 commits, 14
   open problemen en 12 open PR's op 28 december. **[gelezen]** Het aantal gesloten problemen en het
@@ -245,8 +281,9 @@ De rij "kiest pub" is **[gedraaid]**, de rest **[gelezen]**.
   (#114, open sinds mei); echte uitkomsten van `goToLocator` op Android en web (#370); een
   controle van netwerkverkeer bij gestreamde boeken (#395); een crash bij een app-bundel uit de
   Play Store sinds 0.6.0, niet gereproduceerd door de beheerder (#254). **[gelezen]**
-- **Brekende wijzigingen.** Het wijzigingslog markeert ze in de meeste versies sinds 0.6.0,
-  vooral op web en Android. **[gelezen]**, via een samenvatting van het log.
+- **Brekende wijzigingen.** Het wijzigingslog markeert ze in 0.7.0, 0.8.0 en 0.11.0, drie van de
+  elf versies sinds 0.6.0, vooral op Android en web (daarvoor in 0.1.1 en 0.3.0). **[gelezen]** in
+  het log in het pakketarchief van 0.11.0.
 - **Wat het inpakt.** Readium Swift 3.11.1 en Readium Kotlin 3.4.0. iOS vanaf 15.0; deze repo
   staat op 15.5. **[gelezen]**
 - **Android.** Sinds 0.7.0 vraagt het pakket `compileSdk` 37, Android Gradle Plugin 9.1.1, Gradle
@@ -267,6 +304,8 @@ De rij "kiest pub" is **[gedraaid]**, de rest **[gelezen]**.
 
 Licenties zijn hier als feit genoemd. Of BSD-3-Clause, LGPL-3.0 of MIT in een GPL-3.0-app in de
 App Store past, is een vraag voor de jurist: zie het [juristdossier](JURIST-DOSSIER.md), vraag 1.
+Die vraag gaat over GPL in de winkels; LGPL-3.0 staat er niet in. Komt `flureadium` in beeld, dan
+is dat een nieuwe vraag aan de jurist, via de regie.
 
 ### Niet vastgesteld
 
@@ -286,15 +325,18 @@ App Store past, is een vraag voor de jurist: zie het [juristdossier](JURIST-DOSS
 ### Advies
 
 Volwassen genoeg om serieus te proberen, niet om blind op te bouwen: een half jaar oud, wekelijks
-een versie, en brekende wijzigingen in kleine versies.
+een versie, en in drie van de laatste elf een brekende wijziging.
 Kies het niet voordat het toesteldeel is gedaan. De volgorde die het minste kost:
 
-1. Beslis eerst of de pin naar Flutter 3.44.8 of nieuwer mag. Zonder dat is alleen 0.3.3 te
+1. Eerst het besluit of de pin naar Flutter 3.44.8 of nieuwer gaat. Eigenaar: de regie bereidt
+   het voor, Michel beslist (het staat op de lijst Voor Michel). Zonder dat is alleen 0.3.3 te
    krijgen, en dat is geen basis.
-2. Doe het toesteldeel in een Mac-sessie op een losse proefapp met het proefboek uit deze proef:
+2. Doe het toesteldeel in een Mac-sessie op een losse proefapp met het proefboek uit deze proef
+   (`boek/proefboek.epub` op de proefbranch):
    de `href` naast die van de weblezer leggen, en de scriptpogingen uit het proefboek herhalen.
    Blokkeert de koppeling scripts niet, dan valt ze af volgens 6.3 punt 4.
-3. Android (B12) pas na een besluit over de bouwketen. Dat is een eigen werkpakket.
+3. Android (B12) pas na een besluit over de bouwketen. Eigenaar: de regie; of het een eigen
+   werkpakket wordt is een roadmapvraag.
 
 ## Vraag 3: de Mac
 
@@ -326,21 +368,38 @@ als de server geen Pleya Web serveert.
 
 Dit verslag wijzigt ze niet. Voorstellen voor wie ze bijhoudt:
 
-- **Venstervoorstel, V9:** beantwoord voor Chromium: ja, met een ruimere CSP en een positielijst.
+- **Venstervoorstel, V9:** beantwoord voor Chromium: ja, met een ruimere CSP, en met een
+  positielijst waarvan de herkomst nog open is.
 - **V10:** half beantwoord. De feiten staan hierboven; de keuze van de vorm is aan Michel.
 - **V11:** niet beantwoord voor scripts; het toesteldeel moet dat doen. De Mac: zie vraag 3.
 - **V12:** niet beantwoord.
-- **Venstervoorstel 4.4:** de positielijst ontbreekt in pakket E.
+- **Venstervoorstel 4.4:** open: de navigator vraagt een niet-lege positielijst; of die in pakket E
+  komt of in de client wordt gerekend is niet besloten (advies bij vraag 1, punt 3).
 - **Onderzoek, tabel Lezers:** `flutter_readium` staat er als versie 0.2; het is 0.11.0.
   `flureadium` noemt nu macOS.
 
+### Open punten, met eigenaar en vervolgstap
+
+| Open punt | Eigenaar | Vervolgstap |
+| --- | --- | --- |
+| **De Flutter-pin.** De lezer in de app via `flutter_readium` vraagt Flutter 3.44.8 of nieuwer (vanaf 0.4.0); de pin staat op 3.44.0. Dit raakt B10 en B12. De catalogus (B9) gebruikt het pakket niet en hangt er alleen aan als catalogus en lezer samen uitkomen | Michel beslist; de regie bereidt voor | Staat op [Voor Michel, punt 13](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#boeken-in-de-app). Een hogere pin valt onder de regels voor afhankelijkheden en raakt elke build, niet alleen boeken |
+| **De Android-bouwketen.** Vanaf 0.7.0 vraagt het pakket Android Gradle Plugin 9.1.1, Gradle 9.3.1, Kotlin-plugin 2.3 en `compileSdk` 37; de repo heeft 8.12.1, 8.13 en 2.2.0. Dit raakt B12 | De regie | Roadmapvraag: een eigen werkpakket voor B12 begint, of een andere koppeling. Niet besloten |
+| **Waar de weblezer draait.** In de bestaande SPA met een ruimere CSP voor heel Pleya Web, of in een eigen document met een eigen CSP. Dit is niet alleen toevoegen en gaat volgens rij B2p naar Michel. Dit raakt B8 en de Mac | Michel beslist; de regie zet het op zijn lijst | Eerst een korte vervolgproef met een eigen document, dan de keuze. Komt die proef niet, dan gaat de keuze nu naar hem. Security-gevoelig: eigen aanvalsgerichte review |
+| **De Mac.** Lezen in de browser, of in een webvenster in de app (vraag 3) | Michel | Staat op Voor Michel, punt 13 |
+| **Venstervoorstel 4.4 en 6.4.** Een aanvulling (positielijst, de vorm van E2, hoe onderdelen inloggen) | De regie | Een wijziging daar vraagt opnieuw een aanvalsgerichte review; het akkoord gold voor `d70512841` |
+
 ## Herhalen
 
-De proef stond in de werkmap van de sessie en is niet bewaard in de repo. De bouwstenen:
-`maak_epub.py` (het proefboek, het manifest en de positielijst), `proefserver.mjs` (de routes van
-pakket E, met schakelaars voor inloggen, scripttype, CORS en kopregels), een SvelteKit-app met de
-pagina `/lezer`, `bouw.sh`, `proef.cjs` en `alles.sh`. Het toesteldeel kan het proefboek opnieuw
-maken uit de beschrijving onder [Wat ik deed](#wat-ik-deed).
+De proef staat op de branch `claude/b2p-lezerproef-code-2812`, commit
+`25f5d74ca6ea33fd5673691a2f5c9d70c80ddf04`, in de map `spikes/b2p-lezer/`. **Die branch wordt niet
+gemerged** en heeft geen PR; zo vraagt rij B2p van het plan het. Er staat: `maak_epub.py` (het
+proefboek, het manifest en de positielijst), het proefboek zelf (`boek/proefboek.epub`, 6504 bytes,
+sha256 `43682a100b87ca00...`), `proefserver.mjs` (de routes van pakket E, met schakelaars voor
+inloggen, scripttype, CORS, kopregels en positielijst), de SvelteKit-app met de pagina `/lezer`,
+`bouw.sh`, `bouw-alles.sh`, `proef.cjs` en `alles.sh`, en de bewaarde uitvoer: per scenario een
+JSON met de plek, de consolemeldingen en elke aanvraag, per bundel het bouwlog en de CSP, vier
+schermbeelden, en de uitvoer van `flutter pub add`. Het toesteldeel gebruikt dat proefboek, zodat
+de `href` en de scriptpogingen vergelijkbaar blijven met de weblezer.
 
 ## Bronnen
 
