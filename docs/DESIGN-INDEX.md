@@ -148,6 +148,12 @@ schermstatus per nummer staat in
 **Autoriteit:** DEC-094 op die branch plus het manifest in
 `docs/assets/ebooks/northstar/README.md`, dat per beeld de status draagt.
 
+**Bijgewerkt 28 december 2026**, nageteld op `origin/feat/ebooks` `0680777c5`. De herijking van de
+branch tegen `main` staat in
+[BOEKEN-HERIJKING.md](plans/2026-12-28-alles-open/BOEKEN-HERIJKING.md). Het nummer DEC-094 geldt
+alleen op die branch: op `main` is [DEC-094](DECISIONS.md#dec-094) een ander besluit, over het artwork van de
+hero. Het navigatiebesluit van de branch heeft op `main` dus geen nummer.
+
 Deze set hangt bewust onder de iOS-set: waar de e-bookscomp en de iOS Unified 2026-set
 elkaar raken, **wint de iOS-set voor de uitvoering** (shell, tabbalk, header, kaarten,
 chips, typografie, tokens) **en de comp voor de e-bookinhoud**. Ebooks kan dus niet vóór
@@ -168,8 +174,9 @@ Het manifest onderscheidt ze zelf, en dat onderscheid is de kern van deze set:
 
 ### Stand
 
-Van de 26 manifestrijen staan er **24 op approved**, één is vervangen (`01-books-home`
-door `01b`) en één is de bron. Acht schermen zijn tegen hun goedgekeurde golden gebouwd:
+Van de 31 manifestrijen staan er **29 op approved**, één is vervangen (`01-books-home`
+door `01b`) en één is de bron. Negen schermen zijn op de branch tegen hun goedgekeurde golden
+gebouwd, tegen demogegevens en zonder leesmotor:
 
 | Golden | Scherm | Gebouwd |
 |---|---|---|
@@ -181,14 +188,22 @@ door `01b`) en één is de bron. Acht schermen zijn tegen hun goedgekeurde golde
 | 06 | Inhoudsopgave | ja |
 | 07 | Reader | ja |
 | 08 | Leesinstellingen | ja |
+| 09 | Zoeken in boek | ja (`d6a3fbbf5`, 5 september 2026) |
 
-De comp tekent twaalf panelen, dus vier onderwerpen uit de north star hebben nog geen
-schermgolden: zoeken in boek, downloads, aanbevelingen en boekeninstellingen.
+Golden 00, de telefoonbalk met Boeken, is ook goedgekeurd en op de branch gebouwd. Het is geen
+scherm en telt hierboven niet mee.
+
+De comp tekent twaalf panelen, dus drie onderwerpen uit de north star hebben nog geen
+schermgolden: downloads, aanbevelingen en boekeninstellingen.
 
 ### Volgende stap
 
-Die vier resterende vensters als schermgolden voorstellen, akkoord vragen, en dan bouwen.
-De werkwijze staat vast en werkt: `proposed`, akkoord, `approved`, bouwen tegen de golden.
+De branch wordt niet gemerged. Het werk gaat in kleine stappen naar een verse branch vanaf `main`;
+het voorstel daarvoor staat in
+[BOEKEN-HERIJKING.md](plans/2026-12-28-alles-open/BOEKEN-HERIJKING.md). Van de drie resterende
+vensters komt volgens het [plan van 28 december](plans/2026-12-28-alles-open/PLAN.md#spoor-3-e-books)
+eerst boekeninstellingen aan de beurt; downloads en aanbevelingen volgen later, elk met een eigen
+besluit. De werkwijze blijft: `proposed`, akkoord, `approved`, bouwen tegen de golden.
 
 ---
 
