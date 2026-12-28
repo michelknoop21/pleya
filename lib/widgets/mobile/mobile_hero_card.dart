@@ -304,6 +304,43 @@ class MobileHeroCardState extends State<MobileHeroCard> {
 const double _scrimStart = 0.4;
 const double _scrimEndAlpha = 0.88;
 
+/// The Dark scrim, painted from behind the text over the whole card.
+///
+/// It starts at [_scrimStart], or at the top of the text where that is higher,
+/// so the whole title has it behind it (App 16, V30). Only where it starts
+/// moves: its foot and how dense it ends stay, and it is nowhere lighter than
+/// it was. How dense it should be behind the title is not drawn anywhere; on a
+/// white picture the title still does not reach 4.5 to 1.
+class _DarkScrimPainter extends CustomPainter {
+  final Color color;
+  final double cardHeight;
+
+  const _DarkScrimPainter({required this.color, required this.cardHeight});
+
+  /// The start as a share of the card, for a text column of [textHeight].
+  static double startFor(double cardHeight, double textHeight) =>
+      math.min(_scrimStart, 1 - textHeight / cardHeight).clamp(0.0, _scrimStart);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // The text sits at the foot of the card; the card runs on above it.
+    final card = Rect.fromLTWH(0, size.height - cardHeight, size.width, cardHeight);
+    final shader = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        Colors.transparent,
+        color.withValues(alpha: _scrimEndAlpha),
+      ],
+      stops: [startFor(cardHeight, size.height), 1.0],
+    ).createShader(card);
+    canvas.drawRect(card, Paint()..shader = shader);
+  }
+
+  @override
+  bool shouldRepaint(_DarkScrimPainter old) => old.color != color || old.cardHeight != cardHeight;
+}
+
 /// The Light scrim, painted behind the text and tied to its height.
 ///
 /// In Light the wash is white, so dark ink over a dark film needs it under
@@ -391,26 +428,15 @@ class _MobileHeroSlide extends StatelessWidget {
           HomeHeroArtwork(client: client, art: billboardArt, geometry: geometry, focusCrop: focusCrop)
         else
           ColoredBox(color: tokens(context).surfaceElevated),
-        if (!tk.isLight)
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.transparent,
-                  tk.artworkScrim.withValues(alpha: _scrimEndAlpha),
-                ],
-                stops: const [_scrimStart, 1.0],
-              ),
-            ),
-          ),
         Positioned(
           left: 0,
           right: 0,
           bottom: 0,
           child: CustomPaint(
-            painter: tk.isLight ? _LightScrimPainter(color: tk.artworkScrim, cardHeight: height) : null,
+            // Both scrims are painted from here, because both follow the text.
+            painter: tk.isLight
+                ? _LightScrimPainter(color: tk.artworkScrim, cardHeight: height)
+                : _DarkScrimPainter(color: tk.artworkScrim, cardHeight: height),
             child: Padding(
               padding: EdgeInsets.fromLTRB(16, tk.isLight ? _LightScrimPainter.leadFor(height) : 0, 16, 44),
               child: Column(

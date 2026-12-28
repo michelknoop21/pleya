@@ -13,6 +13,7 @@ import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/providers/download_provider.dart';
 import 'package:pleya/screens/media_detail/detail_header_content_clip.dart';
+import 'package:pleya/screens/media_detail/detail_header_light_scrim.dart';
 import 'package:pleya/screens/media_detail/mobile/mobile_poster_hero.dart';
 import 'package:pleya/screens/media_detail_screen.dart';
 import 'package:pleya/services/download_manager_service.dart';
@@ -202,6 +203,16 @@ void main() {
         }
       });
     }
+
+    // App 16 (V30) asked for Dark's scrim to start behind the whole title. Here
+    // it already does, so nothing moved: this holds it there. How dense it
+    // should be behind the title on a white picture is not drawn.
+    testWidgets('Dark, $name: the scrim starts above the title', (tester) async {
+      await pumpPage(tester, dark: true, picture: Colors.white, size: size, platform: platform);
+      final top = tester.getRect(find.text(title).first).top;
+      expect(top / header, greaterThanOrEqualTo(detailHeaderScrimStops.first));
+      await unpump(tester);
+    });
 
     // Michel's rule for Light (VIS-0925-E): never denser than the text's floor
     // or than Dark, whichever is more. Dark itself stays where it was.
