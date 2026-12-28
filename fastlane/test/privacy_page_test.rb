@@ -27,6 +27,8 @@ class PrivacyPageTest < Minitest::Test
     emby = page[/<h3>Emby<\/h3>.*?<\/div>/m]
     refute_includes emby, "Quick Connect"
     refute_match(/Plex (and|or) Jellyfin\b(?!,)/, page)
+    # De pagina belooft dat een wijziging de datum bovenaan bijwerkt.
+    assert_includes page, "Last Updated: December 28, 2026"
   end
 
   # De link in Over (about_screen.dart) en de canonical van de pagina zijn één adres.

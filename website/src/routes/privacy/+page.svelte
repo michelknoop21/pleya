@@ -225,7 +225,7 @@
     <header class="policy-lede">
       <span class="tag">Legal</span>
       <h1>Privacy Policy</h1>
-      <p class="last-updated">Last Updated: December 25, 2026</p>
+      <p class="last-updated">Last Updated: December 28, 2026</p>
 
       <nav class="index" aria-label="On this page">
         <div class="index-core">
