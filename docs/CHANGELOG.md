@@ -15,8 +15,9 @@ en E-04; A-06 en A-17 voor de twee punten die niet gebouwd zijn. De antwoorden s
   ondertitels nog op. Poster, achtergrond, logo en hoofdstukbeelden wachten op wifi of een kabel en komen dan vanzelf.
   Dat geldt in de drie paden die aanvullen: na het einde van de video, na herstel bij de start en bij het herstellen
   van ontbrekende plaatjes. Welke titels wachten staat in de voorkeuren en overleeft een herstart. Een titel gaat
-  pas van die lijst als de server voor elk plaatje geantwoord heeft: mislukt een ronde, dan komt hij bij de volgende
-  terug. Komt wifi terug terwijl een ronde op mobiel loopt, dan draait de ronde daarna nog eens. Een verbinding die
+  pas van die lijst als elk plaatje er is of de server zegt dat het niet bestaat (404 of 410). Mislukt een ronde, of
+  antwoordt de server met 401, 403, 429 of 5xx, dan komt hij bij de volgende terug. De lijst gaat niet mee in iCloud
+  of een export. Komt wifi terug terwijl een ronde op mobiel loopt, dan draait de ronde daarna nog eens. Een verbinding die
   niet als mobiel gemeld wordt (vpn, onbekend) wacht niet, gelijk aan de bestaande regel voor video.
 - **Externe spelers: de tussenkoppen staan boven de kaart (App 21, V45).** Speler selecteren en Aangepaste spelers waren rijen
   in de kaart van de schakelaar. Ze staan nu boven een eigen kaart, zoals op de andere instelschermen. De rijen en
