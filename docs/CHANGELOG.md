@@ -4,6 +4,18 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-27] Jellyfin onthoudt een taalwissel via de bronlijst
+
+Roadmap A-12. Bijvangst van de melding over de audiotaal per serie.
+
+- Levert de server de sporen (bij transcoderen, of als de speler er maar een toont), dan loopt een wissel via de
+  bronlijst. Plex en Pleya Server onthielden die keuze, Jellyfin niet: de volgende aflevering begon weer in de oude taal.
+- Elke bron behalve Plex geeft de wissel nu door langs hetzelfde pad als een wissel in het geluidsmenu van de speler.
+- Niet gebouwd, met reden in de PR: een spoor zonder taalcode onthouden, en een extra spoorkeuze via Pleya Server bij
+  direct afspelen.
+- Niet op een toestel of tegen een echte Jellyfin-server geprobeerd.
+- Unified impact: Plex en Pleya Server ongewijzigd; Jellyfin en Emby krijgen het gedrag dat die twee al hadden.
+
 ## [2026-12-27] Een taalkeuze op Pleya Server blijft bewaard als de server even niet bereikbaar is
 
 Roadmap A-12. Reparatie, gevonden bij de melding over de audiotaal per serie.
