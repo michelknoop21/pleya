@@ -5,6 +5,11 @@ wat er is, wat er komt, welke slice, en wat de Flutter-clients nodig hebben. De 
 `docs/pleya-server-ps14-proposal.md` met de zeven bindende beslissingen; waar dit deel daarvan
 afwijkt staat dat erbij.
 
+**Aantekening van 28 december 2026.** Twee documenten stellen iets anders voor dan dit deel, en geen
+van beide is geaccepteerd: de [herijking van de boekenbranch](../plans/2026-12-28-alles-open/BOEKEN-HERIJKING.md)
+(tegenover H.4) en het [venstervoorstel boeken](../plans/2026-12-28-alles-open/BOEKEN-VENSTERVOORSTEL.md)
+(tegenover H.1, H.2, H.3 en H.5a). De tekst hieronder is niet aangepast.
+
 **Bijgesteld op 4 september 2026** met VRAGENLIJST 15 en 26: de locator is geen CFI plus
 spine-index meer maar een Readium-compatible Locator, en de Go-kant levert de publicatie
 daarnaast als Readium Web Publication Manifest met zijn resources. De webreader is de Readium

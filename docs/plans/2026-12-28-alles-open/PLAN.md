@@ -13,6 +13,8 @@ Dit plan **vervangt als werkvolgorde** het
 - [Antwoorden](ANTWOORDEN.md): de 75 beantwoorde vragen en wat bij Michel blijft.
 - [Boekenonderzoek](BOEKEN-ONDERZOEK.md): wat grote opensourceprojecten doen met boeken.
 - [Herijking van de boekenbranch](BOEKEN-HERIJKING.md): de uitkomst van B0.
+- [Venstervoorstel boeken](BOEKEN-VENSTERVOORSTEL.md): het voorstel van B2. Niet gereviewd, niet
+  geaccepteerd; het opent geen venster.
 - Het [besluit van 28 december, DEC-240](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie).
 
 ## Context
