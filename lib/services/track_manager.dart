@@ -788,8 +788,11 @@ class TrackManager {
       if (!(isServerLanguageCurrent?.call() ?? true)) return;
       final stored = await TrackPreferenceStore.read(metadata, serverAccountId: serverAccountId);
       if (!(isCurrent?.call() ?? true) || stored == null) return;
-      final audio = _unsentToServer.contains(LanguageTrackKind.audio);
-      final subtitle = _unsentToServer.contains(LanguageTrackKind.subtitles);
+      // Only what goes out now is ticked off: a field picked while this is
+      // under way still has to follow.
+      final sending = {..._unsentToServer};
+      final audio = sending.contains(LanguageTrackKind.audio);
+      final subtitle = sending.contains(LanguageTrackKind.subtitles);
       final choice = TrackLanguageChoice(
         audioLanguage: audio ? stored.audioLanguage : null,
         audioTitle: audio ? stored.audioTitle : null,
@@ -802,7 +805,7 @@ class TrackManager {
       if (choice.isEmpty) return;
       try {
         await personal(TrackPreferenceStore.serverSeriesKeyFor(metadata), choice);
-        _unsentToServer.clear();
+        _unsentToServer.removeAll(sending);
       } catch (e) {
         appLogger.w('Failed to save server language preference', error: e);
       }

@@ -12,6 +12,8 @@ Roadmap A-12. Vervolg op [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-ser
   server en kwam ze ook op het toestel voor de keuze van de server te staan. Nu gaat alleen het gekozen veld naar de
   server; wat de server voor het andere veld heeft blijft gelden. De andere kopie houdt haar eigen keuze.
 - Een keuze die niet verstuurd kon worden, gaat met de volgende keuze in dezelfde aflevering mee.
+- Onder de nummers van de serie blijft staan wat de andere kopie koos: een ondertitel kiezen op Pleya Server wist de
+  audiotaal van de andere kopie niet.
 - Niet gebouwd, beschreven in de PR: bescherming tegen een toestel op een oudere build dat via iCloud keuzes laat
   vervallen, en een melding in Taal en ondertitels als de oudste keuzes wegvallen.
 - Niet op een toestel geprobeerd.

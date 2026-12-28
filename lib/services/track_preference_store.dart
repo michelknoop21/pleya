@@ -766,13 +766,8 @@ class TrackPreferenceStore {
         // write starts from this server's entry alone, so a field the viewer
         // did not choose here stays the server's. The other copy keeps its
         // own entry, and [alignShared] joins the two per field.
-        final current = _stored(
-          stored,
-          scope,
-          metadata,
-          serverAccountId: serverAccountId,
-          seriesIds: ownOnly ? null : seriesIds,
-        ).explicit;
+        final found = _stored(stored, scope, metadata, serverAccountId: serverAccountId, seriesIds: seriesIds);
+        final current = ownOnly ? found.own : found.explicit;
 
         // An account id belongs to its server: one inherited from an entry
         // another server wrote would name nobody here.
@@ -799,11 +794,16 @@ class TrackPreferenceStore {
         // Written under the server's own key, as always, and under each of the
         // show's numbers, where the other copy of the series finds it. Each,
         // because the other server may know only one of them.
+        // Under the numbers the write keeps what only the shared entry held:
+        // with [ownOnly] it started from this server's entry alone, and the
+        // field the viewer did not choose here is still the other copy's.
+        final forNumbers = updated.isEmpty ? updated : _filled(updated, found.shared);
         for (final target in [key, for (final number in shared) '$scope|$number']) {
-          if (updated.isEmpty) {
+          final value = target == key ? updated : forNumbers;
+          if (value.isEmpty) {
             _remove(next, target, now);
           } else {
-            next[target] = target == key ? updated : _forNumber(updated);
+            next[target] = target == key ? value : _forNumber(value);
           }
         }
         if (!(isCurrent?.call() ?? true)) return;
