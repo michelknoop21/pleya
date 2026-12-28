@@ -49,6 +49,12 @@ en E-04; A-06 en A-17 voor de twee punten die niet gebouwd zijn. De antwoorden s
   loopt alle vier de backends langs. App 21 is een gedeeld scherm zonder backendverschil. App 35 raakt de app
   niet.
 
+## [2026-12-28] Volgende aflevering op Pleya Server
+
+- Bij rechtstreeks afspelen van een aflevering op Pleya Server kon de speler geen vorige of volgende aflevering bepalen, hoewel die in de serie aanwezig waren.
+- Pleya Server vult nu de lokale afleveringswachtrij met alle afleveringen in de gedeelde kijkvolgorde. Dit herstelt ook de beschikbaarheid van de afleveringsbediening op de Apple TV; de fysieke toestelproef blijft open.
+- Een expliciete shufflewachtrij behoudt haar volgorde, ook in de gedeelde speler. Zelfde bronkeuze, geen serverprotocolwijziging.
+
 ## [2026-12-28] Vier kleine verbeteringen met een ja: wachtende start, Zoeken, taallijst en afmeldvraag
 
 REL-7 in het [plan voor alles wat open staat](plans/2026-12-28-alles-open/PLAN.md), eerste reeks. Roadmap A-12 en

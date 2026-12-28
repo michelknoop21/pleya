@@ -11,6 +11,7 @@ import 'package:uuid/uuid.dart';
 
 import '../connection/connection.dart';
 import '../media/deferred_subtitle.dart';
+import '../media/episode_collection.dart';
 import '../automation/pleya_verify.dart';
 import '../utils/continue_watching_merge.dart';
 import '../exceptions/identity_lookup_exceptions.dart';
