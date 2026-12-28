@@ -430,6 +430,7 @@
     "nothingOnServersTitle": "Niets gevonden op je servers",
     "nothingOnServersBody": "Geen van je ${count} mediaservers heeft een titel die hierop lijkt.",
     "nothingOnOneServerBody": "Je mediaserver heeft geen titel die hierop lijkt.",
+    "resultsIncomplete": "Deze resultaten zijn mogelijk niet compleet. Wat je zoekt kan er toch staan.",
     "searchOnRequests": "Zoek op Aanvragen"
   },
   "hotkeys": {
@@ -834,7 +835,7 @@
     "delete": "Verwijderen",
     "signOut": "Afmelden",
     "signOutPlexTitle": "Afmelden bij Plex?",
-    "signOutPlexMessage": "${displayName} en alle Plex Home-gebruikers verwijderen? Je kunt altijd opnieuw inloggen.",
+    "signOutPlexMessage": "${displayName} en alle Plex Home-gebruikers verwijderen? Je kunt altijd opnieuw inloggen. Downloads van dit account blijven op dit toestel staan en nemen ruimte in.",
     "signedOutPlex": "Afgemeld bij Plex.",
     "signOutFailed": "Afmelden mislukt.",
     "sectionTitle": "Profielen",
@@ -2609,6 +2610,7 @@
     "seriesCount": "${count} series · ontstaan vanzelf als je tijdens een serie een andere taal kiest",
     "seriesEmpty": "Serievoorkeuren ontstaan vanzelf als je tijdens een serie een andere taal kiest.",
     "seriesFootnote": "Selecteer een serie om de voorkeur te bekijken of terug te zetten naar de globale voorkeur. Een aflevering die de taal mist, verandert hier niets aan.",
+    "seriesFull": "De lijst is vol, voor alle profielen samen. Bij een nieuwe keuze valt de oudste weg.",
     "rowLanguages": "Audio: ${audio} · Ondertitels: ${subtitles}",
     "rowOrigin": "Gekozen op ${date} bij ${episode} · ${device}",
     "rowOriginNoEpisode": "Gekozen op ${date} · ${device}",

@@ -584,6 +584,7 @@ class _TranslationsSearchNl extends TranslationsSearchEn {
 	@override String get nothingOnServersTitle => 'Niets gevonden op je servers';
 	@override String nothingOnServersBody({required Object count}) => 'Geen van je ${count} mediaservers heeft een titel die hierop lijkt.';
 	@override String get nothingOnOneServerBody => 'Je mediaserver heeft geen titel die hierop lijkt.';
+	@override String get resultsIncomplete => 'Deze resultaten zijn mogelijk niet compleet. Wat je zoekt kan er toch staan.';
 	@override String get searchOnRequests => 'Zoek op Aanvragen';
 }
 
@@ -1002,7 +1003,7 @@ class _TranslationsProfilesNl extends TranslationsProfilesEn {
 	@override String get delete => 'Verwijderen';
 	@override String get signOut => 'Afmelden';
 	@override String get signOutPlexTitle => 'Afmelden bij Plex?';
-	@override String signOutPlexMessage({required Object displayName}) => '${displayName} en alle Plex Home-gebruikers verwijderen? Je kunt altijd opnieuw inloggen.';
+	@override String signOutPlexMessage({required Object displayName}) => '${displayName} en alle Plex Home-gebruikers verwijderen? Je kunt altijd opnieuw inloggen. Downloads van dit account blijven op dit toestel staan en nemen ruimte in.';
 	@override String get signedOutPlex => 'Afgemeld bij Plex.';
 	@override String get signOutFailed => 'Afmelden mislukt.';
 	@override String get sectionTitle => 'Profielen';
@@ -2716,6 +2717,7 @@ class _TranslationsLanguageSettingsNl extends TranslationsLanguageSettingsEn {
 	@override String seriesCount({required Object count}) => '${count} series · ontstaan vanzelf als je tijdens een serie een andere taal kiest';
 	@override String get seriesEmpty => 'Serievoorkeuren ontstaan vanzelf als je tijdens een serie een andere taal kiest.';
 	@override String get seriesFootnote => 'Selecteer een serie om de voorkeur te bekijken of terug te zetten naar de globale voorkeur. Een aflevering die de taal mist, verandert hier niets aan.';
+	@override String get seriesFull => 'De lijst is vol, voor alle profielen samen. Bij een nieuwe keuze valt de oudste weg.';
 	@override String rowLanguages({required Object audio, required Object subtitles}) => 'Audio: ${audio} · Ondertitels: ${subtitles}';
 	@override String rowOrigin({required Object date, required Object episode, required Object device}) => 'Gekozen op ${date} bij ${episode} · ${device}';
 	@override String rowOriginNoEpisode({required Object date, required Object device}) => 'Gekozen op ${date} · ${device}';
@@ -5256,6 +5258,7 @@ extension on TranslationsNl {
 			'search.nothingOnServersTitle' => 'Niets gevonden op je servers',
 			'search.nothingOnServersBody' => ({required Object count}) => 'Geen van je ${count} mediaservers heeft een titel die hierop lijkt.',
 			'search.nothingOnOneServerBody' => 'Je mediaserver heeft geen titel die hierop lijkt.',
+			'search.resultsIncomplete' => 'Deze resultaten zijn mogelijk niet compleet. Wat je zoekt kan er toch staan.',
 			'search.searchOnRequests' => 'Zoek op Aanvragen',
 			'hotkeys.setShortcutFor' => ({required Object actionName}) => 'Stel sneltoets in voor ${actionName}',
 			'hotkeys.clearShortcut' => 'Wis sneltoets',
@@ -5357,9 +5360,9 @@ extension on TranslationsNl {
 			'mediaMenu.playFromBeginning' => 'Afspelen vanaf het begin',
 			'mediaMenu.playVersion' => 'Versie afspelen...',
 			'rateSheet.title' => 'Beoordelen',
-			'rateSheet.server' => 'Server',
 			_ => null,
 		} ?? switch (path) {
+			'rateSheet.server' => 'Server',
 			'rateSheet.starValue' => ({required Object rating}) => '${rating} / 5',
 			'rateSheet.scoreValue' => ({required Object score}) => '${score} / 10',
 			'rateSheet.setScore' => 'Score instellen',
@@ -5623,7 +5626,7 @@ extension on TranslationsNl {
 			'profiles.delete' => 'Verwijderen',
 			'profiles.signOut' => 'Afmelden',
 			'profiles.signOutPlexTitle' => 'Afmelden bij Plex?',
-			'profiles.signOutPlexMessage' => ({required Object displayName}) => '${displayName} en alle Plex Home-gebruikers verwijderen? Je kunt altijd opnieuw inloggen.',
+			'profiles.signOutPlexMessage' => ({required Object displayName}) => '${displayName} en alle Plex Home-gebruikers verwijderen? Je kunt altijd opnieuw inloggen. Downloads van dit account blijven op dit toestel staan en nemen ruimte in.',
 			'profiles.signedOutPlex' => 'Afgemeld bij Plex.',
 			'profiles.signOutFailed' => 'Afmelden mislukt.',
 			'profiles.sectionTitle' => 'Profielen',
@@ -5871,9 +5874,9 @@ extension on TranslationsNl {
 			'libraries.showLibrary' => 'Toon bibliotheek',
 			'libraries.hideLibrary' => 'Verberg bibliotheek',
 			'libraries.libraryOptions' => 'Bibliotheek opties',
-			'libraries.content' => 'bibliotheekinhoud',
 			_ => null,
 		} ?? switch (path) {
+			'libraries.content' => 'bibliotheekinhoud',
 			'libraries.selectLibrary' => 'Bibliotheek kiezen',
 			'libraries.openInAllMovies' => 'Openen in Alle films',
 			'libraries.openInAllSeries' => 'Openen in Alle series',
@@ -6385,9 +6388,9 @@ extension on TranslationsNl {
 			'videoSettings.audioOutputNow' => ({required Object mode}) => 'nu: ${mode}',
 			'videoSettings.audioNormalization' => 'Volume normaliseren',
 			'videoSettings.audioNormalizationSuspended' => 'Dolby-doorvoer loopt, dus audioverwerking staat uit. Je receiver bepaalt het niveau.',
-			'videoSettings.audioPriorityTitle' => 'Prioriteit audiospoor',
 			_ => null,
 		} ?? switch (path) {
+			'videoSettings.audioPriorityTitle' => 'Prioriteit audiospoor',
 			'videoSettings.audioPriorities.evenVolume' => 'Gelijkmatig volume',
 			'videoSettings.audioPriorities.originalDolby' => 'Originele Dolby Atmos',
 			'videoSettings.audioLevelVolume' => 'Audio normaliseren',
@@ -6899,9 +6902,9 @@ extension on TranslationsNl {
 			'seerr.cockpit.select' => ({required Object title}) => '${title} selecteren',
 			'seerr.cockpit.ageDays' => ({required Object n}) => '${n} d',
 			'seerr.cockpit.ageHours' => ({required Object n}) => '${n} u',
-			'seerr.cockpit.ageMinutes' => ({required Object n}) => '${n} m',
 			_ => null,
 		} ?? switch (path) {
+			'seerr.cockpit.ageMinutes' => ({required Object n}) => '${n} m',
 			'seerr.cockpit.factSeasons' => 'Seizoenen',
 			'seerr.cockpit.factQuality' => 'Kwaliteit',
 			'seerr.cockpit.factRequested' => 'Aangevraagd',
@@ -7233,6 +7236,7 @@ extension on TranslationsNl {
 			'languageSettings.seriesCount' => ({required Object count}) => '${count} series · ontstaan vanzelf als je tijdens een serie een andere taal kiest',
 			'languageSettings.seriesEmpty' => 'Serievoorkeuren ontstaan vanzelf als je tijdens een serie een andere taal kiest.',
 			'languageSettings.seriesFootnote' => 'Selecteer een serie om de voorkeur te bekijken of terug te zetten naar de globale voorkeur. Een aflevering die de taal mist, verandert hier niets aan.',
+			'languageSettings.seriesFull' => 'De lijst is vol, voor alle profielen samen. Bij een nieuwe keuze valt de oudste weg.',
 			'languageSettings.rowLanguages' => ({required Object audio, required Object subtitles}) => 'Audio: ${audio} · Ondertitels: ${subtitles}',
 			'languageSettings.rowOrigin' => ({required Object date, required Object episode, required Object device}) => 'Gekozen op ${date} bij ${episode} · ${device}',
 			'languageSettings.rowOriginNoEpisode' => ({required Object date, required Object device}) => 'Gekozen op ${date} · ${device}',
@@ -7412,10 +7416,10 @@ extension on TranslationsNl {
 			'assistant.memory.screen.list.kidsAges' => 'Leeftijden kinderen',
 			'assistant.memory.screen.list.kidsAgesNote' => 'Beheerd bij Kinderprofiel',
 			'assistant.memory.screen.list.and' => 'en',
-			'assistant.memory.screen.list.add' => 'Herinnering toevoegen',
-			'assistant.memory.screen.sources.userExplicit' => 'Door jou gevraagd',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.screen.list.add' => 'Herinnering toevoegen',
+			'assistant.memory.screen.sources.userExplicit' => 'Door jou gevraagd',
 			'assistant.memory.screen.sources.assistantConfirmed' => 'Voorgesteld door Big P, door jou bevestigd',
 			'assistant.memory.screen.sources.settingsManual' => 'Zelf toegevoegd',
 			'assistant.memory.screen.sheet.title' => 'Herinnering',
@@ -7926,10 +7930,10 @@ extension on TranslationsNl {
 			'settingsStudio.lightMode' => 'Lichte modus',
 			'settingsStudio.darkMode' => 'Donkere modus',
 			'settingsStudio.oledMode' => 'OLED-modus',
-			'settingsStudio.systemMode' => 'Systeemmodus',
-			'settingsStudio.posterView' => 'Posterweergave',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.systemMode' => 'Systeemmodus',
+			'settingsStudio.posterView' => 'Posterweergave',
 			'settingsStudio.listView' => 'Lijstweergave',
 			'settingsStudio.libraries' => 'Bibliotheken',
 			'settingsStudio.serversAndSources' => 'Servers en bronnen',

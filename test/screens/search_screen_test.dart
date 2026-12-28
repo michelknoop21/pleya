@@ -1453,6 +1453,86 @@ void main() {
       await tester.pump(const Duration(minutes: 1));
     });
 
+    // V33: after the second try it is still not known whether the answer is
+    // whole, so the page says that something may be missing.
+    for (final second in ['is not complete either', 'fails']) {
+      testWidgets('a second answer that $second leaves a line that something may be missing', (tester) async {
+        TvDetectionService.setForceTVSync(false);
+        final manager = MultiServerManager()..debugRegisterClientForTesting(_FakeMediaServerClient(items: const []));
+        final service = _NeverWhole(manager, secondFails: second == 'fails');
+        final provider = MultiServerProvider(manager, service);
+        addTearDown(provider.dispose);
+        final hidden = HiddenLibrariesProvider();
+        addTearDown(hidden.dispose);
+        final key = GlobalKey<State<SearchScreen>>();
+        await tester.pumpWidget(
+          TranslationProvider(
+            child: MultiProvider(
+              providers: [
+                ChangeNotifierProvider<MultiServerProvider>.value(value: provider),
+                ChangeNotifierProvider<HiddenLibrariesProvider>.value(value: hidden),
+              ],
+              child: MaterialApp(
+                theme: monoTheme(dark: true),
+                home: SearchScreen(key: key),
+              ),
+            ),
+          ),
+        );
+        final line = find.text(t.search.resultsIncomplete);
+        (key.currentState! as SearchInputFocusable).setSearchQuery('film');
+        (key.currentState! as Refreshable).refresh();
+        await tester.pumpAndSettle();
+        expect(find.text('Film 1'), findsOneWidget);
+        expect(line, findsNothing, reason: 'the second try is still to come');
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(service.asked, 2);
+        expect(find.text('Film 1'), findsOneWidget);
+        expect(line, findsOneWidget);
+
+        // A new search starts clean: the line is about the answer on screen.
+        service.whole = true;
+        (key.currentState! as SearchInputFocusable).setSearchQuery('films');
+        (key.currentState! as Refreshable).refresh();
+        await tester.pumpAndSettle();
+        expect(line, findsNothing);
+        await tester.pump(const Duration(minutes: 1));
+        expect(line, findsNothing);
+      });
+    }
+
+    testWidgets('a second answer that is complete leaves no such line', (tester) async {
+      TvDetectionService.setForceTVSync(false);
+      final manager = MultiServerManager()..debugRegisterClientForTesting(_FakeMediaServerClient(items: const []));
+      final provider = MultiServerProvider(manager, _InParts(manager));
+      addTearDown(provider.dispose);
+      final hidden = HiddenLibrariesProvider();
+      addTearDown(hidden.dispose);
+      final key = GlobalKey<State<SearchScreen>>();
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MultiProvider(
+            providers: [
+              ChangeNotifierProvider<MultiServerProvider>.value(value: provider),
+              ChangeNotifierProvider<HiddenLibrariesProvider>.value(value: hidden),
+            ],
+            child: MaterialApp(
+              theme: monoTheme(dark: true),
+              home: SearchScreen(key: key),
+            ),
+          ),
+        ),
+      );
+      (key.currentState! as SearchInputFocusable).setSearchQuery('film');
+      (key.currentState! as Refreshable).refresh();
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(find.text('Film 2'), findsOneWidget);
+      expect(find.text(t.search.resultsIncomplete), findsNothing);
+    });
+
     testWidgets('unhiding a library brings its result back', (tester) async {
       final client = _FakeMediaServerClient(items: [_dune('dune-toggle', 'srv', libraryId: 'lib-toggle')]);
       final storage = await StorageService.getInstance();
@@ -1516,6 +1596,31 @@ class _InParts extends DataAggregationService {
       people: const <MediaItem>[],
       succeededServerIds: const {'server_1'},
       complete: asked > 1,
+    );
+  }
+}
+
+/// Never sure that its answer is whole, until [whole] says so. With
+/// [secondFails] the second try throws instead of answering.
+class _NeverWhole extends DataAggregationService {
+  _NeverWhole(super.manager, {this.secondFails = false});
+  final bool secondFails;
+  bool whole = false;
+  int asked = 0;
+
+  @override
+  Future<SearchAggregationResult> searchAcrossServers(
+    String query, {
+    int? limit,
+    Set<String>? hiddenLibraryKeys,
+  }) async {
+    asked++;
+    if (!whole && secondFails && asked > 1) throw StateError('no answer');
+    return (
+      items: [_item('1', 'Film 1')],
+      people: const <MediaItem>[],
+      succeededServerIds: const {'server_1'},
+      complete: whole,
     );
   }
 }

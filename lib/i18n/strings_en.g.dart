@@ -1384,6 +1384,9 @@ class TranslationsSearchEn {
 	/// en: 'Your media server has no title like this.'
 	String get nothingOnOneServerBody => 'Your media server has no title like this.';
 
+	/// en: 'These results may be incomplete. What you are looking for may still be there.'
+	String get resultsIncomplete => 'These results may be incomplete. What you are looking for may still be there.';
+
 	/// en: 'Search on Requests'
 	String get searchOnRequests => 'Search on Requests';
 }
@@ -2376,8 +2379,8 @@ class TranslationsProfilesEn {
 	/// en: 'Sign out of Plex?'
 	String get signOutPlexTitle => 'Sign out of Plex?';
 
-	/// en: 'Remove ${displayName} and all Plex Home users? Sign back in anytime.'
-	String signOutPlexMessage({required Object displayName}) => 'Remove ${displayName} and all Plex Home users? Sign back in anytime.';
+	/// en: 'Remove ${displayName} and all Plex Home users? Sign back in anytime. Downloads from this account stay on this device and keep taking up space.'
+	String signOutPlexMessage({required Object displayName}) => 'Remove ${displayName} and all Plex Home users? Sign back in anytime. Downloads from this account stay on this device and keep taking up space.';
 
 	/// en: 'Signed out of Plex.'
 	String get signedOutPlex => 'Signed out of Plex.';
@@ -6653,6 +6656,9 @@ class TranslationsLanguageSettingsEn {
 
 	/// en: 'Select a series to see its preference or to put it back to the global one. An episode that is missing the language changes nothing here.'
 	String get seriesFootnote => 'Select a series to see its preference or to put it back to the global one. An episode that is missing the language changes nothing here.';
+
+	/// en: 'This list is full, for all profiles together. A new choice drops the oldest one.'
+	String get seriesFull => 'This list is full, for all profiles together. A new choice drops the oldest one.';
 
 	/// en: 'Audio: ${audio} · Subtitles: ${subtitles}'
 	String rowLanguages({required Object audio, required Object subtitles}) => 'Audio: ${audio} · Subtitles: ${subtitles}';
@@ -11489,6 +11495,7 @@ extension on Translations {
 			'search.nothingOnServersTitle' => 'Nothing found on your servers',
 			'search.nothingOnServersBody' => ({required Object count}) => 'None of your ${count} media servers has a title like this.',
 			'search.nothingOnOneServerBody' => 'Your media server has no title like this.',
+			'search.resultsIncomplete' => 'These results may be incomplete. What you are looking for may still be there.',
 			'search.searchOnRequests' => 'Search on Requests',
 			'hotkeys.setShortcutFor' => ({required Object actionName}) => 'Set Shortcut for ${actionName}',
 			'hotkeys.clearShortcut' => 'Clear shortcut',
@@ -11590,9 +11597,9 @@ extension on Translations {
 			'mediaMenu.playFromBeginning' => 'Play from Beginning',
 			'mediaMenu.playVersion' => 'Play Version...',
 			'rateSheet.title' => 'Rate',
-			'rateSheet.server' => 'Server',
 			_ => null,
 		} ?? switch (path) {
+			'rateSheet.server' => 'Server',
 			'rateSheet.starValue' => ({required Object rating}) => '${rating} / 5',
 			'rateSheet.scoreValue' => ({required Object score}) => '${score} / 10',
 			'rateSheet.setScore' => 'Set a score',
@@ -11856,7 +11863,7 @@ extension on Translations {
 			'profiles.delete' => 'Delete',
 			'profiles.signOut' => 'Sign out',
 			'profiles.signOutPlexTitle' => 'Sign out of Plex?',
-			'profiles.signOutPlexMessage' => ({required Object displayName}) => 'Remove ${displayName} and all Plex Home users? Sign back in anytime.',
+			'profiles.signOutPlexMessage' => ({required Object displayName}) => 'Remove ${displayName} and all Plex Home users? Sign back in anytime. Downloads from this account stay on this device and keep taking up space.',
 			'profiles.signedOutPlex' => 'Signed out of Plex.',
 			'profiles.signOutFailed' => 'Sign out failed.',
 			'profiles.sectionTitle' => 'Profiles',
@@ -12104,9 +12111,9 @@ extension on Translations {
 			'libraries.showLibrary' => 'Show library',
 			'libraries.hideLibrary' => 'Hide library',
 			'libraries.libraryOptions' => 'Library options',
-			'libraries.content' => 'library content',
 			_ => null,
 		} ?? switch (path) {
+			'libraries.content' => 'library content',
 			'libraries.selectLibrary' => 'Select library',
 			'libraries.openInAllMovies' => 'Open in All Movies',
 			'libraries.openInAllSeries' => 'Open in All Series',
@@ -12618,9 +12625,9 @@ extension on Translations {
 			'videoSettings.audioOutputNow' => ({required Object mode}) => 'now: ${mode}',
 			'videoSettings.audioNormalization' => 'Normalize Loudness',
 			'videoSettings.audioNormalizationSuspended' => 'Dolby passthrough is running, so audio processing is off. Your receiver sets the level.',
-			'videoSettings.audioPriorityTitle' => 'Priority',
 			_ => null,
 		} ?? switch (path) {
+			'videoSettings.audioPriorityTitle' => 'Priority',
 			'videoSettings.audioPriorities.evenVolume' => 'Even volume',
 			'videoSettings.audioPriorities.originalDolby' => 'Original Dolby Atmos',
 			'videoSettings.audioLevelVolume' => 'Even out volume',
@@ -13132,9 +13139,9 @@ extension on Translations {
 			'addServer.pleyaServerPasswordTooShort' => 'Choose a password of at least 8 characters',
 			'addServer.pleyaServerNoPasswordMethod' => 'This server does not accept a password sign-in. Update Pleya to a version that speaks its method.',
 			'addServer.pleyaServerNotFound' => 'No Pleya Server answers at this address',
-			'addServer.pleyaServerOtherVersion' => 'This server and this app do not understand each other\'s version. Update both and try again.',
 			_ => null,
 		} ?? switch (path) {
+			'addServer.pleyaServerOtherVersion' => 'This server and this app do not understand each other\'s version. Update both and try again.',
 			'addServer.pleyaServerOwnerExists' => 'This server already has an owner. You sign in with the details you just entered.',
 			'addServer.pleyaServerWrongCredentials' => 'That username and password do not match',
 			'addServer.pleyaServerSetupCodeInvalid' => 'That setup code is not valid or has expired',
@@ -13466,6 +13473,7 @@ extension on Translations {
 			'languageSettings.seriesCount' => ({required Object count}) => '${count} series · they appear by themselves when you pick another language during a series',
 			'languageSettings.seriesEmpty' => 'Series preferences appear by themselves when you pick another language during a series.',
 			'languageSettings.seriesFootnote' => 'Select a series to see its preference or to put it back to the global one. An episode that is missing the language changes nothing here.',
+			'languageSettings.seriesFull' => 'This list is full, for all profiles together. A new choice drops the oldest one.',
 			'languageSettings.rowLanguages' => ({required Object audio, required Object subtitles}) => 'Audio: ${audio} · Subtitles: ${subtitles}',
 			'languageSettings.rowOrigin' => ({required Object date, required Object episode, required Object device}) => 'Chosen on ${date} at ${episode} · ${device}',
 			'languageSettings.rowOriginNoEpisode' => ({required Object date, required Object device}) => 'Chosen on ${date} · ${device}',
@@ -13645,10 +13653,10 @@ extension on Translations {
 			'assistant.memory.screen.list.kidsAges' => 'Children\'s ages',
 			'assistant.memory.screen.list.kidsAgesNote' => 'Managed under Children\'s profile',
 			'assistant.memory.screen.list.and' => 'and',
-			'assistant.memory.screen.list.add' => 'Add memory',
-			'assistant.memory.screen.sources.userExplicit' => 'Asked by you',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.screen.list.add' => 'Add memory',
+			'assistant.memory.screen.sources.userExplicit' => 'Asked by you',
 			'assistant.memory.screen.sources.assistantConfirmed' => 'Proposed by Big P, confirmed by you',
 			'assistant.memory.screen.sources.settingsManual' => 'Added by you',
 			'assistant.memory.screen.sheet.title' => 'Memory',
@@ -14159,10 +14167,10 @@ extension on Translations {
 			'settingsStudio.lightMode' => 'Light mode',
 			'settingsStudio.darkMode' => 'Dark mode',
 			'settingsStudio.oledMode' => 'OLED mode',
-			'settingsStudio.systemMode' => 'System mode',
-			'settingsStudio.posterView' => 'Poster view',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.systemMode' => 'System mode',
+			'settingsStudio.posterView' => 'Poster view',
 			'settingsStudio.listView' => 'List view',
 			'settingsStudio.libraries' => 'Libraries',
 			'settingsStudio.serversAndSources' => 'Servers and sources',

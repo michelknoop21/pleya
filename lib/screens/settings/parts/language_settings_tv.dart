@@ -156,6 +156,11 @@ extension _LanguageSettingsTvPage on _LanguageSettingsScreenState {
             padding: EdgeInsets.fromLTRB(24 * TvHig.of(context), 12 * TvHig.of(context), 0, 0),
             child: Text(t.languageSettings.seriesFootnote, style: noteStyle),
           ),
+          if (_seriesFull)
+            Padding(
+              padding: EdgeInsets.fromLTRB(24 * TvHig.of(context), 12 * TvHig.of(context), 0, 0),
+              child: Text(t.languageSettings.seriesFull, style: noteStyle),
+            ),
         ],
       ],
     );
@@ -282,6 +287,17 @@ extension _LanguageSettingsTvPage on _LanguageSettingsScreenState {
               ),
             ),
           ),
+          if (_seriesFull)
+            Padding(
+              padding: EdgeInsets.only(top: TvMyPleyaLayout.tileGap * scale),
+              child: Text(
+                t.languageSettings.seriesFull,
+                style: TextStyle(
+                  fontSize: TvMyPleyaLayout.tileSubtitleFontSize * scale,
+                  color: tk.text.withValues(alpha: TvMyPleyaLayout.inkTertiary),
+                ),
+              ),
+            ),
         ],
       ],
     );

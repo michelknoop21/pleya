@@ -1238,6 +1238,132 @@ void main() {
       expect(await start, isNull);
       expect(spy.players, isEmpty);
     });
+
+    // V29: a start that still waits is over once the viewer is on another page.
+    group('another page while it waits', () {
+      Future<BuildContext> openPage(WidgetTester tester, BuildContext host, {ValueNotifier<bool>? inFront}) async {
+        late BuildContext page;
+        unawaited(
+          Navigator.of(host).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ValueListenableBuilder<bool>(
+                valueListenable: inFront ?? ValueNotifier(true),
+                builder: (_, shown, _) => TickerMode(
+                  enabled: shown,
+                  child: Builder(
+                    builder: (context) {
+                      page = context;
+                      return const SizedBox.shrink();
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        return page;
+      }
+
+      testWidgets('a page opened over it: the answer starts nothing', (tester) async {
+        final (context, client, spy) = await pumpHost(tester);
+        final start = navigateToVideoPlayer(context, metadata: stored);
+        await tester.pump(const Duration(seconds: 1));
+        await openPage(tester, context);
+        // A page that covers the first one ends the start once it is in.
+        expect(await start, isNull);
+        expect(startNotices(), isEmpty);
+        client.release(answer);
+        await tester.pump();
+        expect(spy.players, isEmpty);
+      });
+
+      testWidgets('a page opened over it is asked nothing, and the notice goes within five seconds', (tester) async {
+        final (context, client, spy) = await pumpHost(tester);
+        final start = navigateToVideoPlayer(context, metadata: stored);
+        await tester.pump(const Duration(seconds: 1));
+        expect(startNotices(), hasLength(1));
+        await openPage(tester, context);
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pump();
+        expect(question, findsNothing);
+        expect(startNotices(), isEmpty);
+        expect(await start, isNull);
+        client.release(answer);
+        await tester.pump();
+        expect(spy.players, isEmpty);
+      });
+
+      testWidgets('the title is free again for a start from the new page', (tester) async {
+        final (context, client, spy) = await pumpHost(tester);
+        unawaited(navigateToVideoPlayer(context, metadata: stored));
+        await tester.pump(const Duration(seconds: 1));
+        final page = await openPage(tester, context);
+        await tester.pump(const Duration(seconds: 5));
+        client.answerAtOnce = answer;
+        unawaited(navigateToVideoPlayer(page, metadata: stored));
+        await tester.idle();
+        expect(spy.players, hasLength(1));
+        await tester.pump();
+      });
+
+      testWidgets('a tab that goes out of sight ends the start at once', (tester) async {
+        final (context, client, spy) = await pumpHost(tester);
+        final inFront = ValueNotifier(true);
+        addTearDown(inFront.dispose);
+        final tab = await openPage(tester, context, inFront: inFront);
+        final start = navigateToVideoPlayer(tab, metadata: stored);
+        await tester.pump(const Duration(seconds: 1));
+        expect(startNotices(), hasLength(1));
+        inFront.value = false;
+        await tester.pump();
+        await tester.pump();
+        expect(await start, isNull);
+        expect(startNotices(), isEmpty);
+        client.release(answer);
+        await tester.pump();
+        expect(spy.players, isEmpty);
+      });
+
+      testWidgets('a dialog over the page is no other page: the answer still plays', (tester) async {
+        final (context, client, spy) = await pumpHost(tester);
+        unawaited(navigateToVideoPlayer(context, metadata: stored));
+        await tester.pump(const Duration(seconds: 1));
+        unawaited(showDialog<void>(context: context, builder: (_) => const SizedBox.shrink()));
+        await tester.pump(const Duration(seconds: 1));
+        client.release(answer);
+        await tester.pump();
+        await tester.pump();
+        expect(spy.players, hasLength(1));
+      });
+
+      testWidgets('a start from a tab that was already out of sight is left alone', (tester) async {
+        final (context, client, spy) = await pumpHost(tester);
+        final inFront = ValueNotifier(false);
+        addTearDown(inFront.dispose);
+        final tab = await openPage(tester, context, inFront: inFront);
+        unawaited(navigateToVideoPlayer(tab, metadata: stored));
+        await tester.pump(const Duration(seconds: 1));
+        client.release(answer);
+        await tester.pump();
+        await tester.pump();
+        expect(spy.players, hasLength(1));
+      });
+
+      testWidgets('the question does not count as another page, a page over the question does', (tester) async {
+        final (context, client, spy) = await pumpHost(tester);
+        final start = await silentStart(tester, context);
+        await tester.pump(const Duration(seconds: 6));
+        expect(question, findsOneWidget);
+        await openPage(tester, context);
+        client.release(answer);
+        await tester.pump();
+        await tester.pumpAndSettle();
+        expect(await start, isNull);
+        expect(question, findsNothing);
+        expect(spy.players, isEmpty);
+      });
+    });
   });
 
   // `tvos.playback.silent-server`, with the real client and the server that

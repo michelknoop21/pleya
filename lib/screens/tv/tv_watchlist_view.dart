@@ -57,7 +57,6 @@ import '../../i18n/strings.g.dart';
 import '../../media/media_server_client.dart';
 import '../../media/watchlist_entry.dart';
 import '../../media/watchlist_filter.dart';
-import '../../theme/mono_tokens.dart';
 import '../../utils/layout_constants.dart';
 import '../../widgets/tv/tv_catalog_card_grid.dart';
 import '../../widgets/tv/tv_catalog_empty_state.dart';
@@ -65,6 +64,7 @@ import '../../widgets/tv/tv_catalog_filter_rail.dart';
 import '../../widgets/tv/tv_catalog_header_bar.dart';
 import '../../widgets/tv/tv_catalog_rail_scaffold.dart';
 import '../../widgets/tv/tv_catalog_selection_tags.dart';
+import '../../widgets/tv/tv_coverage_notice.dart';
 import '../../widgets/tv/tv_catalog_skeleton_grid.dart';
 import '../../widgets/tv/tv_unified_layout.dart';
 import '../../widgets/tv/tv_watchlist_card.dart';
@@ -731,9 +731,8 @@ class TvWatchlistViewState extends State<TvWatchlistView> {
 ///
 /// A quiet line under the heading rather than a banner over the grid, the same
 /// judgement `TvUnifiedGridFooter` makes about a library that failed: the
-/// titles that *did* arrive are healthy and are what the viewer came for. Amber,
-/// which hoofdstuk 8.2 allows for exactly this — a status worth noticing that is
-/// not an error. Red here would say the page failed, and it did not.
+/// titles that *did* arrive are healthy and are what the viewer came for. The
+/// line itself is [TvCoverageNotice], which Zoeken shares.
 class _CoverageNotice extends StatelessWidget {
   const _CoverageNotice({required this.scale});
 
@@ -741,36 +740,16 @@ class _CoverageNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tk = tokens(context);
     final width = MediaQuery.sizeOf(context).width;
     final grid = TvCatalogGrid.forWidth(width, scale: scale);
     // The heading's inset, not the grid's: this line reads as part of the page
     // header, and the header already lines its own text up with the posters.
     final inset = grid.inset + TvCatalogLayout.cardContentInset(scale);
 
-    return Padding(
+    return TvCoverageNotice(
+      text: t.watchlist.coverageIncompleteList,
+      scale: scale,
       padding: EdgeInsets.fromLTRB(inset, 0, inset, TvCatalogLayout.headerContentGap * scale),
-      child: Row(
-        children: [
-          Container(
-            width: TvCatalogLayout.badgeDotSize * scale,
-            height: TvCatalogLayout.badgeDotSize * scale,
-            decoration: BoxDecoration(color: tk.accentAlt, shape: BoxShape.circle),
-          ),
-          SizedBox(width: TvCatalogLayout.railIconGap * scale),
-          Expanded(
-            child: Text(
-              t.watchlist.coverageIncompleteList,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: TvCatalogLayout.cardMetaFontSize * scale,
-                color: tk.text.withValues(alpha: TvCatalogLayout.inkSecondary),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

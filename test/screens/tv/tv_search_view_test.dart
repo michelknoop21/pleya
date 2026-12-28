@@ -16,6 +16,7 @@ import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/widgets/tv/tv_catalog_card.dart';
 import 'package:pleya/widgets/tv/tv_catalog_card_rail.dart';
 import 'package:pleya/widgets/tv/tv_catalog_empty_state.dart';
+import 'package:pleya/widgets/tv/tv_coverage_notice.dart';
 import 'package:pleya/widgets/tv/tv_section_header.dart';
 
 TvSearchSection _band(String id, String title, int count, {String? actionLabel, VoidCallback? onAction}) =>
@@ -68,6 +69,7 @@ void main() {
     VoidCallback? onExitTop,
     VoidCallback? onExitLeft,
     bool requestsIncomplete = false,
+    bool resultsIncomplete = false,
     VoidCallback? onRetryRequests,
     double fieldHeight = 60,
   }) async {
@@ -89,6 +91,7 @@ void main() {
               onSearchOnRequests: onSearchOnRequests,
               serverCount: serverCount,
               requestsIncomplete: requestsIncomplete,
+              resultsIncomplete: resultsIncomplete,
               onRetryRequests: onRetryRequests,
               onExitLeft: onExitLeft ?? () {},
               onExitTop: onExitTop ?? () {},
@@ -99,6 +102,30 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  group('V33: the answer may not be whole', () {
+    testWidgets('over the bands it is one quiet line, the one the kijklijst uses, and no focus stop', (tester) async {
+      await pumpView(tester, sections: [_band('movies', 'Films', 4)]);
+      expect(find.byType(TvCoverageNotice), findsNothing);
+
+      await pumpView(tester, sections: [_band('movies', 'Films', 4)], resultsIncomplete: true);
+      final notice = find.byType(TvCoverageNotice);
+      expect(notice, findsOneWidget);
+      expect(find.descendant(of: notice, matching: find.text(t.search.resultsIncomplete)), findsOneWidget);
+      expect(find.descendant(of: notice, matching: find.byType(Focus)), findsNothing);
+      // Above the first band, inside the page: readable without scrolling.
+      expect(tester.getTopLeft(notice).dy, lessThan(tester.getTopLeft(find.byType(TvCatalogCardRail)).dy));
+      expect(tester.getSize(find.text(t.search.resultsIncomplete)).width, lessThan(tester.getSize(notice).width));
+    });
+
+    testWidgets('with nothing found the empty state says it, in place of "no server has it"', (tester) async {
+      await pumpView(tester, serverCount: 1);
+      expect(find.textContaining(t.search.nothingOnOneServerBody), findsOneWidget);
+      await pumpView(tester, resultsIncomplete: true, serverCount: 1);
+      expect(find.textContaining(t.search.resultsIncomplete), findsOneWidget);
+      expect(find.textContaining(t.search.nothingOnOneServerBody), findsNothing);
+    });
+  });
 
   group('36 B: results are catalog cards under a heading', () {
     testWidgets('a section is a band of catalog cards, and its name is a heading (SEARCH1)', (tester) async {

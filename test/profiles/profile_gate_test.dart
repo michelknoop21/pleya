@@ -340,6 +340,23 @@ void main() {
       expect(find.text(t.profiles.signOutPlexTitle), findsOneWidget);
     });
 
+    // V34: signing out leaves the account's downloads on the device, and the
+    // question says so, in both languages the app ships complete.
+    gateTest('the question says that downloads stay on the device', (tester) async {
+      final w = await _World.pump(
+        tester,
+        profiles: [_owner],
+        active: _owner.id,
+        home: true,
+        homeUsers: [_homeUser('u-admin', 'Admin', admin: true)],
+      );
+      await w.openManagement();
+      await choose(w, 'Admin', t.profiles.signOut);
+      expect(find.textContaining('Downloads from this account stay on this device'), findsOneWidget);
+      final dutch = (await tester.runAsync(AppLocale.nl.build))!.profiles.signOutPlexMessage(displayName: 'Admin');
+      expect(dutch, contains('Downloads van dit account blijven op dit toestel staan'));
+    });
+
     gateTest('signing out the account of the active profile opens the chooser, activating nobody', (tester) async {
       final w = await _World.pump(tester, profiles: [_owner, _kid], active: null, home: true);
       final guest = w.active.profiles.firstWhere((p) => p.plexHomeUserUuid == 'u-guest');

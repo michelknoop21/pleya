@@ -11,7 +11,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/widgets/setting_tile.dart';
+import 'package:pleya/focus/focusable_wrapper.dart';
 import 'package:pleya/focus/input_mode_tracker.dart';
+import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
@@ -263,6 +265,67 @@ void main() {
     expect(find.textContaining('S2E4'), findsOneWidget);
     expect(find.textContaining('Apple TV'), findsOneWidget);
   });
+
+  // ────────────────────────────────────────────────────────────────
+  // V44 — de lijst is vol: dat staat onder de lijst
+  // ────────────────────────────────────────────────────────────────
+  for (final tv in [false, true]) {
+    testWidgets('V44 — een volle lijst zegt dat de oudste keuze wegvalt (${tv ? 'tv' : 'telefoon'})', (tester) async {
+      if (tv) {
+        TvDetectionService.debugSetAppleTVOverride(true);
+        addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+      }
+      Map<String, TrackLanguageChoice> shows(int count) => {
+        for (var i = 0; i < count; i++)
+          '|show$i': TrackLanguageChoice(
+            audioLanguage: 'en',
+            updatedAt: 1000 + i,
+            provenance: TrackChoiceProvenance(title: 'Serie $i', serverId: 'nas', backend: MediaBackend.plex),
+          ),
+      };
+      final full = find.text(t.languageSettings.seriesFull, skipOffstage: false);
+      // The phone list builds its rows as they come into view.
+      Future<void> toEnd(WidgetTester tester) async {
+        if (tv) return;
+        final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+        for (var i = 0; i < 40 && list.position.pixels < list.position.maxScrollExtent; i++) {
+          list.position.jumpTo(list.position.maxScrollExtent);
+          await tester.pumpAndSettle();
+        }
+      }
+
+      await tester.runAsync(
+        () async => (await SettingsService.getInstance()).write(
+          SettingsService.trackLanguagePreferences,
+          shows(TrackPreferenceStore.maxEntries - 1),
+        ),
+      );
+      await _pumpPage(tester);
+      await toEnd(tester);
+      expect(find.text(t.languageSettings.seriesFootnote, skipOffstage: false), findsOneWidget);
+      expect(full, findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(
+        () async => (await SettingsService.getInstance()).write(
+          SettingsService.trackLanguagePreferences,
+          shows(TrackPreferenceStore.maxEntries),
+        ),
+      );
+      await _pumpPage(tester);
+      await toEnd(tester);
+      expect(full, findsOneWidget);
+      // The cap is one for every profile together, and the line says so: a
+      // profile with a short list of its own reads it too.
+      expect(t.languageSettings.seriesFull, contains('all profiles together'));
+      expect(
+        (await tester.runAsync(AppLocale.nl.build))!.languageSettings.seriesFull,
+        contains('alle profielen samen'),
+      );
+      // A line of text, not a stop for the remote.
+      expect(find.ancestor(of: full, matching: find.byType(FocusableWrapper)), findsNothing);
+    });
+  }
 
   // ────────────────────────────────────────────────────────────────
   // CONTROL T — een serie op twee servers staat er een keer, met titel
