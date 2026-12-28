@@ -496,12 +496,14 @@ mixin _PlexLiveTvClientMethods on MediaServerCacheMixin, ServerAuthorityGuard {
   }
 
   Future<MediaSubscription?> createRecordingRule(MediaSubscriptionCreateRequest request) async {
+    assertCanManageRecordings();
     final response = await _http.post(_withQuery('/media/subscriptions', _subscriptionCreateQuery(request)));
     _throwIfFailed(response);
     return _extractFirst(response, const ['MediaSubscription'], MediaSubscription.fromJson);
   }
 
   Future<MediaSubscription?> updateRecordingRule(String subscriptionId, Map<String, Object?> prefs) async {
+    assertCanManageRecordings();
     final response = await _http.put(
       '/media/subscriptions/$subscriptionId',
       queryParameters: _prefQuery('prefs', prefs),
@@ -510,24 +512,30 @@ mixin _PlexLiveTvClientMethods on MediaServerCacheMixin, ServerAuthorityGuard {
     return _extractFirst(response, const ['MediaSubscription'], MediaSubscription.fromJson);
   }
 
-  Future<void> deleteRecordingRule(String subscriptionId) =>
-      _expectOk(() => _http.delete('/media/subscriptions/$subscriptionId'));
+  Future<void> deleteRecordingRule(String subscriptionId) async {
+    assertCanManageRecordings();
+    await _expectOk(() => _http.delete('/media/subscriptions/$subscriptionId'));
+  }
 
-  Future<void> processRecordingRules() => _expectOk(() => _http.post('/media/subscriptions/process'));
+  Future<void> processRecordingRules() async {
+    assertCanManageRecordings();
+    await _expectOk(() => _http.post('/media/subscriptions/process'));
+  }
 
   Future<List<MediaGrabOperation>> getScheduledRecordings() async {
     final response = await _getWithFailover('/media/subscriptions/scheduled');
     return _extractContainerList(response, const ['MediaGrabOperation'], MediaGrabOperation.fromJson);
   }
 
-  Future<void> cancelGrab(String operationId) {
+  Future<void> cancelGrab(String operationId) async {
+    assertCanManageRecordings();
     if (operationId.isEmpty) throw ArgumentError.value(operationId, 'operationId', 'must not be empty');
     final path = operationId.startsWith('/media/grabbers/operations/')
         ? operationId
         : operationId.startsWith('media/grabbers/operations/')
         ? '/$operationId'
         : '/media/grabbers/operations/$operationId';
-    return _expectOk(() => _http.delete(path));
+    await _expectOk(() => _http.delete(path));
   }
 
   Future<List<MediaSubscription>> getSubscriptionMapping({
@@ -888,6 +896,9 @@ class _PlexLiveTvSupport implements LiveTvSupport {
 class _PlexLiveTvDvrSupport implements LiveTvDvrSupport {
   final PlexClient _client;
   _PlexLiveTvDvrSupport(this._client);
+
+  @override
+  bool get canManageRecordings => _client.canManageRecordings?.call() == true;
 
   @override
   Future<LiveTvActivityResult<void>> reloadGuide(String dvrId) => _client.reloadGuide(dvrId);

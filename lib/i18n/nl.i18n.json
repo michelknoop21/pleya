@@ -1349,6 +1349,7 @@
     "recordingScheduled": "Opname gepland",
     "alreadyScheduled": "Dit programma is al gepland",
     "dvrAdminRequired": "DVR-instellingen vereisen een beheerdersaccount",
+    "recordingsReadOnly": "Dit is een geleende verbinding: opnames kun je bekijken, niet wijzigen.",
     "recordingFailed": "Kon opname niet plannen",
     "recordingTargetMissing": "Kon opnamebibliotheek niet bepalen",
     "recordNotAvailable": "Opname niet beschikbaar voor dit programma",
@@ -3246,7 +3247,9 @@
       "kidsAgesValue": "${ages} jaar",
       "kidsProfile": "Kinderprofiel",
       "kidsProfileNote": "Big P toont alleen titels die bij de leeftijd van de kinderen passen. Alleen voor dit profiel, alleen op dit toestel.",
-      "kidsProfileLocked": "Plex markeert dit account als beperkt, dus dit staat altijd aan."
+      "kidsProfileLocked": "Plex markeert dit account als beperkt, dus dit staat altijd aan.",
+      "kidsProfileNoPin": "Geen profiel op dit toestel heeft een pincode, dus iedereen kan dit uitzetten.",
+      "kidsProfilePinTitle": "Uitzetten met de pincode van"
     },
     "tasks": {
       "working": "Bezig met ${count} taken · ${done} klaar",

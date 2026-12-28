@@ -955,6 +955,8 @@ void main() {
       expect(capturing.refreshCalls, greaterThanOrEqualTo(1));
       expect(capturing.restrictedPlexAccountsAtFirstRefresh, {'client-id'});
       expect(capturing.restrictedPlexAccounts, {'client-id'});
+      // Borrowed, so for watching only: no recordings to manage.
+      expect(capturing.borrowedPlexAccounts, {'client-id'});
     });
   });
 
@@ -1125,6 +1127,8 @@ void main() {
       expect(prepared.manager.refreshCalls, 1);
       expect(prepared.manager.restrictedPlexAccountsAtFirstRefresh, {'client-id'});
       expect(prepared.manager.restrictedPlexAccounts, {'client-id'});
+      // His own account, not a borrowed one: his recordings stay his.
+      expect(prepared.manager.borrowedPlexAccounts, isEmpty);
     });
 
     test('a Home member promoted to admin regains owner rights without a rebind', () async {
@@ -1458,20 +1462,24 @@ JellyfinConnection _jellyfinConnection() {
 /// Records authority restrictions so tests can check them at connect time.
 mixin _RecordsRestrictions on MultiServerManager {
   Set<String> restrictedPlexAccounts = const {};
+  Set<String> borrowedPlexAccounts = const {};
   Set<String> restrictedServerIds = const {};
 
   @override
   void setServerAuthorityRestrictions({
     Set<String> plexAccountClientIds = const {},
+    Set<String> borrowedPlexAccountClientIds = const {},
     Set<String> serverIds = const {},
     bool keepExisting = false,
   }) {
     super.setServerAuthorityRestrictions(
       plexAccountClientIds: plexAccountClientIds,
+      borrowedPlexAccountClientIds: borrowedPlexAccountClientIds,
       serverIds: serverIds,
       keepExisting: keepExisting,
     );
     restrictedPlexAccounts = {if (keepExisting) ...restrictedPlexAccounts, ...plexAccountClientIds};
+    borrowedPlexAccounts = {if (keepExisting) ...borrowedPlexAccounts, ...borrowedPlexAccountClientIds};
     restrictedServerIds = {if (keepExisting) ...restrictedServerIds, ...serverIds};
   }
 }

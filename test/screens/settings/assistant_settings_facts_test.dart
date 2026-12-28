@@ -36,6 +36,9 @@ class _ActiveProfile extends ChangeNotifier implements ActiveProfileProvider {
   final Profile? active;
 
   @override
+  List<Profile> get profiles => [?active];
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

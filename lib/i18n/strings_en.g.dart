@@ -3759,6 +3759,9 @@ class TranslationsLiveTvEn {
 	/// en: 'DVR settings require an admin account'
 	String get dvrAdminRequired => 'DVR settings require an admin account';
 
+	/// en: 'This is a borrowed connection: recordings can be viewed, not changed.'
+	String get recordingsReadOnly => 'This is a borrowed connection: recordings can be viewed, not changed.';
+
 	/// en: 'Couldn't schedule recording'
 	String get recordingFailed => 'Couldn\'t schedule recording';
 
@@ -9967,6 +9970,12 @@ class TranslationsAssistantSettingsEn {
 
 	/// en: 'Plex marks this account as restricted, so this is always on.'
 	String get kidsProfileLocked => 'Plex marks this account as restricted, so this is always on.';
+
+	/// en: 'No profile on this device has a PIN, so anyone can turn this off.'
+	String get kidsProfileNoPin => 'No profile on this device has a PIN, so anyone can turn this off.';
+
+	/// en: 'Turn off with the PIN of'
+	String get kidsProfilePinTitle => 'Turn off with the PIN of';
 }
 
 // Path: assistant.tasks
@@ -12301,6 +12310,7 @@ extension on Translations {
 			'liveTv.recordingScheduled' => 'Recording scheduled',
 			'liveTv.alreadyScheduled' => 'This program is already scheduled',
 			'liveTv.dvrAdminRequired' => 'DVR settings require an admin account',
+			'liveTv.recordingsReadOnly' => 'This is a borrowed connection: recordings can be viewed, not changed.',
 			'liveTv.recordingFailed' => 'Couldn\'t schedule recording',
 			'liveTv.recordingTargetMissing' => 'Couldn\'t determine recording library',
 			'liveTv.recordNotAvailable' => 'Recording not available for this program',
@@ -12609,9 +12619,9 @@ extension on Translations {
 			'videoSettings.audioNormalization' => 'Normalize Loudness',
 			'videoSettings.audioNormalizationSuspended' => 'Dolby passthrough is running, so audio processing is off. Your receiver sets the level.',
 			'videoSettings.audioPriorityTitle' => 'Priority',
-			'videoSettings.audioPriorities.evenVolume' => 'Even volume',
 			_ => null,
 		} ?? switch (path) {
+			'videoSettings.audioPriorities.evenVolume' => 'Even volume',
 			'videoSettings.audioPriorities.originalDolby' => 'Original Dolby Atmos',
 			'videoSettings.audioLevelVolume' => 'Even out volume',
 			'videoSettings.audioLevelVolumeDescription' => 'Brings every title to the same level as the rest of your TV',
@@ -13123,9 +13133,9 @@ extension on Translations {
 			'addServer.pleyaServerNoPasswordMethod' => 'This server does not accept a password sign-in. Update Pleya to a version that speaks its method.',
 			'addServer.pleyaServerNotFound' => 'No Pleya Server answers at this address',
 			'addServer.pleyaServerOtherVersion' => 'This server and this app do not understand each other\'s version. Update both and try again.',
-			'addServer.pleyaServerOwnerExists' => 'This server already has an owner. You sign in with the details you just entered.',
 			_ => null,
 		} ?? switch (path) {
+			'addServer.pleyaServerOwnerExists' => 'This server already has an owner. You sign in with the details you just entered.',
 			'addServer.pleyaServerWrongCredentials' => 'That username and password do not match',
 			'addServer.pleyaServerSetupCodeInvalid' => 'That setup code is not valid or has expired',
 			'addServer.pleyaServerTooManyAttempts' => 'Too many attempts. Wait a moment and try again.',
@@ -13637,9 +13647,9 @@ extension on Translations {
 			'assistant.memory.screen.list.and' => 'and',
 			'assistant.memory.screen.list.add' => 'Add memory',
 			'assistant.memory.screen.sources.userExplicit' => 'Asked by you',
-			'assistant.memory.screen.sources.assistantConfirmed' => 'Proposed by Big P, confirmed by you',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.screen.sources.assistantConfirmed' => 'Proposed by Big P, confirmed by you',
 			'assistant.memory.screen.sources.settingsManual' => 'Added by you',
 			'assistant.memory.screen.sheet.title' => 'Memory',
 			'assistant.memory.screen.sheet.addTitle' => 'Add memory',
@@ -13965,6 +13975,8 @@ extension on Translations {
 			'assistant.settings.kidsProfile' => 'Children\'s profile',
 			'assistant.settings.kidsProfileNote' => 'Big P only shows titles that suit the children\'s ages. Only for this profile, only on this device.',
 			'assistant.settings.kidsProfileLocked' => 'Plex marks this account as restricted, so this is always on.',
+			'assistant.settings.kidsProfileNoPin' => 'No profile on this device has a PIN, so anyone can turn this off.',
+			'assistant.settings.kidsProfilePinTitle' => 'Turn off with the PIN of',
 			'assistant.tasks.working' => ({required Object count, required Object done}) => 'Working on ${count} tasks · ${done} done',
 			'assistant.tasks.allDone' => ({required Object count}) => '${count} tasks are done.',
 			'assistant.tasks.someDone' => ({required Object done, required Object count}) => '${done} of ${count} tasks done.',
@@ -14149,11 +14161,11 @@ extension on Translations {
 			'settingsStudio.oledMode' => 'OLED mode',
 			'settingsStudio.systemMode' => 'System mode',
 			'settingsStudio.posterView' => 'Poster view',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.listView' => 'List view',
 			'settingsStudio.libraries' => 'Libraries',
 			'settingsStudio.serversAndSources' => 'Servers and sources',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.contentAndWindow' => 'Content and window',
 			'settingsStudio.quality' => 'Quality',
 			'settingsStudio.maintenance' => 'Maintenance',

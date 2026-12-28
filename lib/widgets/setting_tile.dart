@@ -31,6 +31,10 @@ class SettingSwitchTile extends StatelessWidget {
   final String title;
   final String? subtitle;
   final FutureOr<void> Function(bool)? onAfterWrite;
+
+  /// Asked before the new value is written; anything but true leaves the
+  /// setting as it is. For a switch that not everyone at the device may flip.
+  final FutureOr<bool> Function(bool)? mayWrite;
   final bool enabled;
   final FocusNode? focusNode;
 
@@ -41,6 +45,7 @@ class SettingSwitchTile extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.onAfterWrite,
+    this.mayWrite,
     this.enabled = true,
     this.focusNode,
   });
@@ -75,6 +80,8 @@ class SettingSwitchTile extends StatelessWidget {
   }
 
   Future<void> _write(SettingsService svc, bool value) async {
+    final allowed = mayWrite;
+    if (allowed != null && await allowed(value) != true) return;
     await svc.write(pref, value);
     final callback = onAfterWrite;
     if (callback != null) await callback(value);

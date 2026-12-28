@@ -258,6 +258,7 @@ class MultiServerManager {
     client.canManageServerMetadata = () => identical(_clients[serverId], client) && canManageServerMetadata(serverId);
     client.canManageCollections = () => identical(_clients[serverId], client) && canManageCollections(serverId);
     client.canAdministerServer = () => identical(_clients[serverId], client) && canAdministerServer(serverId);
+    client.canManageRecordings = () => identical(_clients[serverId], client) && canManageRecordings(serverId);
   }
 
   @visibleForTesting
@@ -351,20 +352,39 @@ class MultiServerManager {
   Set<String> _restrictedPlexAccounts = const {};
   Set<String> _restrictedServerIds = const {};
 
+  /// The part of [_restrictedPlexAccounts] that is borrowed: a Plex account
+  /// the active profile holds through a join row. A Home member on his own
+  /// account is restricted and not in here.
+  Set<String> _borrowedPlexAccounts = const {};
+
+  ///
+  /// [borrowedPlexAccountClientIds] are restricted as well, whether or not
+  /// they are also in [plexAccountClientIds].
   ///
   /// [keepExisting] adds to the current set instead of replacing it. The
   /// binder uses it while a profile switch is in flight, when clients of the
   /// previous profile are still registered.
   void setServerAuthorityRestrictions({
     Set<String> plexAccountClientIds = const {},
+    Set<String> borrowedPlexAccountClientIds = const {},
     Set<String> serverIds = const {},
     bool keepExisting = false,
   }) {
-    final plex = {if (keepExisting) ..._restrictedPlexAccounts, ...plexAccountClientIds};
+    final borrowed = {if (keepExisting) ..._borrowedPlexAccounts, ...borrowedPlexAccountClientIds};
+    final plex = {
+      if (keepExisting) ..._restrictedPlexAccounts,
+      ...plexAccountClientIds,
+      ...borrowedPlexAccountClientIds,
+    };
     final servers = {if (keepExisting) ..._restrictedServerIds, ...serverIds};
-    if (setEquals(plex, _restrictedPlexAccounts) && setEquals(servers, _restrictedServerIds)) return;
+    if (setEquals(plex, _restrictedPlexAccounts) &&
+        setEquals(servers, _restrictedServerIds) &&
+        setEquals(borrowed, _borrowedPlexAccounts)) {
+      return;
+    }
     _restrictedPlexAccounts = Set.unmodifiable(plex);
     _restrictedServerIds = Set.unmodifiable(servers);
+    _borrowedPlexAccounts = Set.unmodifiable(borrowed);
     // Rights changed: let owner-gated UI rebuild (MultiServerProvider
     // notifies on every status event).
     if (!_statusController.isClosed) _statusController.add(Map.from(_serverStatus));
@@ -440,6 +460,24 @@ class MultiServerManager {
     final client = _clients[serverId];
     if (client is PleyaServerClient) return client.connection.isServerAdministrator;
     return canManageServerMetadata(serverId);
+  }
+
+  /// May the active profile manage recordings on [serverId]'s DVR: make a
+  /// rule, change or delete one, have the rules evaluated, cancel a recording?
+  ///
+  ///   - A connection of the profile's own, owner or not: `true`. What a
+  ///     shared viewer may record is the server's call.
+  ///   - A borrowed connection (any backend): `false`. Borrowing is for
+  ///     watching.
+  ///   - Unknown server: `false`.
+  ///
+  /// Only Plex has a DVR today; the rule is written for every backend.
+  bool canManageRecordings(ServerId serverId) {
+    if (_restrictedServerIds.contains(serverId)) return false;
+    final client = _clients[serverId];
+    if (client == null) return false;
+    if (client is PlexClient && _borrowedPlexAccounts.contains(_clientIdByServer[serverId])) return false;
+    return true;
   }
 
   /// Whether [serverId] is known not to be this viewer's own. Viewing data stays

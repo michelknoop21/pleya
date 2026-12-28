@@ -117,6 +117,9 @@ class FakeActiveProfile extends ChangeNotifier implements ActiveProfileProvider 
   String? get activeId => active?.id;
 
   @override
+  List<Profile> get profiles => [?active];
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

@@ -9,6 +9,12 @@ import '../models/media_subscription.dart';
 /// backends without a DVR — the same signal as
 /// [ServerCapabilities.liveTvDvr], but in a form the compiler enforces.
 abstract class LiveTvDvrSupport {
+  /// Whether the active profile may make, change, delete and cancel recordings
+  /// here. False on a borrowed connection, which is for watching only; the
+  /// calls below refuse there too. Reading the rules and the schedule stays
+  /// open.
+  bool get canManageRecordings;
+
   Future<LiveTvActivityResult<void>> reloadGuide(String dvrId);
 
   Future<List<SubscriptionTemplate>> getSubscriptionTemplate(String guid);

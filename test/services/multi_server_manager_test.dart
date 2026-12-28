@@ -531,6 +531,48 @@ void main() {
       expect(me().on('server-1', provider).unknown, AssistantSelfUnknown.notOwner);
     });
 
+    // Recordings are not the owner rule: a viewer manages his own, a borrowed
+    // connection is for watching only.
+    test('recordings: the owner and a shared viewer may manage them', () async {
+      expect((await plexManager(owned: true)).canManageRecordings(ServerId('server-1')), isTrue);
+      expect((await plexManager(owned: false)).canManageRecordings(ServerId('server-1')), isTrue);
+    });
+
+    test('recordings: a Home member on his own account may manage them', () async {
+      final m = await plexManager(owned: true);
+      m.setServerAuthorityRestrictions(plexAccountClientIds: {'account-client'});
+      expect(m.canManageServerMetadata(ServerId('server-1')), isFalse);
+      expect(m.canManageRecordings(ServerId('server-1')), isTrue);
+    });
+
+    test('recordings: a borrowed Plex account may not, owned server or not', () async {
+      for (final owned in [true, false]) {
+        final m = await plexManager(owned: owned);
+        m.setServerAuthorityRestrictions(borrowedPlexAccountClientIds: {'account-client'});
+        expect(m.canManageRecordings(ServerId('server-1')), isFalse, reason: 'owned: $owned');
+        expect(m.canManageServerMetadata(ServerId('server-1')), isFalse, reason: 'borrowed is restricted too');
+        // The client asks the same question right before it writes.
+        expect(m.getPlexClient(ServerId('server-1'))!.liveTvDvr!.canManageRecordings, isFalse);
+        m.setServerAuthorityRestrictions();
+        expect(m.canManageRecordings(ServerId('server-1')), isTrue, reason: 'the next profile is not borrowing');
+      }
+    });
+
+    test('recordings: a borrowed server of any backend and an unknown server may not', () {
+      final m = jellyfinManager(admin: true);
+      expect(m.canManageRecordings(ServerId('jf-machine')), isTrue);
+      m.setServerAuthorityRestrictions(serverIds: {'jf-machine'});
+      expect(m.canManageRecordings(ServerId('jf-machine')), isFalse);
+      expect(m.canManageRecordings(ServerId('nobody')), isFalse);
+    });
+
+    test('recordings: what is borrowed is kept while a switch is in flight', () async {
+      final m = await plexManager(owned: true);
+      m.setServerAuthorityRestrictions(borrowedPlexAccountClientIds: {'account-client'});
+      m.setServerAuthorityRestrictions(keepExisting: true);
+      expect(m.canManageRecordings(ServerId('server-1')), isFalse);
+    });
+
     test('restrictions are replaced, not accumulated, unless asked', () async {
       final m = await plexManager(owned: true);
       m.setServerAuthorityRestrictions(plexAccountClientIds: {'account-client'});

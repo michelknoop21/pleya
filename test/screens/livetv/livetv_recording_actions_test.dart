@@ -12,6 +12,9 @@ import 'package:pleya/widgets/notice/notice_controller.dart';
 /// Refuses everything.
 class _Dvr implements LiveTvDvrSupport {
   @override
+  bool get canManageRecordings => true;
+
+  @override
   Future<void> cancelGrab(String operationId) async => throw StateError('refused');
 
   @override

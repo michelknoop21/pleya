@@ -58,6 +58,9 @@ class _Dvr implements LiveTvDvrSupport {
   final reloaded = <String>[];
 
   @override
+  bool get canManageRecordings => true;
+
+  @override
   Future<LiveTvActivityResult<void>> reloadGuide(String dvrId) async {
     reloaded.add(dvrId);
     return const LiveTvActivityResult(value: null);

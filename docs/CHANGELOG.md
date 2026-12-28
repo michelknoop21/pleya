@@ -4,6 +4,29 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-28] Een geleende verbinding is alleen kijken; twee schakelaars vragen een pincode
+
+Roadmap A-02 (REL-4 in het [plan voor alles wat open staat](plans/2026-12-28-alles-open/PLAN.md)). Besluit:
+[DEC-240](DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie), App 7 en App 8 (K3, K4 en K5 uit het
+[A-02-plan](plans/2026-12-22-a-02-rechten/PLAN.md#keuzes-voor-michel)); gedelegeerd door Michel op 28 december 2026,
+terug te draaien.
+
+- **Opnames (K5).** Met een geleende verbinding zie je de geplande opnames en de regels, maar maak, wijzig, wis of
+  annuleer je er geen, en laat je de regels niet opnieuw beoordelen. De knoppen staan er dan niet; een tik op een
+  opname of regel zegt dat het een geleende verbinding is. De app stuurt zo'n verzoek ook niet naar de server. Wie een
+  eigen verbinding heeft, ook als gedeelde kijker of als lid van een Plex Home, beheert zijn opnames als voorheen.
+- **Kinderprofiel (K3).** Uitzetten in Instellingen > Big P vraagt de pincode van een profiel met pincode op dit
+  toestel; zijn er meer, dan kies je eerst van wie. Heeft geen profiel een pincode, dan blijft de schakelaar vrij en
+  staat dat erbij. Aanzetten vraagt niets.
+- **Profielkeuze bij opstart (K4).** Uitzetten vraagt de pincode van het actieve profiel, als dat er een heeft.
+  Aanzetten vraagt niets. Instellingen herstellen en importeren vragen dezelfde pincode zolang de schakelaar aanstaat.
+- Bewijs: gerichte tests met per regel een controle die zonder de wijziging faalt. Niet gedraaid: Pleya Verify (de
+  cloudomgeving heeft geen simulator) en dus geen beeld; er is geen scenario voor deze drie schermen. Niet op een
+  toestel bekeken; twee rijen staan in de acceptatielijst.
+- Unified impact: K5 geldt voor elke backend, maar alleen Plex heeft een DVR; Jellyfin, Emby, Pleya Server, de lokale
+  map en Pleya Share bieden geen opnames aan. K3 en K4 staan boven de backends. De pincode van een Plex Home-profiel
+  controleert plex.tv, dus die vraagt internet; een lokale pincode niet. Pleya Server-profielen hebben geen pincode.
+
 ## [2026-12-28] Bronnen beheren: een kaart om de lijst, niet twee
 
 Roadmap A-24. Melding van Michel met een schermbeeld van de iPhone ("Plex-servers beheren").

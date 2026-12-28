@@ -113,7 +113,16 @@ mixin _SettingsActions<W extends StatefulWidget> on State<W> {
     if (mounted) showSuccessSnackBar(context, t.settings.clearCacheSuccess);
   }
 
+  /// Resetting or importing settings can switch "choose a profile on open"
+  /// off. While it is on, that takes the PIN of the active profile, like the
+  /// switch itself (owner decision, 28 December 2026).
+  Future<bool> _mayReplaceProfileChoiceOnOpen() async {
+    if (!_settingsService.read(settings.SettingsService.requireProfileSelectionOnOpen)) return true;
+    return mayManageProfile(context, context.read<ActiveProfileProvider?>()?.active);
+  }
+
   Future<void> _showResetSettingsDialog() async {
+    if (!await _mayReplaceProfileChoiceOnOpen() || !mounted) return;
     final confirmed = await showConfirmDialog(
       context,
       title: t.settings.resetSettings,
@@ -141,6 +150,7 @@ mixin _SettingsActions<W extends StatefulWidget> on State<W> {
   }
 
   Future<void> _showImportSettingsDialog() async {
+    if (!await _mayReplaceProfileChoiceOnOpen() || !mounted) return;
     final confirmed = await showConfirmDialog(
       context,
       title: t.settings.importSettings,

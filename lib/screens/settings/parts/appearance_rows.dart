@@ -250,6 +250,9 @@ extension _AppearanceRows on AppearanceSettingsScreen {
           icon: Symbols.person_rounded,
           title: t.settings.requireProfileSelectionOnOpen,
           subtitle: t.settings.requireProfileSelectionOnOpenDescription,
+          // Switching it off takes the PIN of the active profile, if it has
+          // one (owner decision, 28 December 2026). Switching it on is free.
+          mayWrite: (on) async => on || await mayManageProfile(context, activeProvider.active),
         );
       },
     );
