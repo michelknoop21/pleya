@@ -157,7 +157,9 @@ Uitgangspunten, uit de [antwoorden](ANTWOORDEN.md#e-books-en-audioboeken-15) en 
 - **Identiteit.** Nooit het pad. Grootte plus een gedeeltelijke hash, met een prullenbak voor verdwenen
   boeken. De volledige hash loopt als achtergrondtaak.
 - **Voortgang.** Een Readium Locator per gebruiker en editie. De nieuwste tijdstempel wint; een oudere
-  schrijfactie wordt geweigerd.
+  schrijfactie wordt geweigerd. Dit is het patroon uit het onderzoek, niet de gekozen regel: de
+  beslisregel blijft die van DEC-183, zie het
+  [venstervoorstel, 4.5](BOEKEN-VENSTERVOORSTEL.md#45-pakket-f-leespositie-en-verder-lezen).
 - **Waar.** Eerst browser, iPhone en iPad. Daarna Android. Op de Mac via de weblezer. Geen lezer op tv
   in golf 1. Eerst alleen online.
 - **Unified impact.** Boeken komen alleen van Pleya Server. Plex, Jellyfin, Emby en lokale mappen

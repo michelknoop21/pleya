@@ -159,7 +159,7 @@ De onderbouwing staat in het [boekenonderzoek](BOEKEN-ONDERZOEK.md).
 | --- | --- | --- | --- | --- | --- |
 | 1 | Gaat audio mee in golf 1? | Nee | Audioboeken hebben een eigen spoor met spec en ontwerp | hoog | Golf 1 blijft klein |
 | 2 | Hoe herkent de server een boek dat verplaatst is? | Op grootte plus een gedeeltelijke hash, met een prullenbak voor verdwenen boeken. Volledig hashen als achtergrondtaak. **Dit wijkt af van het onderzoek,** dat grootte plus volledige hash adviseert; de review van het venstervoorstel toetst de kans dat twee verschillende boeken dezelfde uitkomst geven | Volledig hashen is zwaar op een grote bibliotheek en mag de zichtbaarheid niet ophouden | middel | Het venstervoorstel |
-| 3 | Hoe bewaren we de leespositie? | Als Readium Locator, per gebruiker en editie. De nieuwste tijdstempel wint; een oudere schrijfactie wordt geweigerd | Het is het enige model dat meerdere servers en lezers delen | hoog | Het venstervoorstel, pakket F |
+| 3 | Hoe bewaren we de leespositie? | Als Readium Locator, per gebruiker en editie. De nieuwste tijdstempel wint; een oudere schrijfactie wordt geweigerd. Bijgesteld op 28 december 2026: de beslisregel blijft die van DEC-183, zie het [venstervoorstel, 4.5](BOEKEN-VENSTERVOORSTEL.md#45-pakket-f-leespositie-en-verder-lezen) | Het is het enige model dat meerdere servers en lezers delen | hoog | Het venstervoorstel, pakket F |
 | 4 | OPDS en KOSync? | Na golf 2 | Eerst de eigen lezers | hoog | Geen werk in golf 1 |
 | 5 | Wat moet de lezerproef beantwoorden? | Drie vragen: werkt de leesbibliotheek voor de browser in Pleya Web, is het pakket voor de app volwassen genoeg, en wat doen we op de Mac | De keuze van de lezer verschilt per platform | hoog | Bundel B2p |
 

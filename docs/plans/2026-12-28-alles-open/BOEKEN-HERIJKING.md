@@ -314,8 +314,8 @@ DEC-240, groep van 39. Dit onderdeel beschrijft een verschil; het maakt geen omv
   plus een getal. Geen van de drie heeft de vorm van een Readium Locator (`href`, `type`, `locations`,
   `text`).
 - De voortgang hangt aan het boek, niet aan gebruiker plus editie.
-- Er is geen tijdstempel en geen regel voor twee toestellen. Het plan vraagt: de nieuwste wint, een
-  oudere schrijfactie wordt geweigerd.
+- Er is geen regel voor twee toestellen. De regel wordt die van DEC-183 (`base_revision`), zie het
+  [venstervoorstel, 4.5](BOEKEN-VENSTERVOORSTEL.md#45-pakket-f-leespositie-en-verder-lezen).
 - Er wordt nergens geschreven. De bron kan alleen lezen.
 - De leesinstellingen worden niet bewaard.
 - Wat wel klopt: de branch navigeert nooit op een tekenpositie of een schermpagina. Dat is dezelfde
@@ -473,7 +473,7 @@ noemt B8 niet als poort voor B10.
 
 | Stap | Wat | Uit de branch | Bewijs |
 | --- | --- | --- | --- |
-| 10.1 | De Readium Locator als type, en lezen en schrijven van de leespositie. Niets zichtbaars: "verder lezen", de voortgangsbalk en de filterkeuze blijven verborgen tot 10.2, want zonder lezer leidt een kaart verder lezen nergens heen | `BookLocator` en `BookReaderPosition` als voorbeeld | Tests tegen de nagebootste server. Negatieve controle: een oudere schrijfactie wordt geweigerd en de app springt niet terug. Een mislukte schrijfactie verdwijnt niet stil ([H.5](../../pleya-server-rebaseline/H-ebooks-gap.md), punt 5 **[doc]**). Test dat de rij verder lezen, de voortgangsbalk en de filterkeuze nog steeds niet getoond worden |
+| 10.1 | De Readium Locator als type, en lezen en schrijven van de leespositie. Niets zichtbaars: "verder lezen", de voortgangsbalk en de filterkeuze blijven verborgen tot 10.2, want zonder lezer leidt een kaart verder lezen nergens heen | `BookLocator` en `BookReaderPosition` als voorbeeld | Tests tegen de nagebootste server. Negatieve controle: een schrijfactie die de server niet toepast (`applied: false`, de regel van DEC-183) laat de app niet stil terugspringen. Een mislukte schrijfactie verdwijnt niet stil ([H.5](../../pleya-server-rebaseline/H-ebooks-gap.md), punt 5 **[doc]**). Test dat de rij verder lezen, de voortgangsbalk en de filterkeuze nog steeds niet getoond worden |
 | 10.2 | De leesmotor voor EPUB in de schil, volgens de uitkomst van B2p, en de actie op het detailscherm die de lezer opent. In dezelfde PR, na de lezer: wat in B9 verborgen bleef, dus de kaart en de rij verder lezen, de voortgangsbalk en de filterkeuze gelezen of ongelezen | De schil van `book_reader_screen.dart` en `book_reader_chrome.dart`; `continue_reading_card.dart`. De eigen pagina vervalt | Widgettests op de schil: de kolom verschuift niet als de bediening verschijnt. De test "twee tikken, een lezer". Test dat een tik op de kaart verder lezen de lezer opent op de bewaarde plek. Widgettests voor gelezen en ongelezen. Verify met beeld naast 07. Een zelfgemaakt proefboek |
 | 10.3 | Leesinstellingen: vertalen naar de motor en bewaren. Het leeslettertype met licentiemelding, na het antwoord van de jurist | `reader_settings*.dart`, `book_reader_theme.dart`, het lettertype uit 1.8 | Test dat een instelling een herstart overleeft. Verify met beeld naast 08 |
 | 10.4 | Inhoudsopgave uit het boek | `book_toc*.dart`, `books_toc_screen.dart` | Tests op een boek met en zonder paginalijst. Verify met beeld naast 06 |
