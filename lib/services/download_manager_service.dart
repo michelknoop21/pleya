@@ -88,6 +88,25 @@ class DownloadManagerService {
   // Items recovered with video complete but supplementary downloads missing
   final Set<String> _pendingSupplementaryDownloads = {};
 
+  // Downloads whose pictures (artwork and chapter pictures) are still to be
+  // fetched: they wait for Wi-Fi (App 20), or a round for them did not get
+  // through. Kept in the preferences under [picturesWaitingKey], so they come
+  // after a restart as well; a title leaves the list only once the server has
+  // answered for every picture.
+  final Set<String> _picturesWaitingForWifi = {};
+  static const picturesWaitingKey = 'download_pictures_waiting';
+  bool _picturesWaitingLoaded = false;
+  bool _repairWaitsForWifi = false;
+
+  // How often the connection became Wi-Fi or Ethernet. A decision to wait that
+  // was taken on an older count is looked at again.
+  int _wifiArrivals = 0;
+
+  // The round of supplementary downloads under way, and whether another was
+  // asked for meanwhile.
+  Future<void>? _supplementRound;
+  bool _supplementAgain = false;
+
   // Resolve the correct MediaServerClient for a given serverId/scope
   // (constructor-injected). Falls back to _fallbackClient when no serverId
   // is available.
@@ -176,6 +195,7 @@ class DownloadManagerService {
   // comes back. Only fires on an offline→online transition, never on a timer.
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   bool _wasOffline = false;
+  bool _wasOnWifi = false;
 
   // Circuit breaker: consecutive instant failures in _processQueue, by server.
   // Stops the queue of a server when all its items fail with the same error.
@@ -227,6 +247,7 @@ class DownloadManagerService {
     @visibleForTesting this._fileDownloaderOverride,
     @visibleForTesting this._nativeResumeOverride,
     @visibleForTesting this._uptimeOverride,
+    @visibleForTesting this._connectivityOverride,
   }) : _database = database,
        _taskRecords = taskRecords ?? DownloadTaskRecords(),
        _storageService = storageService,
@@ -244,6 +265,20 @@ class DownloadManagerService {
 
   /// How long this service exists. Not the time of day, which can jump.
   final Duration Function()? _uptimeOverride;
+
+  /// Stands in for asking the platform what the connection is.
+  final Future<List<ConnectivityResult>> Function()? _connectivityOverride;
+
+  /// Whether pictures have to wait for Wi-Fi: "Download on WiFi only" is on and
+  /// the connection is mobile. It holds for the posters, backgrounds, logos and
+  /// chapter pictures of a title that is already downloaded. Its subtitles do
+  /// not wait: they are small and needed to watch (App 20, V38).
+  Future<bool> _picturesWaitForWifi([List<ConnectivityResult>? known]) async {
+    if (known != null) return shouldBlockDownloadOnCellularWith(known);
+    final read = _connectivityOverride;
+    if (read == null) return shouldBlockDownloadOnCellular();
+    return shouldBlockDownloadOnCellularWith(await read());
+  }
 
   /// Whether a server is known to be reachable. Without it every one counts as
   /// reachable until it does not answer.
@@ -584,9 +619,29 @@ class DownloadManagerService {
             }),
           );
         }
+        unawaited(_fetchPicturesThatWaited(results));
       }, onError: (Object e) => appLogger.w('Connectivity stream error', error: e));
     }, (error, stack) => appLogger.w('Connectivity monitoring unavailable', error: error));
   }
+
+  /// Fetches the pictures that waited, once the connection is Wi-Fi or
+  /// Ethernet again.
+  Future<void> _fetchPicturesThatWaited(List<ConnectivityResult> results) async {
+    final wifi = results.contains(ConnectivityResult.wifi) || results.contains(ConnectivityResult.ethernet);
+    final cameOnWifi = wifi && !_wasOnWifi;
+    _wasOnWifi = wifi;
+    if (!cameOnWifi) return;
+    _wifiArrivals++;
+    try {
+      await _processPendingSupplementaryDownloads(connectivity: results);
+      if (_repairWaitsForWifi) await repairMissingArtworkForDownloads(connectivity: results);
+    } catch (e, st) {
+      appLogger.w('Fetching pictures that waited for Wi-Fi failed', error: e, stackTrace: st);
+    }
+  }
+
+  @visibleForTesting
+  Future<void> debugHandleConnectivity(List<ConnectivityResult> results) => _fetchPicturesThatWaited(results);
 
   /// Recover downloads that were interrupted when the app was killed.
   /// Uses background_downloader's rescheduleKilledTasks for native recovery,
@@ -875,7 +930,7 @@ class DownloadManagerService {
     );
 
     // Attempt deferred supplementary downloads for recovered items
-    unawaited(_processPendingSupplementaryDownloads(client));
+    unawaited(_processPendingSupplementaryDownloads());
     unawaited(repairMissingArtworkForDownloads());
 
     unawaited(
@@ -895,8 +950,20 @@ class DownloadManagerService {
 
   /// Best-effort repair for downloads that completed while supplementary
   /// artwork was missing, corrupt, or skipped by older queue logic.
-  Future<void> repairMissingArtworkForDownloads() async {
+  ///
+  /// Waits for Wi-Fi when [_picturesWaitForWifi] says so.
+  Future<void> repairMissingArtworkForDownloads({List<ConnectivityResult>? connectivity}) async {
     if (_isRepairingArtwork || _isOffline) return;
+    final arrivals = _wifiArrivals;
+    if (await _picturesWaitForWifi(connectivity)) {
+      // Wi-Fi came while the connection was being read: look again.
+      if (arrivals != _wifiArrivals && !_disposed) return repairMissingArtworkForDownloads();
+      appLogger.d('Artwork repair waits for Wi-Fi');
+      _repairWaitsForWifi = true;
+      return;
+    }
+    if (_isRepairingArtwork || _disposed) return;
+    _repairWaitsForWifi = false;
     _isRepairingArtwork = true;
     try {
       final rows = await _database.select(_database.downloadedMedia).get();
@@ -1002,22 +1069,95 @@ class DownloadManagerService {
   }
 
   /// Attempt supplementary downloads (artwork, subtitles) for items that were
-  /// recovered with a completed video but missed post-processing.
-  Future<void> _processPendingSupplementaryDownloads(MediaServerClient client) async {
-    if (_pendingSupplementaryDownloads.isEmpty) return;
+  /// recovered with a completed video but missed post-processing, and the
+  /// pictures of items that are still to be fetched.
+  ///
+  /// On a mobile connection with "Download on WiFi only" on, the subtitles
+  /// come now and the pictures stay behind ([_picturesWaitForWifi]).
+  ///
+  /// One round at a time. A call during a round has it run once more when it
+  /// is done, with the connection as it is then: Wi-Fi that comes back halfway
+  /// a round on mobile is not missed.
+  Future<void> _processPendingSupplementaryDownloads({List<ConnectivityResult>? connectivity}) {
+    final running = _supplementRound;
+    if (running != null) {
+      _supplementAgain = true;
+      return running;
+    }
+    Future<void> rounds() async {
+      var known = connectivity;
+      do {
+        _supplementAgain = false;
+        await _supplementOnce(known);
+        known = null;
+      } while (_supplementAgain && !_disposed);
+    }
+
+    return _supplementRound = rounds().whenComplete(() => _supplementRound = null);
+  }
+
+  Future<void> _loadPicturesWaiting() async {
+    if (_picturesWaitingLoaded) return;
+    try {
+      final settings = await SettingsService.getInstance();
+      _picturesWaitingForWifi.addAll(settings.readStringList(picturesWaitingKey));
+      _picturesWaitingLoaded = true;
+    } catch (e) {
+      appLogger.w('Could not read which downloads wait for their pictures', error: e);
+    }
+  }
+
+  Future<void> _setPicturesWaiting(String globalKey, bool waiting) async {
+    await _loadPicturesWaiting();
+    final changed = waiting ? _picturesWaitingForWifi.add(globalKey) : _picturesWaitingForWifi.remove(globalKey);
+    if (!changed) return;
+    try {
+      // Through the typed helper and without a mutation report: the list is
+      // about the files on this device and has no business in sync or export
+      // (registered as runtime cache in the policy registry).
+      final settings = await SettingsService.getInstance();
+      await settings.writeStringList(picturesWaitingKey, _picturesWaitingForWifi.toList());
+    } catch (e) {
+      appLogger.w('Could not store which downloads wait for their pictures', error: e);
+    }
+  }
+
+  /// Fetches the artwork and the chapter pictures of [globalKey] and keeps it
+  /// on the list until the server has answered for all of them.
+  Future<void> _fetchPictures(String globalKey, MediaItem metadata, MediaServerClient client) async {
+    // On the list first: a round that is cut off leaves it there.
+    await _setPicturesWaiting(globalKey, true);
+    final artwork = await _downloadArtwork(globalKey, metadata, client);
+    final chapters = await _downloadChapterThumbnails(ServerId(metadata.serverId!), metadata.id, client);
+    if (artwork && chapters) await _setPicturesWaiting(globalKey, false);
+  }
+
+  Future<void> _supplementOnce(List<ConnectivityResult>? connectivity) async {
+    await _loadPicturesWaiting();
+    if (_pendingSupplementaryDownloads.isEmpty && _picturesWaitingForWifi.isEmpty) return;
+    final picturesWait = await _picturesWaitForWifi(connectivity);
+    if (_disposed) return;
 
     final keys = Set<String>.from(_pendingSupplementaryDownloads);
     _pendingSupplementaryDownloads.clear();
+    // Their subtitles were done on the pass that left the pictures behind.
+    final picturesOnly = picturesWait ? const <String>{} : _picturesWaitingForWifi.difference(keys);
 
-    for (final globalKey in keys) {
+    for (final globalKey in [...keys, ...picturesOnly]) {
+      if (_disposed) return;
       try {
         // Resolve the correct client for this item's server/scope.
         final parsed = parseGlobalKey(globalKey);
         final record = await _database.getDownloadedMedia(globalKey);
+        if (record == null) {
+          // Deleted meanwhile: nothing left to add to.
+          await _setPicturesWaiting(globalKey, false);
+          continue;
+        }
         final itemClient = await _getClientForDownloadKey(globalKey);
         if (itemClient == null) {
           appLogger.d('Deferring supplementary download $globalKey: server offline');
-          _pendingSupplementaryDownloads.add(globalKey);
+          if (!picturesOnly.contains(globalKey)) _pendingSupplementaryDownloads.add(globalKey);
           continue;
         }
 
@@ -1034,13 +1174,18 @@ class DownloadManagerService {
             showYear = await _fetchShowYear(
               parsed.serverId,
               metadata.grandparentId,
-              clientScopeId: record?.clientScopeId,
+              clientScopeId: record.clientScopeId,
             );
           }
         }
 
-        await _downloadArtwork(globalKey, metadata, itemClient);
-        await _downloadChapterThumbnails(ServerId(metadata.serverId!), metadata.id, itemClient);
+        if (picturesWait) {
+          appLogger.d('Pictures of $globalKey wait for Wi-Fi');
+          await _setPicturesWaiting(globalKey, true);
+        } else {
+          await _fetchPictures(globalKey, metadata, itemClient);
+        }
+        if (picturesOnly.contains(globalKey)) continue;
 
         // Attempt subtitles
         try {
@@ -2293,8 +2438,15 @@ class DownloadManagerService {
 
         if (metadata != null && client != null) {
           if (downloadArtwork) {
-            await _downloadArtwork(globalKey, metadata, client);
-            await _downloadChapterThumbnails(ServerId(metadata.serverId!), metadata.id, client);
+            final arrivals = _wifiArrivals;
+            if (await _picturesWaitForWifi()) {
+              appLogger.d('Pictures of $globalKey wait for Wi-Fi');
+              await _setPicturesWaiting(globalKey, true);
+              // Wi-Fi came while this was decided: nothing else fetches them.
+              if (arrivals != _wifiArrivals) unawaited(_processPendingSupplementaryDownloads());
+            } else {
+              await _fetchPictures(globalKey, metadata, client);
+            }
           }
           if (downloadSubtitles) {
             var subtitles = ctx?.subtitles;
@@ -2396,33 +2548,35 @@ class DownloadManagerService {
     return _fetchShowYear(ServerId(serverId), metadata.grandparentId, clientScopeId: clientScopeId);
   }
 
-  Future<void> _downloadArtwork(String globalKey, MediaItem metadata, MediaServerClient client) async {
-    if (metadata.serverId == null) return;
+  /// False when it is worth another try ([DownloadArtworkService.downloadSingleArtwork]).
+  Future<bool> _downloadArtwork(String globalKey, MediaItem metadata, MediaServerClient client) async {
+    if (metadata.serverId == null) return true;
 
     try {
       _emitProgress(globalKey, DownloadStatus.downloading, 0, currentFile: 'artwork');
 
       final serverId = metadata.serverId!;
       final specs = client.resolveDownloadArtwork(metadata);
-      await _artworkService.ensureArtworkSpecs(ServerId(serverId), specs);
+      final settled = await _artworkService.ensureArtworkSpecs(ServerId(serverId), specs);
 
       final storedThumbPath = metadata.thumbPath == null ? null : artworkStorageKey(metadata.thumbPath!);
       await _database.updateArtworkPaths(globalKey: globalKey, thumbPath: storedThumbPath);
 
       _emitProgressWithArtwork(globalKey, thumbPath: storedThumbPath);
       appLogger.d('Artwork downloaded for $globalKey');
+      return settled;
     } catch (e) {
       appLogger.w('Failed to download artwork for $globalKey', error: e);
       // Don't fail the entire download if artwork fails
+      return DownloadArtworkService.serverAnswered(e);
     }
   }
 
   /// Download a single artwork blob if not already on disk. The [spec] carries
   /// both the storage key (used to hash the local filename) and the absolute
   /// URL to fetch.
-  Future<void> _downloadSingleArtwork(ServerId serverId, DownloadArtworkSpec spec) async {
-    await _artworkService.downloadSingleArtwork(serverId, spec);
-  }
+  Future<bool> _downloadSingleArtwork(ServerId serverId, DownloadArtworkSpec spec) =>
+      _artworkService.downloadSingleArtwork(serverId, spec);
 
   /// Download all artwork for a metadata item (public method for parent metadata)
   /// Downloads thumb/poster, clearLogo, and background art
@@ -2436,24 +2590,29 @@ class DownloadManagerService {
   /// backend whose [MediaServerClient.fetchPlaybackExtras] returns chapters
   /// with a `thumb` path — Plex's `/library/parts/X/indexes/sd/Y` and
   /// Jellyfin's `/Items/X/Images/Chapter/N?tag=Y` both pass through.
-  Future<void> _downloadChapterThumbnails(ServerId serverId, String ratingKey, MediaServerClient client) async {
+  ///
+  /// False when it is worth another try ([DownloadArtworkService.downloadSingleArtwork]).
+  Future<bool> _downloadChapterThumbnails(ServerId serverId, String ratingKey, MediaServerClient client) async {
     try {
       final extras = await client.fetchPlaybackExtras(ratingKey);
 
+      var settled = true;
       for (final chapter in extras.chapters) {
         final thumb = chapter.thumb;
         if (thumb == null || thumb.isEmpty) continue;
         final url = client.thumbnailUrl(thumb);
         if (url.isEmpty) continue;
-        await _downloadSingleArtwork(serverId, DownloadArtworkSpec(localKey: thumb, url: url));
+        if (!await _downloadSingleArtwork(serverId, DownloadArtworkSpec(localKey: thumb, url: url))) settled = false;
       }
 
       if (extras.chapters.isNotEmpty) {
         appLogger.d('Downloaded ${extras.chapters.length} chapter thumbnails');
       }
+      return settled;
     } catch (e) {
       appLogger.w('Failed to download chapter thumbnails', error: e);
       // Don't fail the entire download if chapter thumbnails fail
+      return DownloadArtworkService.serverAnswered(e);
     }
   }
 
@@ -3457,6 +3616,8 @@ class DownloadManagerService {
     _autoRetryTimers.clear();
     _pendingDownloadContext.clear();
     _pendingSupplementaryDownloads.clear();
+    _picturesWaitingForWifi.clear();
+    _repairWaitsForWifi = false;
     _completingKeys.clear();
     _pausingKeys.clear();
     _cancellingKeys.clear();
