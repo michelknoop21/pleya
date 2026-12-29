@@ -40,6 +40,7 @@ import '../../media/unified/unified_media_source.dart';
 import '../../media/unified/unified_route_context.dart';
 import '../../media/unified/unified_watch_state.dart';
 import '../../media/media_item.dart';
+import '../../media/media_server_client.dart';
 import '../../mixins/refreshable.dart';
 import '../../providers/hidden_libraries_provider.dart';
 import '../../providers/libraries_provider.dart';
@@ -278,7 +279,14 @@ class _MobileLibrariesScreenState extends State<MobileLibrariesScreen> implement
               ),
             if (recentLibrary != null)
               SliverToBoxAdapter(
-                child: _RecentlyAddedSection(library: recentLibrary, onOpenLibrary: () => _openLibrary(recentLibrary)),
+                child: _RecentlyAddedSection(
+                  // Another library is another row: without the key the state,
+                  // and with it the previous library's titles, stays put under
+                  // the new heading when a server chip is tapped.
+                  key: ValueKey(recentLibrary.globalKey),
+                  library: recentLibrary,
+                  onOpenLibrary: () => _openLibrary(recentLibrary),
+                ),
               ),
             // Clears the floating glass tab bar: with glass on the main Scaffold
             // extends the body under it and reports its height as bottom padding.
@@ -439,7 +447,7 @@ class _LibraryPickerCard extends StatelessWidget {
 /// candidate — just without paying for a resolver call that has nothing to
 /// resolve here.
 class _RecentlyAddedSection extends StatefulWidget {
-  const _RecentlyAddedSection({required this.library, required this.onOpenLibrary});
+  const _RecentlyAddedSection({super.key, required this.library, required this.onOpenLibrary});
 
   final MediaLibrary library;
   final VoidCallback onOpenLibrary;
@@ -449,7 +457,18 @@ class _RecentlyAddedSection extends StatefulWidget {
 }
 
 class _RecentlyAddedSectionState extends State<_RecentlyAddedSection> {
+  static const int _cardLimit = 12;
+
+  /// Plex answers with collections in between. Those are left out, so the row
+  /// reads on until it has [_cardLimit] titles, over at most [_maxPages] pages:
+  /// a library full of collections must not be read to the end.
+  static const int _pageSize = 24;
+  static const int _maxPages = 5;
+
   List<UnifiedMediaGroup>? _groups;
+  bool _wasShown = true;
+  int _latestLoad = 0;
+  int _shownLoad = 0;
 
   @override
   void initState() {
@@ -457,28 +476,60 @@ class _RecentlyAddedSectionState extends State<_RecentlyAddedSection> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
+  /// This screen stays mounted for as long as the app runs, so the row reads
+  /// again whenever it comes back into view. [TickerMode] is off both while
+  /// another tab shows (`MainScreen`'s `IndexedStack`) and while a page such as
+  /// the library itself covers this one.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TickerMode.valuesOf(context).enabled;
+    if (shown && !_wasShown) unawaited(_load());
+    _wasShown = shown;
+  }
+
+  /// Keeps the current row until the new answer is in, and when it fails.
   Future<void> _load() async {
+    if (!mounted) return;
+    final load = ++_latestLoad;
     try {
-      final client = context.getMediaClientForLibrary(widget.library);
-      final page = await client.fetchLibraryPagedContent(
-        widget.library.id,
-        query: const LibraryQuery(
-          offset: 0,
-          limit: 12,
-          sort: LibrarySort(field: 'addedAt', direction: LibrarySortDirection.descending),
-        ),
-        libraryKind: widget.library.kind,
-      );
-      if (!mounted) return;
-      setState(() {
-        _groups = [
-          for (final item in page.items)
-            if (item.serverId != null && item.serverId!.isNotEmpty) _singleSourceGroup(item),
-        ];
-      });
+      // Only this library's own server: another one can use the same library id.
+      final client = context.tryGetMediaClientForServer(serverIdOrNull(widget.library.serverId));
+      if (client == null) return;
+      final titles = await _newestTitles(client);
+      if (!mounted || load < _shownLoad) return;
+      // Pleya Server answers a request that failed with an empty page, so an
+      // empty answer is no reason to take a filled row away.
+      if (titles.isEmpty && (_groups?.isNotEmpty ?? false)) return;
+      _shownLoad = load;
+      setState(() => _groups = [for (final item in titles) _singleSourceGroup(item)]);
     } catch (e) {
       appLogger.d('MobileLibrariesScreen: recently-added fetch failed for ${widget.library.globalKey}: $e');
     }
+  }
+
+  Future<List<MediaItem>> _newestTitles(MediaServerClient client) async {
+    final titles = <MediaItem>[];
+    var offset = 0;
+    for (var i = 0; i < _maxPages && titles.length < _cardLimit; i++) {
+      final page = await client.fetchLibraryPagedContent(
+        widget.library.id,
+        query: LibraryQuery(
+          offset: offset,
+          limit: _pageSize,
+          sort: const LibrarySort(field: 'addedAt', direction: LibrarySortDirection.descending),
+        ),
+        libraryKind: widget.library.kind,
+      );
+      titles.addAll(
+        page.items.where(
+          (item) => item.kind != MediaKind.collection && item.serverId != null && item.serverId!.isNotEmpty,
+        ),
+      );
+      offset += page.items.length;
+      if (page.items.isEmpty || offset >= page.totalCount || !mounted) break;
+    }
+    return titles.take(_cardLimit).toList();
   }
 
   UnifiedMediaGroup _singleSourceGroup(MediaItem item) {
