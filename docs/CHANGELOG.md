@@ -4,6 +4,21 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-29] Bibliotheken op de telefoon: de rij Recent toegevoegd hoort bij de gekozen bibliotheek
+
+Melding van Michel: op Bibliotheken stonden onder Films andere titels dan op de tab Aanbevolen van diezelfde
+bibliotheek. Roadmap A-06.
+
+- **De rij volgt de serverknop.** De kop wisselde mee, de titels niet: de rij las een keer en hield de titels van de
+  eerste bibliotheek vast. Nu begint hij opnieuw bij een andere bibliotheek.
+- **Geen collecties in de rij.** Plex stuurt die tussen de films mee. De rij vraagt er 24 op en toont hoogstens 12 titels.
+- **De rij ververst** als de tab of het scherm weer in beeld komt. Tot het antwoord er is, en als het mislukt, blijft
+  de oude rij staan.
+- **Niet gewijzigd:** bij series toont Bibliotheken nieuwe series en Aanbevolen op Pleya Server nieuwe afleveringen,
+  en het label NEW ontbreekt op deze kaarten. Beide staan als vraag in
+  [VOOR-MICHEL](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md) (V46 en V47).
+- Unified impact: gedeeld telefoonscherm voor elke soort server; server, protocol en clients zijn ongemoeid.
+
 ## [2026-12-28] Kleine verbeteringen met een ja, tweede reeks: downloads over mobiel, externe spelers en Emby op de privacypagina
 
 REL-7 in het [plan voor alles wat open staat](plans/2026-12-28-alles-open/PLAN.md), tweede reeks. Roadmap A-08, A-24

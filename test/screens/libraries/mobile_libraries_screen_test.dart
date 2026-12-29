@@ -6,6 +6,8 @@
 /// auto-selected.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,17 +18,24 @@ import 'package:pleya/automation/automation_screen.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_backend.dart';
+import 'package:pleya/media/library_query.dart';
+import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_library.dart';
+import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/mixins/refreshable.dart';
 import 'package:pleya/providers/hidden_libraries_provider.dart';
 import 'package:pleya/providers/libraries_provider.dart';
+import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/screens/libraries/libraries_screen.dart';
 import 'package:pleya/screens/libraries/mobile_libraries_screen.dart';
 import 'package:pleya/screens/settings/library_visibility_screen.dart';
+import 'package:pleya/services/data_aggregation_service.dart';
+import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/services/storage_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
+import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
 import 'package:provider/provider.dart';
 
@@ -43,6 +52,53 @@ MediaLibrary _lib(
   MediaBackend backend = MediaBackend.plex,
   String title = 'L',
 }) => MediaLibrary(id: id, backend: backend, title: title, kind: kind, serverId: serverId, serverName: serverName);
+
+/// Answers the newest-first question of the "recently added" row. Counts apart,
+/// since the cards ask the same method for one item to read the total.
+class _RecentServer extends Fake implements MediaServerClient {
+  _RecentServer(this.id, this.items);
+
+  final String id;
+  List<MediaItem> items;
+  bool failing = false;
+
+  /// Set to hold the next row answers back until the test completes it.
+  Completer<void>? gate;
+
+  @override
+  ServerId get serverId => ServerId(id);
+
+  @override
+  String thumbnailUrl(String? path, {int? width, int? height}) => '';
+
+  @override
+  Future<LibraryPage<MediaItem>> fetchLibraryPagedContent(
+    String libraryId, {
+    required LibraryQuery query,
+    MediaKind? libraryKind,
+    AbortController? abort,
+  }) async {
+    final answer = items;
+    if (query.sort != null) {
+      await gate?.future;
+      if (failing) throw Exception('offline');
+    }
+    return LibraryPage(items: answer.take(query.limit).toList(), totalCount: answer.length, offset: 0);
+  }
+}
+
+class _RecentServers extends MultiServerProvider {
+  _RecentServers(MultiServerManager manager, this.clients) : super(manager, DataAggregationService(manager));
+
+  final List<_RecentServer> clients;
+
+  @override
+  MediaServerClient? getClientForServer(ServerId serverId) =>
+      clients.where((client) => client.serverId == serverId).firstOrNull;
+}
+
+MediaItem _item(String server, String title, {MediaKind kind = MediaKind.movie}) =>
+    MediaItem(id: title, backend: MediaBackend.plex, kind: kind, title: title, serverId: ServerId(server));
 
 void main() {
   late LibrariesProvider libraries;
@@ -61,7 +117,13 @@ void main() {
     hidden.dispose();
   });
 
-  Future<void> pump(WidgetTester tester, List<MediaLibrary> fixture, {Size size = const Size(393, 852)}) async {
+  Future<void> pump(
+    WidgetTester tester,
+    List<MediaLibrary> fixture, {
+    Size size = const Size(393, 852),
+    List<_RecentServer> servers = const [],
+    ValueNotifier<bool>? shown,
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -77,17 +139,30 @@ void main() {
       await libraries.updateLibraryOrder(fixture);
     });
 
+    final manager = MultiServerManager();
+    final multiServer = _RecentServers(manager, servers);
+    addTearDown(multiServer.dispose);
+    final screen = MobileLibrariesScreen(onBack: () => backTaps++, onLibrarySelected: selected.add);
+
     await tester.pumpWidget(
       TranslationProvider(
         child: MultiProvider(
           providers: [
+            if (servers.isNotEmpty) ChangeNotifierProvider<MultiServerProvider>.value(value: multiServer),
             ChangeNotifierProvider<LibrariesProvider>.value(value: libraries),
             ChangeNotifierProvider<HiddenLibrariesProvider>.value(value: hidden),
           ],
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: monoTheme(dark: true),
-            home: MobileLibrariesScreen(onBack: () => backTaps++, onLibrarySelected: selected.add),
+            // What `MainScreen` wraps each tab in: off while another one shows.
+            home: shown == null
+                ? screen
+                : ValueListenableBuilder<bool>(
+                    valueListenable: shown,
+                    builder: (_, on, child) => TickerMode(enabled: on, child: child!),
+                    child: screen,
+                  ),
           ),
         ),
       ),
@@ -132,6 +207,105 @@ void main() {
 
     expect(find.text('Movies'), findsOneWidget);
     expect(find.text('Films 4K'), findsNothing);
+  });
+
+  group('recently added row', () {
+    Finder card(String title) => find.text(title, skipOffstage: false);
+
+    testWidgets('follows the server chip instead of keeping the first library', (tester) async {
+      final nas = _RecentServer('nas', [_item('nas', 'Nas new')]);
+      final jelly = _RecentServer('jelly', [_item('jelly', 'Jelly new')]);
+      await pump(tester, [filmsNas, moviesJelly], servers: [nas, jelly]);
+      expect(card('Nas new'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Jellyfin thuis'));
+      await tester.pumpAndSettle();
+
+      expect(card('Jelly new'), findsOneWidget);
+      expect(card('Nas new'), findsNothing);
+    });
+
+    testWidgets('a late answer of the previous library does not land under the new one', (tester) async {
+      final nas = _RecentServer('nas', [_item('nas', 'Nas new')])..gate = Completer<void>();
+      final jelly = _RecentServer('jelly', [_item('jelly', 'Jelly new')]);
+      await pump(tester, [filmsNas, moviesJelly], servers: [nas, jelly]);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Jellyfin thuis'));
+      await tester.pumpAndSettle();
+
+      nas.gate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(card('Jelly new'), findsOneWidget);
+      expect(card('Nas new'), findsNothing);
+    });
+
+    testWidgets('leaves collections out and still fills the row', (tester) async {
+      final nas = _RecentServer('nas', [
+        for (var i = 0; i < 12; i++) _item('nas', 'Box $i', kind: MediaKind.collection),
+        _item('nas', 'Nas new'),
+      ]);
+      await pump(tester, [filmsNas], servers: [nas]);
+
+      expect(card('Nas new'), findsOneWidget);
+      expect(card('Box 0'), findsNothing);
+    });
+
+    testWidgets('reads again when the tab is shown again, and keeps the row when that fails', (tester) async {
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      final nas = _RecentServer('nas', [_item('nas', 'Old')]);
+      await pump(tester, [filmsNas], servers: [nas], shown: shown);
+      expect(card('Old'), findsOneWidget);
+
+      shown.value = false;
+      await tester.pumpAndSettle();
+      nas.items = [_item('nas', 'Fresh'), _item('nas', 'Old')];
+      shown.value = true;
+      await tester.pumpAndSettle();
+      expect(card('Fresh'), findsOneWidget);
+
+      shown.value = false;
+      await tester.pumpAndSettle();
+      nas.failing = true;
+      shown.value = true;
+      await tester.pumpAndSettle();
+      expect(card('Fresh'), findsOneWidget);
+    });
+
+    testWidgets('an older answer of the same library does not replace a newer one', (tester) async {
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      final held = Completer<void>();
+      final nas = _RecentServer('nas', [_item('nas', 'Old')])..gate = held;
+      await pump(tester, [filmsNas], servers: [nas], shown: shown);
+
+      shown.value = false;
+      await tester.pumpAndSettle();
+      nas
+        ..gate = null
+        ..items = [_item('nas', 'Fresh')];
+      shown.value = true;
+      await tester.pumpAndSettle();
+      held.complete();
+      await tester.pumpAndSettle();
+
+      expect(card('Fresh'), findsOneWidget);
+      expect(card('Old'), findsNothing);
+    });
+
+    testWidgets('reads again on the way back from a page on top', (tester) async {
+      final nas = _RecentServer('nas', [_item('nas', 'Old')]);
+      await pump(tester, [filmsNas], servers: [nas]);
+
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold())));
+      await tester.pumpAndSettle();
+      nas.items = [_item('nas', 'Fresh')];
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      expect(card('Fresh'), findsOneWidget);
+    });
   });
 
   testWidgets('hidden libraries stay off the grid', (tester) async {
