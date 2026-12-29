@@ -40,6 +40,7 @@ import '../../media/unified/unified_media_source.dart';
 import '../../media/unified/unified_route_context.dart';
 import '../../media/unified/unified_watch_state.dart';
 import '../../media/media_item.dart';
+import '../../media/media_server_client.dart';
 import '../../mixins/refreshable.dart';
 import '../../providers/hidden_libraries_provider.dart';
 import '../../providers/libraries_provider.dart';
@@ -458,13 +459,16 @@ class _RecentlyAddedSection extends StatefulWidget {
 class _RecentlyAddedSectionState extends State<_RecentlyAddedSection> {
   static const int _cardLimit = 12;
 
-  /// Asked for beyond [_cardLimit], because Plex answers with collections in
-  /// between and those are left out below.
-  static const int _fetchLimit = 24;
+  /// Plex answers with collections in between. Those are left out, so the row
+  /// reads on until it has [_cardLimit] titles, over at most [_maxPages] pages:
+  /// a library full of collections must not be read to the end.
+  static const int _pageSize = 24;
+  static const int _maxPages = 5;
 
   List<UnifiedMediaGroup>? _groups;
   bool _wasShown = true;
   int _latestLoad = 0;
+  int _shownLoad = 0;
 
   @override
   void initState() {
@@ -489,24 +493,43 @@ class _RecentlyAddedSectionState extends State<_RecentlyAddedSection> {
     if (!mounted) return;
     final load = ++_latestLoad;
     try {
-      final client = context.getMediaClientForLibrary(widget.library);
-      final page = await client.fetchLibraryPagedContent(
-        widget.library.id,
-        query: const LibraryQuery(
-          offset: 0,
-          limit: _fetchLimit,
-          sort: LibrarySort(field: 'addedAt', direction: LibrarySortDirection.descending),
-        ),
-        libraryKind: widget.library.kind,
-      );
-      if (!mounted || load != _latestLoad) return;
-      final titles = page.items.where(
-        (item) => item.kind != MediaKind.collection && item.serverId != null && item.serverId!.isNotEmpty,
-      );
-      setState(() => _groups = [for (final item in titles.take(_cardLimit)) _singleSourceGroup(item)]);
+      // Only this library's own server: another one can use the same library id.
+      final client = context.tryGetMediaClientForServer(serverIdOrNull(widget.library.serverId));
+      if (client == null) return;
+      final titles = await _newestTitles(client);
+      if (!mounted || load < _shownLoad) return;
+      // Pleya Server answers a request that failed with an empty page, so an
+      // empty answer is no reason to take a filled row away.
+      if (titles.isEmpty && (_groups?.isNotEmpty ?? false)) return;
+      _shownLoad = load;
+      setState(() => _groups = [for (final item in titles) _singleSourceGroup(item)]);
     } catch (e) {
       appLogger.d('MobileLibrariesScreen: recently-added fetch failed for ${widget.library.globalKey}: $e');
     }
+  }
+
+  Future<List<MediaItem>> _newestTitles(MediaServerClient client) async {
+    final titles = <MediaItem>[];
+    var offset = 0;
+    for (var i = 0; i < _maxPages && titles.length < _cardLimit; i++) {
+      final page = await client.fetchLibraryPagedContent(
+        widget.library.id,
+        query: LibraryQuery(
+          offset: offset,
+          limit: _pageSize,
+          sort: const LibrarySort(field: 'addedAt', direction: LibrarySortDirection.descending),
+        ),
+        libraryKind: widget.library.kind,
+      );
+      titles.addAll(
+        page.items.where(
+          (item) => item.kind != MediaKind.collection && item.serverId != null && item.serverId!.isNotEmpty,
+        ),
+      );
+      offset += page.items.length;
+      if (page.items.isEmpty || offset >= page.totalCount || !mounted) break;
+    }
+    return titles.take(_cardLimit).toList();
   }
 
   UnifiedMediaGroup _singleSourceGroup(MediaItem item) {

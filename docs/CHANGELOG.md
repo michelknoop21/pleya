@@ -11,11 +11,13 @@ bibliotheek. Roadmap A-06.
 
 - **De rij volgt de serverknop.** De kop wisselde mee, de titels niet: de rij las een keer en hield de titels van de
   eerste bibliotheek vast. Nu begint hij opnieuw bij een andere bibliotheek.
-- **Geen collecties in de rij.** Plex stuurt die tussen de films mee. De rij vraagt er 24 op en toont hoogstens 12 titels.
+- **Geen collecties in de rij.** Plex stuurt die tussen de films mee. De rij leest door tot er 12 titels zijn,
+  over hoogstens 5 pagina's van 24.
 - **De rij ververst** als de tab of het scherm weer in beeld komt. Tot het antwoord er is, en als het mislukt, blijft
-  de oude rij staan.
+  de oude rij staan. Een leeg antwoord telt ook als mislukt, omdat Pleya Server een storing zo meldt.
 - **Niet gewijzigd:** bij series toont Bibliotheken nieuwe series en Aanbevolen op Pleya Server nieuwe afleveringen,
-  en het label NEW ontbreekt op deze kaarten. Beide staan als vraag in
+  en het label NEW ontbreekt op deze kaarten. Op Jellyfin en Emby vraagt Aanbevolen een andere lijst op, waar
+  bekeken titels uit kunnen vallen; daar kunnen de rijen ook bij films verschillen (niet op een server gemeten). Beide staan als vraag in
   [VOOR-MICHEL](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md) (V46 en V47).
 - Unified impact: gedeeld telefoonscherm voor elke soort server; server, protocol en clients zijn ongemoeid.
 

@@ -36,6 +36,7 @@ import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/services/storage_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
+import 'package:pleya/widgets/mobile/mobile_media_rail.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
 import 'package:provider/provider.dart';
 
@@ -61,6 +62,7 @@ class _RecentServer extends Fake implements MediaServerClient {
   final String id;
   List<MediaItem> items;
   bool failing = false;
+  int rowReads = 0;
 
   /// Set to hold the next row answers back until the test completes it.
   Completer<void>? gate;
@@ -80,10 +82,15 @@ class _RecentServer extends Fake implements MediaServerClient {
   }) async {
     final answer = items;
     if (query.sort != null) {
+      rowReads++;
       await gate?.future;
       if (failing) throw Exception('offline');
     }
-    return LibraryPage(items: answer.take(query.limit).toList(), totalCount: answer.length, offset: 0);
+    return LibraryPage(
+      items: answer.skip(query.offset).take(query.limit).toList(),
+      totalCount: answer.length,
+      offset: query.offset,
+    );
   }
 }
 
@@ -239,15 +246,66 @@ void main() {
       expect(card('Nas new'), findsNothing);
     });
 
-    testWidgets('leaves collections out and still fills the row', (tester) async {
+    int rowLength(WidgetTester tester) =>
+        tester.widget<MobileMediaRail>(find.byType(MobileMediaRail)).hub.groups.length;
+
+    testWidgets('reads past collections until it has twelve titles, and no more', (tester) async {
       final nas = _RecentServer('nas', [
-        for (var i = 0; i < 12; i++) _item('nas', 'Box $i', kind: MediaKind.collection),
-        _item('nas', 'Nas new'),
+        for (var i = 0; i < 30; i++) _item('nas', 'Box $i', kind: MediaKind.collection),
+        for (var i = 0; i < 40; i++) _item('nas', 'Film $i'),
       ]);
       await pump(tester, [filmsNas], servers: [nas]);
 
-      expect(card('Nas new'), findsOneWidget);
+      expect(card('Film 0'), findsOneWidget);
       expect(card('Box 0'), findsNothing);
+      expect(rowLength(tester), 12);
+      expect(nas.rowReads, 2);
+    });
+
+    testWidgets('a library of nothing but collections does not get read to the end', (tester) async {
+      final nas = _RecentServer('nas', [
+        for (var i = 0; i < 1000; i++) _item('nas', 'Box $i', kind: MediaKind.collection),
+      ]);
+      await pump(tester, [filmsNas], servers: [nas]);
+
+      expect(find.byType(MobileMediaRail), findsNothing);
+      expect(nas.rowReads, 5);
+    });
+
+    testWidgets('an empty answer keeps the row: Pleya Server reports a failure that way', (tester) async {
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      final nas = _RecentServer('nas', [_item('nas', 'Old')]);
+      await pump(tester, [filmsNas], servers: [nas], shown: shown);
+
+      shown.value = false;
+      await tester.pumpAndSettle();
+      nas.items = [];
+      shown.value = true;
+      await tester.pumpAndSettle();
+
+      expect(card('Old'), findsOneWidget);
+    });
+
+    testWidgets('a failed newer read does not discard the answer of an older one', (tester) async {
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      final held = Completer<void>();
+      final nas = _RecentServer('nas', [_item('nas', 'Old')])..gate = held;
+      await pump(tester, [filmsNas], servers: [nas], shown: shown);
+
+      shown.value = false;
+      await tester.pumpAndSettle();
+      nas
+        ..gate = null
+        ..failing = true;
+      shown.value = true;
+      await tester.pumpAndSettle();
+      nas.failing = false;
+      held.complete();
+      await tester.pumpAndSettle();
+
+      expect(card('Old'), findsOneWidget);
     });
 
     testWidgets('reads again when the tab is shown again, and keeps the row when that fails', (tester) async {
