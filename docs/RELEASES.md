@@ -49,6 +49,36 @@ Nothing user-facing since the last published build.
   it was feeding rather than letting it run to the end of the file. Measured at under half a
   second on the test rig, against a documented ceiling of two seconds.
 
+## 2.8.1 · build 475 · 28 December 2026 · iPhone, iPad, Apple TV and Mac
+
+<!-- commit: c885296a4318345f5eb8d45846b164d3c37abdfd -->
+
+Available to internal TestFlight testers on iPhone, iPad, Apple TV and Mac.
+
+### Fixed
+
+- Previous and next episode controls work when playing an episode directly from a Pleya Server.
+  Shuffle keeps its chosen order.
+- Returning from picture-in-picture on iPhone and iPad now renews the video decoder when needed,
+  including when a film was paused. Please try this on a real device.
+- The source picker no longer gives nested cards an extra outline.
+- Switching pages or tabs cancels a playback request that is still waiting for a server response.
+
+### Improved
+
+- Profile management makes the available actions and PIN prompts clearer.
+- Search lets you know when results from some servers could not be included.
+- The language and subtitle preference message is clearer. Signing out of Plex explains that
+  downloads remain on the device.
+
+### Worth checking
+
+- On Apple TV, start an episode from Pleya Server and use Next, then Previous. The new episode
+  should actually start playing. At the end of a season, try the next available episode if there is one.
+- On iPhone or iPad, pause an HEVC film, enter picture-in-picture, and return using the back button
+  or close with the cross. Check the picture and resume playback without a freeze or visual jump.
+- Try the source picker, switching away from an unresponsive server, and managing a PIN-protected profile.
+
 ## 2.8.1 · build 474 · 28 December 2026 · iPhone, iPad, Apple TV and Mac
 
 <!-- commit: 1fb227087baaed627cd1f70a192ac8b1edf1e71d -->
