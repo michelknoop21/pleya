@@ -23,6 +23,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/exceptions/media_server_exceptions.dart';
 import 'package:pleya/providers/home_extra_rows_provider.dart';
 import 'package:pleya/models/livetv_program.dart';
 import 'package:pleya/models/livetv_hub_result.dart';
@@ -58,6 +59,7 @@ import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/offline_mode_provider.dart';
 import 'package:pleya/providers/tv_home_projection_provider.dart';
 import 'package:pleya/providers/unified_catalogs.dart';
+import 'package:pleya/providers/watch_state_store.dart';
 import 'package:pleya/screens/media_detail_screen.dart';
 import 'package:pleya/screens/tv/tv_root_shell.dart';
 import 'package:pleya/screens/video_player_screen.dart';
@@ -75,6 +77,8 @@ import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/utils/layout_constants.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/utils/video_player_navigation.dart';
+import 'package:pleya/utils/watch_state_notifier.dart';
+import 'package:pleya/widgets/notice/notice_controller.dart';
 import 'package:pleya/widgets/tv/tv_content_feed.dart';
 import 'package:pleya/widgets/tv/tv_content_row.dart';
 import 'package:pleya/widgets/tv/tv_discovery_rail.dart';
@@ -149,6 +153,7 @@ class _FakeAggregation extends DataAggregationService {
   List<MediaItem> onDeck = const [];
   List<MediaHub> hubs = const [];
   List<MediaItem> latestMovies = const [];
+  List<MediaItem> latestShows = const [];
 
   /// Which servers answered. `null` means all of them — the honest default for
   /// every scenario except the partial-coverage one.
@@ -178,6 +183,13 @@ class _FakeAggregation extends DataAggregationService {
     Set<String>? hiddenLibraryKeys,
     Set<String>? serverIds,
   }) async => (items: latestMovies, succeededServerIds: succeeded ?? serverIds ?? _all);
+
+  @override
+  Future<OnDeckAggregationResult> getLatestShowsFromAllServers({
+    int? limit,
+    Set<String>? hiddenLibraryKeys,
+    Set<String>? serverIds,
+  }) async => (items: latestShows, succeededServerIds: succeeded ?? serverIds ?? _all);
 }
 
 class _FakeClient implements MediaServerClient {
@@ -221,15 +233,21 @@ class _FakeClient implements MediaServerClient {
 
   /// Holds every [fetchItem] open until it completes, for a slow server.
   Completer<void>? fetchGate;
+  Completer<void>? markGate;
+  bool denyMark = false;
 
   @override
   Future<void> markWatched(MediaItem item) async {
     markWatchedCalls.add(item.id);
+    await markGate?.future;
+    if (denyMark) throw MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 403);
   }
 
   @override
   Future<void> markUnwatched(MediaItem item) async {
     markUnwatchedCalls.add(item.id);
+    await markGate?.future;
+    if (denyMark) throw MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 403);
   }
 
   @override
@@ -340,6 +358,7 @@ void main() {
   Future<void> boot(
     WidgetTester tester, {
     List<MediaItem> latestMovies = const [],
+    List<MediaItem> latestShows = const [],
     List<MediaItem> onDeck = const [],
     List<MediaHub> hubs = const [],
     Set<String>? succeeded,
@@ -362,6 +381,7 @@ void main() {
     }
     aggregation = _FakeAggregation(manager)
       ..latestMovies = latestMovies
+      ..latestShows = latestShows
       ..onDeck = onDeck
       ..hubs = hubs
       ..succeeded = succeeded;
@@ -2046,6 +2066,114 @@ void main() {
   });
 
   group('hoofdstuk 23\'s menu reacts on every row, not only Continue Watching', () {
+    testWidgets('Latest shows and recommendations follow the series on its own server', (tester) async {
+      final show = MediaItem(
+        id: 's1',
+        backend: MediaBackend.plex,
+        kind: MediaKind.show,
+        title: 'The Bear',
+        serverId: 'nas',
+        leafCount: 3,
+        viewedLeafCount: 0,
+      );
+      await boot(
+        tester,
+        latestShows: [show],
+        hubs: [
+          _hub('top-picks', 'Top Picks', [show], type: 'show'),
+        ],
+        extraProviders: () => [ChangeNotifierProvider(create: (_) => WatchStateStore())],
+      );
+      expect(rows(tester).first.hub.title, t.discover.latestShows);
+      WatchStateNotifier().notifyWatched(item: show.copyWith(serverId: 'attic'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TvWatchedTick), findsNothing);
+      for (final watched in [true, false]) {
+        WatchStateNotifier().notifyWatched(item: show, isNowWatched: watched);
+        await tester.pumpAndSettle();
+        expect(find.byType(TvWatchedTick), findsNWidgets(watched ? 2 : 0));
+        for (final card in tester.widgetList<TvExpandableMediaTile>(find.byType(TvExpandableMediaTile))) {
+          expect(card.group.representativeSource.item.viewedLeafCount, watched ? 3 : 0);
+        }
+      }
+    });
+
+    testWidgets('Recently Released: long Select updates both rows despite stale reads', (tester) async {
+      final movie = twoRecentFilms().first;
+      await boot(
+        tester,
+        latestMovies: [movie],
+        hubs: [
+          _hub('top-picks', 'Top Picks', [movie]),
+        ],
+        extraProviders: () => [ChangeNotifierProvider(create: (_) => WatchStateStore())],
+      );
+      addTearDown(SelectKeyUpSuppressor.clearSuppression);
+      final client = fakeClient('nas');
+      client.fetchItemResult[movie.id] = movie;
+      final cards = find.byType(TvExpandableMediaTile);
+      expect(cards, findsNWidgets(2));
+      expect(rows(tester).first.hub.title, t.discover.recentlyReleased);
+      final node = tester.widget<TvExpandableMediaTile>(cards.first).focusNode!;
+
+      Future<void> choose(bool watched) async {
+        node.requestFocus();
+        await tester.pumpAndSettle();
+        SelectKeyUpSuppressor.clearSuppression();
+        await holdSelect(tester);
+        final label = watched ? t.mediaMenu.markAsWatched : t.mediaMenu.markAsUnwatched;
+        expect(find.text(label), findsOneWidget);
+        expect(find.text(watched ? t.mediaMenu.markAsUnwatched : t.mediaMenu.markAsWatched), findsNothing);
+        await activateByLabel(tester, label);
+        await tester.pumpAndSettle();
+      }
+
+      void check(bool watched) {
+        expect(cards, findsNWidgets(2));
+        expect(find.byType(TvWatchedTick), findsNWidgets(watched ? 2 : 0));
+        expect(heroGroup(tester).watchState.isWatched, watched);
+        for (final card in tester.widgetList<TvExpandableMediaTile>(cards)) {
+          expect(card.group.watchState.isWatched, watched);
+          expect(card.semanticLabel.contains(t.unifiedCatalog.semantics.watched), watched);
+          expect(card.group.representativeSource.item.isWatched, watched);
+        }
+        expect(tester.widget<TvExpandableMediaTile>(cards.first).focusNode, same(node));
+      }
+
+      check(false);
+      for (final watched in [true, false]) {
+        client.denyMark = true;
+        await choose(watched);
+        check(!watched);
+        client.denyMark = false;
+        client.markGate = Completer<void>();
+        await choose(watched);
+        check(!watched);
+        node.requestFocus();
+        await tester.pumpAndSettle();
+        SelectKeyUpSuppressor.clearSuppression();
+        await holdSelect(tester);
+        final before = watched ? t.mediaMenu.markAsWatched : t.mediaMenu.markAsUnwatched;
+        final after = watched ? t.mediaMenu.markAsUnwatched : t.mediaMenu.markAsWatched;
+        final focus = Focus.of(tester.element(find.text(before)));
+        focus.requestFocus();
+        await tester.pump();
+        expect(focus.hasPrimaryFocus, isTrue);
+        client.markGate!.complete();
+        await tester.pumpAndSettle();
+        expect(find.text(before), findsNothing);
+        expect(find.text(after), findsOneWidget);
+        expect(focus.hasPrimaryFocus, isTrue);
+        Navigator.of(tester.element(find.text(after))).pop();
+        await tester.pumpAndSettle();
+        check(watched);
+        client.fetchItemResult[movie.id] = movie.withWatchedFlag(watched);
+      }
+      expect(client.markWatchedCalls, [movie.id, movie.id]);
+      expect(client.markUnwatchedCalls, [movie.id, movie.id]);
+      noticeController.debugReset();
+    });
+
     testWidgets('marking a hub-row title watched updates that exact card', (tester) async {
       final movie = _film('dune-nas', title: 'Dune', releasedAt: '2024-01-01');
       await boot(

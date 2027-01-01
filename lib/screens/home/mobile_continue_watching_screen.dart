@@ -22,6 +22,7 @@ import '../../providers/continue_watching_hidden_provider.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../providers/offline_mode_provider.dart';
 import '../../providers/tv_home_projection_provider.dart';
+import '../../providers/watch_state_store.dart';
 import '../../screens/tv/tv_unified_activation.dart';
 import '../../services/unified_catalog/mobile_media_source_picker_route.dart';
 import '../../theme/mono_tokens.dart';
@@ -113,8 +114,8 @@ class MobileContinueWatchingScreen extends StatelessWidget {
                           group: group,
                           dim: section == ContinueWatchingSection.stale,
                           first: i == 0,
-                          onTap: () => _open(context, group),
-                          onLongPress: () => _menu(context, group),
+                          onTap: (fresh) => _open(context, fresh),
+                          onLongPress: (fresh) => _menu(context, fresh),
                         ),
                     ],
                   ),
@@ -176,11 +177,12 @@ class _Row extends StatelessWidget {
   final UnifiedMediaGroup group;
   final bool dim;
   final bool first;
-  final VoidCallback onTap;
-  final VoidCallback onLongPress;
+  final ValueChanged<UnifiedMediaGroup> onTap;
+  final ValueChanged<UnifiedMediaGroup> onLongPress;
 
   @override
   Widget build(BuildContext context) {
+    final group = context.withFreshWatchStateGroup(this.group);
     final item = group.representativeSource.item;
     final client = context.tryGetMediaClientWithFallback(serverIdOrNull(item.serverId));
     final tk = tokens(context);
@@ -204,9 +206,9 @@ class _Row extends StatelessWidget {
     final subtitleStyle = TextStyle(fontSize: 13, color: tk.textMuted, height: 1.2);
 
     return GestureDetector(
-      onLongPress: onLongPress,
+      onLongPress: () => onLongPress(group),
       child: Pressable(
-        onTap: onTap,
+        onTap: () => onTap(group),
         child: Container(
           decoration: first
               ? null

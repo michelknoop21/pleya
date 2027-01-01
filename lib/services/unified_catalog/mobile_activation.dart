@@ -21,6 +21,7 @@ import '../../media/unified/source_coverage_state.dart';
 import '../../media/unified/unified_media_group.dart';
 import '../../media/unified/unified_media_source.dart';
 import '../../media/unified/unified_route_context.dart';
+import '../../providers/watch_state_store.dart';
 import 'preferred_server_store.dart';
 import 'source_preference_store.dart';
 import 'unified_activation_coordinator.dart';
@@ -64,7 +65,7 @@ Future<MobileActivationOutcome> activateMobileMediaGroup(
   if (!context.mounted) return MobileActivationOutcome.cancelled;
 
   final decision = coordinator.decide(
-    group: group,
+    group: context.readFreshWatchStateGroup(group),
     intent: intent,
     availabilityFor: availabilityFor,
     coverage: coverage,
@@ -96,11 +97,12 @@ Future<MobileActivationOutcome> activateMobileMediaGroup(
       // Fire-and-forget: a preference is a convenience, and blocking the
       // route on a disk round-trip is the wrong trade against Select→player.
       unawaited(SourcePreferenceStore.remember(group.identity, chosen.sourceKey));
+      final live = context.readFreshWatchStateGroup(group, picked: chosen.item);
       onRouted(
-        chosen,
+        chosen.withItem(live.itemOf(chosen.sourceKey)),
         coordinator.buildRouteContext(
-          group: group,
-          orderedSources: sources,
+          group: live,
+          orderedSources: [for (final source in sources) source.withItem(live.itemOf(source.sourceKey))],
           sourceKey: chosen.sourceKey,
           coverage: coverage,
           intent: intent,

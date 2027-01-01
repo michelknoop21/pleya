@@ -201,7 +201,7 @@ class TvPersonScreenState extends State<TvPersonScreen> {
           client: widget.client,
           imageOnly: widget.imageOnlyCards,
           markers: widget.markers,
-          onSelect: () => widget.onSelectItem(item),
+          onSelect: widget.onSelectItem,
           onRefresh: widget.onRefreshItem,
         );
       },
@@ -298,7 +298,7 @@ class _PersonCredit extends StatefulWidget {
   final MediaServerClient? client;
   final bool imageOnly;
   final TvPersonCreditMarkers markers;
-  final VoidCallback onSelect;
+  final ValueChanged<MediaItem> onSelect;
   final ValueChanged<String>? onRefresh;
 
   @override
@@ -326,7 +326,7 @@ class _PersonCreditState extends State<_PersonCredit> {
         client: widget.client,
         imageOnly: widget.imageOnly,
         markers: widget.markers,
-        onSelect: widget.onSelect,
+        onSelect: () => widget.onSelect(item),
         onContextMenu: () => _menuKey.currentState?.showContextMenu(context),
         focusNode: cell.focusNode,
         onFocusChange: cell.onFocusChange,

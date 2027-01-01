@@ -67,6 +67,7 @@ import '../../media/unified/source_availability.dart';
 import '../../media/unified/source_coverage_state.dart';
 import '../../media/unified/unified_media_source.dart';
 import '../../media/unified/unified_route_context.dart';
+import '../../providers/watch_state_store.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/layout_constants.dart';
 import '../overlay_sheet_geometry.dart';
@@ -166,6 +167,7 @@ class TvMediaSourcePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final scale = TvLayoutConstants.scaleOf(context);
     final mono = tokens(context);
+    final sources = [for (final source in this.sources) source.withItem(context.withFreshWatchState(source.item))];
     final descriptors = describeSources(
       sources,
       preferredSourceKey: preferredSourceKey,

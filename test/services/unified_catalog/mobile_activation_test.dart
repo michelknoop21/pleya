@@ -97,7 +97,8 @@ void main() {
               required coverage,
             }) async {
               pickerOpened = true;
-              return sources.firstWhere((s) => s.sourceKey == 'attic:i2');
+              final chosen = sources.firstWhere((s) => s.sourceKey == 'attic:i2');
+              return chosen.withItem(chosen.item.withWatchedFlag(true));
             },
         onRouted: (s, routeContext) {
           routed = s;
@@ -107,6 +108,9 @@ void main() {
     );
 
     expect(pickerOpened, isTrue);
+    expect(routed?.item.isWatched, isTrue);
+    expect(routedContext?.playItem?.isWatched, isTrue);
+    expect(routedContext?.titleSources.first.item.isWatched, isTrue);
     expect(routed?.sourceKey, 'attic:i2');
     // The chosen row builds its own route context too, same as the direct
     // path: "Wijzigen"/failure-re-entry depend on this even when the choice

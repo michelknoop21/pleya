@@ -188,55 +188,63 @@ class _WatchlistPanelState extends State<_WatchlistPanel> {
         clipBehavior: Clip.none,
         itemCount: entries.length,
         separatorBuilder: (context, _) => SizedBox(width: gap),
-        itemBuilder: (context, index) {
-          final entry = entries[index];
-          final key = _posterKey(entry);
-          final node = map.nodes.get(key, debugLabel: key);
-          final target = myPleyaWatchlistTarget(provider, entry);
-          return AutomationNode(
-            id: AutomationIds.myPleyaWatchlistItem,
-            instance: '$index',
-            role: 'grid.item',
-            focusNode: node,
-            state: () => <String, Object?>{'title': entry.item.displayTitle, 'playable': target != null},
-            child: FocusableWrapper(
+        itemBuilder: (_, index) => Builder(
+          builder: (context) {
+            final entry = entries[index];
+            final key = _posterKey(entry);
+            final node = map.nodes.get(key, debugLabel: key);
+            final snapshot = myPleyaWatchlistTarget(provider, entry);
+            final target = snapshot == null ? null : context.withFreshWatchState(snapshot);
+            return AutomationNode(
+              id: AutomationIds.myPleyaWatchlistItem,
+              instance: '$index',
+              role: 'grid.item',
               focusNode: node,
-              onFocusChange: (focused) {
-                if (focused) _reveal(node);
-              },
-              onSelect: target == null ? widget.onOpenAll : () => unawaited(navigateToMediaItem(context, target)),
-              onNavigateLeft: () => map.move(key, TraversalDirection.left),
-              onNavigateRight: () => map.move(key, TraversalDirection.right),
-              onNavigateUp: () => map.move(key, TraversalDirection.up),
-              onNavigateDown: () => map.move(key, TraversalDirection.down),
-              borderRadius: radius,
-              disableScale: true,
-              scrollOnlyWhenHidden: true,
-              semanticLabel: tvWatchlistSemanticLabel(entry),
-              child: ExcludeSemantics(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(radius),
-                  child: SizedBox(
-                    width: posterWidth,
-                    height: posterHeight,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        MyPleyaWatchlistArtwork(entry: entry, match: target, width: posterWidth, height: posterHeight),
-                        if (target?.isWatched == true)
-                          PositionedDirectional(
-                            top: 8 * pt,
-                            end: 8 * pt,
-                            child: TvCatalogWatchedBadge(scale: TvLayoutConstants.scaleOf(context)),
+              state: () => <String, Object?>{'title': entry.item.displayTitle, 'playable': target != null},
+              child: FocusableWrapper(
+                focusNode: node,
+                onFocusChange: (focused) {
+                  if (focused) _reveal(node);
+                },
+                onSelect: target == null ? widget.onOpenAll : () => unawaited(navigateToMediaItem(context, target)),
+                onNavigateLeft: () => map.move(key, TraversalDirection.left),
+                onNavigateRight: () => map.move(key, TraversalDirection.right),
+                onNavigateUp: () => map.move(key, TraversalDirection.up),
+                onNavigateDown: () => map.move(key, TraversalDirection.down),
+                borderRadius: radius,
+                disableScale: true,
+                scrollOnlyWhenHidden: true,
+                semanticLabel: tvWatchlistSemanticLabel(entry),
+                child: ExcludeSemantics(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(radius),
+                    child: SizedBox(
+                      width: posterWidth,
+                      height: posterHeight,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          MyPleyaWatchlistArtwork(
+                            entry: entry,
+                            match: target,
+                            width: posterWidth,
+                            height: posterHeight,
                           ),
-                      ],
+                          if (target?.isWatched == true)
+                            PositionedDirectional(
+                              top: 8 * pt,
+                              end: 8 * pt,
+                              child: TvCatalogWatchedBadge(scale: TvLayoutConstants.scaleOf(context)),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

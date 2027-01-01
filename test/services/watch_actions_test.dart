@@ -27,6 +27,7 @@ import 'package:pleya/providers/download_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/offline_mode_provider.dart';
 import 'package:pleya/providers/offline_watch_provider.dart';
+import 'package:pleya/providers/watch_state_store.dart';
 import 'package:pleya/screens/tv/tv_unified_context_actions.dart';
 import 'package:pleya/screens/tv/tv_unified_context_menu.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
@@ -48,6 +49,7 @@ import 'package:pleya/utils/watch_state_notifier.dart';
 import 'package:provider/provider.dart';
 
 import '../pleya_server/pleya_fake_server.dart';
+import '../test_helpers/mirror_server.dart';
 import '../test_helpers/prefs.dart';
 
 /// Watch-state marks must survive their own server being unreachable, and that
@@ -150,6 +152,20 @@ class _HealthyClient implements MediaServerClient {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _ReadingShow extends _HealthyClient {
+  _ReadingShow(super.id, {required super.seasons, required super.episodes});
+
+  late final reading = Completer<void>();
+  late final resume = Completer<void>();
+
+  @override
+  Future<List<MediaItem>> fetchPlayableDescendants(String parentId) async {
+    if (!reading.isCompleted) reading.complete();
+    await resume.future;
+    return super.fetchPlayableDescendants(parentId);
+  }
+}
+
 /// Answers, and refuses every write.
 class _RefusingClient extends _HealthyClient {
   _RefusingClient(super.id, {Object? failure}) : _failure = failure ?? Exception('server hiccup');
@@ -219,16 +235,71 @@ class _SwitchesThenFails extends _HealthyClient {
   }
 }
 
+class _SeasonPlex extends MirrorServer {
+  _SeasonPlex({super.backend}) : super('b');
+
+  final reads = <String>[];
+  final sent = Completer<void>();
+  final answer = Completer<void>();
+
+  @override
+  Future<List<MediaItem>> fetchPlayableDescendants(String parentId) async {
+    reads.add(token);
+    return [
+      for (final id in ['ep-1', 'ep-2']) _itemOn('b', id).copyWith(kind: MediaKind.episode, parentId: parentId),
+    ];
+  }
+
+  @override
+  Future<void> markWatched(MediaItem item) async {
+    await super.markWatched(item);
+    sent.complete();
+    await answer.future;
+  }
+}
+
+class _ReadingSeason extends _SeasonPlex {
+  final reading = Completer<void>();
+  final resume = Completer<void>();
+
+  @override
+  Future<List<MediaItem>> fetchPlayableDescendants(String parentId) async {
+    reading.complete();
+    await resume.future;
+    return super.fetchPlayableDescendants(parentId);
+  }
+}
+
+class _ReadingEpisode extends _SeasonPlex {
+  final reading = Completer<void>();
+  final resume = Completer<void>();
+
+  @override
+  Future<MediaItem> fetchItem(String id) async {
+    reading.complete();
+    await resume.future;
+    return _itemOn('b', id).copyWith(kind: MediaKind.episode, parentId: 'season');
+  }
+
+  @override
+  Future<MediaItem> readCopyState(String id) => fetchItem(id);
+}
+
 /// Takes a write and does not answer until told to.
 class _HungClient extends _HealthyClient {
   _HungClient(super.id);
 
   /// Made inside `runAsync`: a future from the fake zone never hears its
   /// completion out there.
+  late final sent = Completer<void>();
   late Completer<void> answer;
 
   @override
-  Future<void> markWatched(MediaItem item) => answer.future;
+  Future<void> markWatched(MediaItem item) {
+    writes.add((itemId: item.id, watched: true));
+    sent.complete();
+    return answer.future;
+  }
 }
 
 /// A watched mark goes out, hangs, and comes back as a server error once told.
@@ -350,7 +421,12 @@ void main() {
 
   /// Pumps the provider tree `WatchActions` reads from and hands back a context
   /// inside it.
-  Future<BuildContext> pumpTree(WidgetTester tester) async {
+  Future<BuildContext> pumpTree(
+    WidgetTester tester, {
+    _Profiles? profiles,
+    WatchStateStore? store,
+    WidgetBuilder? build,
+  }) async {
     multiServer = MultiServerProvider(serverManager, DataAggregationService(serverManager));
     offlineMode = OfflineModeProvider(serverManager, multiServerProvider: multiServer);
 
@@ -358,6 +434,8 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          if (profiles != null) ChangeNotifierProvider<ActiveProfileProvider>.value(value: profiles),
+          if (store != null) ChangeNotifierProvider.value(value: store),
           ChangeNotifierProvider<MultiServerProvider>.value(value: multiServer),
           ChangeNotifierProvider<OfflineModeProvider>.value(value: offlineMode),
           ChangeNotifierProvider<OfflineWatchProvider>.value(value: offlineWatch),
@@ -366,7 +444,7 @@ void main() {
           home: Builder(
             builder: (context) {
               ctx = context;
-              return const SizedBox.shrink();
+              return build?.call(context) ?? const SizedBox.shrink();
             },
           ),
         ),
@@ -873,6 +951,398 @@ void main() {
       expect(await tester.runAsync(() => db.getLatestWatchAction('b:dune')), isNull);
     });
 
+    for (final kind in [MediaKind.movie, MediaKind.episode]) {
+      for (final replaced in [false, true]) {
+        testWidgets('online ${kind.id} success clears only the original offline mark (replaced: $replaced)', (
+          tester,
+        ) async {
+          final ctx = await pumpTree(tester);
+          await tester.runAsync(() async {
+            final server = _SeasonPlex();
+            serverManager.debugRegisterClientForTesting(server);
+            syncService.setActiveProfileId('adult');
+            final item = mirrorFilm('b').copyWith(kind: kind);
+            expect(
+              await WatchActions.setWatched(ctx, item, watched: false, offline: true),
+              WatchMarkOutcome.queuedOffline,
+            );
+            await WatchActions.copiesReached();
+            final original = (await db.getPendingWatchActions()).single;
+            expect(original.actionType, 'unwatched');
+            final writing = WatchActions.setWatched(ctx, item, watched: true, offline: false);
+            await server.sent.future;
+            if (replaced) await syncService.queueMarkUnwatched(serverId: server.serverId, itemId: item.id);
+            final pending = (await db.getPendingWatchActions()).single;
+            expect(pending.id != original.id, replaced);
+            server.answer.complete();
+            expect(await writing, WatchMarkOutcome.marked);
+            await WatchActions.copiesReached();
+            expect(await db.getPendingWatchActions(), [if (replaced) pending]);
+            if (!replaced) await syncService.syncPendingItems();
+            expect(server.watched, [item.id]);
+            expect(server.unwatched, isEmpty);
+          });
+        });
+      }
+
+      testWidgets('a late ${kind.id} success keeps newer and other-account copy marks', (tester) async {
+        final ctx = await pumpTree(tester);
+        await tester.runAsync(() async {
+          final server = _SeasonPlex();
+          serverManager.debugRegisterClientForTesting(server);
+          syncService.setActiveProfileId('adult');
+          final item = _itemOn('b', 'one').copyWith(kind: kind);
+          Future<void> hold(String profile, {String? scope, bool watched = true}) => db.insertWatchAction(
+            profileId: profile,
+            serverId: server.serverId,
+            clientScopeId: scope,
+            ratingKey: item.id,
+            actionType: watched ? 'mirroredWatched' : 'mirroredUnwatched',
+          );
+          await hold('kid');
+          await hold('adult', scope: 'b/other');
+          await hold('adult');
+          final writing = kind == MediaKind.movie
+              ? WatchActions.setWatched(ctx, item, watched: true, offline: false)
+              : WatchCopyWriter(serverManager, offlineWatch, null).write(item, watched: true);
+          await server.sent.future;
+          await hold('adult', watched: false);
+          final pending = await db.getPendingWatchActions();
+          expect(pending, hasLength(3));
+          server.answer.complete();
+          expect(await writing, kind == MediaKind.movie ? WatchMarkOutcome.marked : WatchCopyOutcome.written);
+          await WatchActions.copiesReached();
+          expect(await db.getPendingWatchActions(), pending);
+          expect(server.reads, isEmpty);
+        });
+      });
+    }
+
+    testWidgets('a late mark keeps mirrored progress updated in place', (tester) async {
+      await pumpTree(tester);
+      await tester.runAsync(() async {
+        final server = _SeasonPlex();
+        serverManager.debugRegisterClientForTesting(server);
+        Future<void> progress(int offset) => db.upsertProgressAction(
+          serverId: server.serverId,
+          ratingKey: 'one',
+          viewOffset: offset,
+          duration: mirrorHour,
+          shouldMarkWatched: false,
+          actionType: OfflineActionType.mirroredProgress,
+        );
+        await progress(1000);
+        final original = (await db.getPendingWatchActions()).single;
+        final writing = WatchCopyWriter(serverManager, offlineWatch, null).write(_itemOn('b', 'one'), watched: true);
+        await server.sent.future;
+        await progress(2000);
+        server.answer.complete();
+        expect(await writing, WatchCopyOutcome.written);
+        final latest = (await db.getPendingWatchActions()).single;
+        expect(latest.id, original.id);
+        expect(latest.updatedAt, greaterThan(original.updatedAt));
+        expect(latest.viewOffset, 2000);
+      });
+    });
+
+    for (final mirrored in [false, true]) {
+      testWidgets('season success cancels an episode still reading metadata (mirrored: $mirrored)', (tester) async {
+        await pumpTree(tester);
+        await tester.runAsync(() async {
+          final server = _ReadingEpisode();
+          serverManager.debugRegisterClientForTesting(server);
+          syncService.setActiveProfileId('adult');
+          if (mirrored) {
+            await syncService.queueCopyMark(
+              serverId: server.serverId,
+              itemId: 'ep-1',
+              watched: false,
+              profileId: 'adult',
+            );
+          } else {
+            await syncService.queueMarkUnwatched(serverId: server.serverId, itemId: 'ep-1');
+          }
+          final syncing = syncService.syncPendingItems();
+          await server.reading.future;
+          final season = _itemOn('b', 'season').copyWith(kind: MediaKind.season);
+          server.answer.complete();
+          final result = await WatchCopyWriter(serverManager, offlineWatch, null).write(season, watched: true);
+          server.resume.complete();
+          await syncing;
+
+          expect(result, WatchCopyOutcome.written);
+          expect(server.watched, ['season']);
+          expect(server.unwatched, isEmpty);
+          expect(await db.getPendingWatchActions(), isEmpty);
+        });
+      });
+    }
+
+    for (final direct in [true, false]) {
+      final show = _itemOn('b', 'show').copyWith(kind: MediaKind.show);
+      final season = _itemOn('b', 'season').copyWith(kind: MediaKind.season, parentId: show.id);
+      final episode = _itemOn(
+        'b',
+        'ep-1',
+      ).copyWith(kind: MediaKind.episode, parentId: season.id, grandparentId: show.id);
+
+      testWidgets('a newer show mark wins while the season reads the held show row (direct: $direct)', (tester) async {
+        final ctx = await pumpTree(tester);
+        await tester.runAsync(() async {
+          final server = _ReadingSeason()..answer.complete();
+          serverManager.debugRegisterClientForTesting(server);
+          await syncService.queueMarkUnwatched(serverId: server.serverId, itemId: show.id);
+          expect((await db.getPendingWatchActions()).single.ratingKey, show.id);
+          final writing = direct
+              ? WatchActions.setWatched(ctx, season, watched: true, offline: false)
+              : WatchCopyWriter(serverManager, offlineWatch, null).write(season, watched: true);
+          await server.reading.future;
+          // Only the season needs enumeration. The show can finish and clear its row first.
+          expect(await WatchActions.setWatched(ctx, show, watched: false, offline: false), WatchMarkOutcome.marked);
+          expect(server.unwatched, [show.id]);
+          expect(await db.getPendingWatchActions(), isEmpty);
+          server.resume.complete();
+          expect(await writing, direct ? WatchMarkOutcome.skipped : WatchCopyOutcome.skipped);
+          await WatchActions.copiesReached();
+          expect(server.watched, isEmpty);
+          expect(await db.getPendingWatchActions(), isEmpty);
+        });
+      });
+
+      final noSeason = episode.copyWith(parentId: null);
+      MediaItem local(MediaItem item) => MediaItem(
+        id: item.id,
+        backend: MediaBackend.local,
+        kind: item.kind,
+        serverId: item.serverId,
+        parentId: item.parentId,
+        grandparentId: item.grandparentId,
+      );
+
+      for (final (label, older, newer, skip) in [
+        ('episode then season', episode, season, true),
+        ('episode then show', episode, show, true),
+        ('season with grandparent then show', season.copyWith(parentId: null, grandparentId: show.id), show, true),
+        ('unknown show', season.copyWith(parentId: null), show, true),
+        ('unknown season', noSeason, season, true),
+        ('show as episode parent', episode.copyWith(parentId: show.id), season, true),
+        ('unknown episode ancestry', noSeason.copyWith(grandparentId: null), show, true),
+        ('unknown season and no series on newer season', noSeason, season.copyWith(parentId: null), true),
+        ('different season', episode, season.copyWith(id: 'other-season'), false),
+        ('different series', noSeason, season.copyWith(parentId: 'other-show'), false),
+        ('different show', season, show.copyWith(id: 'other-show'), false),
+        ('different server', episode, show.copyWith(serverId: 'a'), false),
+        ('different server with missing season', noSeason, season.copyWith(serverId: 'a'), false),
+        ('local season then show', local(season), local(show), false),
+        ('local episode then season', local(episode), local(season), false),
+      ]) {
+        testWidgets('newer mark during queue read: $label (direct: $direct)', (tester) async {
+          final store = WatchStateStore();
+          addTearDown(store.dispose);
+          final ctx = await pumpTree(tester, store: store);
+          await tester.runAsync(() async {
+            final server = MirrorServer('b', backend: older.backend);
+            serverManager.debugRegisterClientForTesting(server);
+            final target = newer.serverId == older.serverId ? server : MirrorServer('a');
+            if (target != server) serverManager.debugRegisterClientForTesting(target);
+            final writing = direct
+                ? WatchActions.setWatched(ctx, older, watched: true, offline: false)
+                : WatchCopyWriter(serverManager, offlineWatch, null).write(older, watched: true);
+            // Both paths stamp synchronously before the first database read returns.
+            expect(await WatchActions.setWatched(ctx, newer, watched: false, offline: false), WatchMarkOutcome.marked);
+            if (skip) {
+              expect(await writing, direct ? WatchMarkOutcome.skipped : WatchCopyOutcome.skipped);
+            } else {
+              expect(await writing, direct ? WatchMarkOutcome.marked : WatchCopyOutcome.written);
+            }
+            await WatchActions.copiesReached();
+            expect(server.watched, [if (!skip) older.id]);
+            expect(target.unwatched, [newer.id]);
+            expect(await db.getPendingWatchActions(), isEmpty);
+          });
+          await tester.pump();
+          expect(store.patchForItem(newer)?.isWatched, isFalse);
+          expect(store.apply(older).isWatched, !skip);
+        });
+      }
+    }
+
+    for (final direct in [true, false]) {
+      for (final (lookup, episodeId, parentId, fails) in [
+        ('season enumeration', 'ep-1', 'season', false),
+        ('failed season enumeration', 'ep-1', 'season', true),
+        ('partial season enumeration', 'ep-3', 'season', false),
+        ('partial enumeration without ancestry', 'ep-3', null, false),
+      ]) {
+        testWidgets('a newer episode mark wins during $lookup (direct: $direct)', (tester) async {
+          final store = WatchStateStore();
+          addTearDown(store.dispose);
+          final ctx = await pumpTree(tester, store: store);
+          final season = _itemOn('b', 'season').copyWith(kind: MediaKind.season);
+          final episode = _itemOn('b', episodeId).copyWith(kind: MediaKind.episode, parentId: parentId);
+          await tester.runAsync(() async {
+            final server = _ReadingSeason()..answer.complete();
+            serverManager.debugRegisterClientForTesting(server);
+            // A different episode triggers enumeration. The newer choice has no queue row.
+            await syncService.queueMarkUnwatched(serverId: server.serverId, itemId: 'ep-2');
+            final pending = await db.getPendingWatchActions();
+            final writing = direct
+                ? WatchActions.setWatched(ctx, season, watched: true, offline: false)
+                : WatchCopyWriter(serverManager, offlineWatch, null).write(season, watched: true);
+            await server.reading.future;
+            expect(
+              await WatchActions.setWatched(ctx, episode, watched: false, offline: false),
+              WatchMarkOutcome.marked,
+            );
+            expect(server.unwatched, [episode.id]);
+            if (fails) {
+              server.resume.completeError(StateError('lookup failed'));
+            } else {
+              server.resume.complete();
+            }
+            expect(await writing, direct ? WatchMarkOutcome.skipped : WatchCopyOutcome.skipped);
+            await WatchActions.copiesReached();
+            expect(server.watched, isEmpty);
+            expect(await db.getPendingWatchActions(), pending);
+          });
+          await tester.pump();
+          expect(store.patchForItem(season), isNull);
+          expect(store.patchForItem(episode)?.isWatched, isFalse);
+        });
+      }
+
+      for (final (kind, backend) in [
+        (MediaKind.season, MediaBackend.plex),
+        (MediaKind.show, MediaBackend.plex),
+        (MediaKind.season, MediaBackend.local),
+      ]) {
+        testWidgets('empty queue read with a newer episode (${kind.id}, ${backend.id}, direct: $direct)', (
+          tester,
+        ) async {
+          final ctx = await pumpTree(tester);
+          await tester.runAsync(() async {
+            final server = _SeasonPlex(backend: backend)..answer.complete();
+            serverManager.debugRegisterClientForTesting(server);
+            final container = MediaItem(id: kind.id, backend: backend, kind: kind, serverId: 'b');
+            final episode = MediaItem(
+              id: 'ep-1',
+              backend: backend,
+              kind: MediaKind.episode,
+              serverId: 'b',
+              parentId: 'season',
+              grandparentId: 'show',
+            );
+            expect(await db.getPendingWatchActions(), isEmpty);
+            final writing = direct
+                ? WatchActions.setWatched(ctx, container, watched: true, offline: false)
+                : WatchCopyWriter(serverManager, offlineWatch, null).write(container, watched: true);
+            // Stamp the episode synchronously, before the database can answer.
+            expect(
+              await WatchActions.setWatched(ctx, episode, watched: false, offline: false),
+              WatchMarkOutcome.marked,
+            );
+            if (backend == MediaBackend.local) {
+              expect(await writing, direct ? WatchMarkOutcome.marked : WatchCopyOutcome.written);
+              expect(server.watched, [container.id]);
+            } else {
+              expect(await writing, direct ? WatchMarkOutcome.skipped : WatchCopyOutcome.skipped);
+              expect(server.watched, isEmpty);
+            }
+            await WatchActions.copiesReached();
+            expect(server.reads, isEmpty);
+            expect(server.unwatched, [episode.id]);
+            expect(await db.getPendingWatchActions(), isEmpty);
+          });
+        });
+      }
+
+      for (final unrelated in [false, true]) {
+        testWidgets('failed lookup still marks a season (direct: $direct, unrelated episode: $unrelated)', (
+          tester,
+        ) async {
+          final ctx = await pumpTree(tester);
+          await tester.runAsync(() async {
+            final server = _ReadingSeason()..answer.complete();
+            serverManager.debugRegisterClientForTesting(server);
+            final season = _itemOn('b', 'season').copyWith(kind: MediaKind.season);
+            await syncService.queueMarkUnwatched(serverId: server.serverId, itemId: 'ep-2');
+            final pending = (await db.getPendingWatchActions()).single;
+            await syncService.queueMarkUnwatched(serverId: server.serverId, itemId: season.id);
+            final writing = direct
+                ? WatchActions.setWatched(ctx, season, watched: true, offline: false)
+                : WatchCopyWriter(serverManager, offlineWatch, null).write(season, watched: true);
+            await server.reading.future;
+            if (unrelated) {
+              final other = _itemOn('b', 'other-ep').copyWith(kind: MediaKind.episode, parentId: 'other-season');
+              expect(
+                await WatchActions.setWatched(ctx, other, watched: false, offline: false),
+                WatchMarkOutcome.marked,
+              );
+            }
+            server.resume.completeError(StateError('lookup failed'));
+            expect(await writing, direct ? WatchMarkOutcome.marked : WatchCopyOutcome.written);
+            await WatchActions.copiesReached();
+            expect(server.watched, [season.id]);
+            expect(server.unwatched, [if (unrelated) 'other-ep']);
+            expect(await db.getPendingWatchActions(), [pending]);
+          });
+        });
+      }
+    }
+
+    for (final kind in [MediaKind.season, MediaKind.show]) {
+      testWidgets('local folder and Pleya Share keep ordinary episode marks under a ${kind.id}', (tester) async {
+        final ctx = await pumpTree(tester);
+        await tester.runAsync(() async {
+          final server = _SeasonPlex(backend: MediaBackend.local)..answer.complete();
+          serverManager.debugRegisterClientForTesting(server);
+          final item = MediaItem(id: 'container', backend: server.backend, kind: kind, serverId: 'b');
+          await syncService.queueMarkWatched(serverId: server.serverId, itemId: 'ep-1');
+          final ordinary = (await db.getPendingWatchActions()).single;
+          await syncService.queueMarkUnwatched(serverId: server.serverId, itemId: item.id);
+          await syncService.queueCopyMark(serverId: server.serverId, itemId: 'ep-2', watched: false, profileId: null);
+          expect(await db.getPendingWatchActions(), hasLength(3));
+          expect(await WatchActions.setWatched(ctx, item, watched: true, offline: false), WatchMarkOutcome.marked);
+          await WatchActions.copiesReached();
+          expect(server.watched, [item.id]);
+          expect(await db.getPendingWatchActions(), [ordinary]);
+        });
+      });
+    }
+
+    testWidgets('season success removes only known unchanged ordinary episode marks in scope', (tester) async {
+      await pumpTree(tester);
+      await tester.runAsync(() async {
+        final server = _SeasonPlex();
+        serverManager.debugRegisterClientForTesting(server);
+        syncService.setActiveProfileId('adult');
+        Future<void> hold(String id, {String profile = 'adult', String? scope, String action = 'unwatched'}) =>
+            db.insertWatchAction(
+              profileId: profile,
+              serverId: server.serverId,
+              clientScopeId: scope,
+              ratingKey: id,
+              actionType: action,
+            );
+        await hold('ep-1', profile: 'kid');
+        await hold('ep-1', scope: 'b/other');
+        await hold('unknown');
+        await hold('ep-1');
+        await hold('ep-2', action: 'watched');
+        final season = _itemOn('b', 'season').copyWith(kind: MediaKind.season);
+        final writing = WatchCopyWriter(serverManager, offlineWatch, null).write(season, watched: true);
+        await server.sent.future;
+        await hold('ep-2');
+        final pending = await db.getPendingWatchActions();
+        final stale = pending.singleWhere(
+          (r) => r.ratingKey == 'ep-1' && r.profileId == 'adult' && r.clientScopeId == null,
+        );
+        server.answer.complete();
+        expect(await writing, WatchCopyOutcome.written);
+        expect(await db.getPendingWatchActions(), pending.where((r) => r.id != stale.id));
+      });
+    });
+
     testWidgets('a mark on a season clears what waits for its episodes', (tester) async {
       await pumpTree(tester);
       final season = MediaItem(id: 'season', backend: MediaBackend.plex, kind: MediaKind.season, serverId: 'b');
@@ -900,6 +1370,71 @@ void main() {
 
       expect(await tester.runAsync(() => db.getLatestWatchAction('b:ep-3')), isNull);
       expect(await tester.runAsync(() => db.getLatestWatchAction('b:elsewhere')), isNotNull);
+    });
+
+    for (final direct in [true, false]) {
+      testWidgets('season success after switching profiles supersedes only the original episodes (direct: $direct)', (
+        tester,
+      ) async {
+        final ctx = await pumpTree(tester);
+        final season = MediaItem(id: 'season', backend: MediaBackend.plex, kind: MediaKind.season, serverId: 'b');
+        final events = <WatchStateEvent>[];
+        final subscription = WatchStateNotifier().forServer(ServerId('b')).listen(events.add);
+        addTearDown(subscription.cancel);
+        await tester.runAsync(() async {
+          final server = _SeasonPlex();
+          serverManager.debugRegisterClientForTesting(server);
+          Future<void> hold(String id) async {
+            await syncService.queueCopyMark(
+              serverId: server.serverId,
+              itemId: id,
+              watched: false,
+              profileId: syncService.activeProfileId,
+            );
+          }
+
+          syncService.setActiveProfileId('kid');
+          await hold('ep-1');
+          final kid = (await db.getPendingWatchActions(profileId: 'kid')).single;
+          syncService.setActiveProfileId('adult');
+          await hold('ep-1');
+          await hold('ep-2');
+          final writing = direct
+              ? WatchActions.setWatched(ctx, season, watched: true, offline: false)
+              : WatchCopyWriter(serverManager, offlineWatch, null).write(season, watched: true);
+          await server.sent.future;
+          server.token = 'kid';
+          syncService.setActiveProfileId('kid');
+          server.answer.complete();
+          expect(await writing, direct ? WatchMarkOutcome.skipped : WatchCopyOutcome.skipped);
+          expect(await db.getPendingWatchActions(), [kid]);
+          expect(server.reads, ['adult']);
+
+          server.token = 'adult';
+          syncService.setActiveProfileId('adult');
+          await syncService.syncPendingItems();
+          expect(server.tokens, ['adult']);
+          expect(server.watched, ['season']);
+          expect(server.unwatched, isEmpty);
+        });
+        await tester.pump();
+        expect(events, isEmpty);
+      });
+    }
+
+    testWidgets('a rejected season mark keeps the older episode intent', (tester) async {
+      final ctx = await pumpTree(tester);
+      final season = MediaItem(id: 'season', backend: MediaBackend.plex, kind: MediaKind.season, serverId: 'b');
+      final server = _PartlyFailing('b', {'season': StateError('refused')}, episodes: [_itemOn('b', 'ep-1')]);
+      serverManager.debugRegisterClientForTesting(server);
+      syncService.setActiveProfileId('adult');
+      await tester.runAsync(() async {
+        await syncService.queueCopyMark(serverId: server.serverId, itemId: 'ep-1', watched: false, profileId: 'adult');
+        final pending = await db.getPendingWatchActions();
+        expect(pending, hasLength(1));
+        await expectLater(WatchActions.setWatched(ctx, season, watched: true, offline: false), throwsStateError);
+        expect(await db.getPendingWatchActions(), pending);
+      });
     });
 
     testWidgets('a rejected token gets no row either: it would replay under the next login', (tester) async {
@@ -953,8 +1488,8 @@ void main() {
       ('a 409', 409, 'conflict'),
     ];
 
-    Future<void> connect({(int, String)? failingRefresh}) async {
-      server = PleyaFakeServer(watchState: true, watchStateOwnership: true);
+    Future<void> connect({(int, String)? failingRefresh, bool watchState = true}) async {
+      server = PleyaFakeServer(watchState: watchState, watchStateOwnership: watchState);
       server.addLibrary(id: 'lib-films', title: 'Films', kind: 'movies');
       server.addItem(id: 'movie-1', kind: 'movie', title: 'Dune', libraryId: 'lib-films', durationMs: 6720000);
       pleya = failingRefresh == null
@@ -1007,6 +1542,54 @@ void main() {
       );
       await WatchActions.copiesReached();
     }
+
+    testWidgets('without watch_state neither a direct mark nor a copy announces success', (tester) async {
+      final ctx = await pumpTree(tester);
+      final events = <WatchStateEvent>[];
+      final subscription = WatchStateNotifier().stream.listen(events.add);
+      addTearDown(subscription.cancel);
+      await tester.runAsync(() async {
+        await connect(watchState: false);
+        final writer = WatchCopyWriter.of(ctx);
+        for (final watched in [true, false]) {
+          expect(await WatchActions.setWatched(ctx, copy(), watched: watched), WatchMarkOutcome.skipped);
+          expect(await writer.write(copy(), watched: watched), WatchCopyOutcome.skipped);
+        }
+        var changed = false;
+        for (final availability in [SourceAvailability.online, SourceAvailability.offline]) {
+          await runUnifiedGroupAction(
+            ctx,
+            action: UnifiedGroupAction.markWatched,
+            group: groupOf([copy()]),
+            availabilityFor: (_) => availability,
+            onChanged: () => changed = true,
+          );
+        }
+        expect(changed, isFalse);
+        expect(await row(), isNull);
+        expect(server.watchEvents, isEmpty);
+      });
+      await tester.pump();
+      expect(events, isEmpty);
+    });
+
+    testWidgets('a supported membership still reports beside a server without watch_state', (tester) async {
+      final other = _HealthyClient('b');
+      serverManager.debugRegisterClientForTesting(other);
+      final ctx = await pumpTree(tester);
+      final events = <WatchStateEvent>[];
+      final subscription = WatchStateNotifier().stream.listen(events.add);
+      addTearDown(subscription.cancel);
+      await tester.runAsync(() async {
+        await connect(watchState: false);
+        await markGroup(ctx, [copy(), _itemOn('b', 'movie-1')]);
+        expect(await row(), isNull);
+      });
+      await tester.pump();
+      expect(other.writes, [(itemId: 'movie-1', watched: true)]);
+      expect(events.single.globalKey, 'b:movie-1');
+      expect(events.single.isCopy, isFalse);
+    });
 
     for (final (name, status, code) in failedRounds) {
       testWidgets('$name on the token round keeps a direct mark: the write never went out', (tester) async {
@@ -1117,6 +1700,59 @@ void main() {
       expect({for (final e in events) e.globalKey: e.isCopy}, {'a:dune': false, 'b:dune': true});
     });
 
+    for (final mirror in [true, false]) {
+      testWidgets('a late success cannot undo a confirmed correction (mirror: $mirror)', (tester) async {
+        final a = _HealthyClient('a');
+        final b = _HungClient('b');
+        serverManager
+          ..debugRegisterClientForTesting(a)
+          ..debugRegisterClientForTesting(b);
+        final group = groupOf([if (mirror) _itemOn('a', 'dune'), _itemOn('b', 'dune')]);
+        final store = WatchStateStore();
+        addTearDown(store.dispose);
+        late UnifiedMediaGroup displayed;
+        final ctx = await pumpTree(
+          tester,
+          store: store,
+          build: (context) {
+            displayed = context.withFreshWatchStateGroup(group);
+            return const SizedBox.shrink();
+          },
+        );
+        Future<void> mark(UnifiedGroupAction action) =>
+            runUnifiedGroupAction(ctx, action: action, group: group, availabilityFor: (_) => SourceAvailability.online);
+
+        late Future<void> older;
+        await tester.runAsync(() async {
+          b.answer = Completer<void>();
+          older = mark(UnifiedGroupAction.markWatched);
+          await b.sent.future;
+          await mark(UnifiedGroupAction.markUnwatched);
+          await WatchActions.copiesReached();
+        });
+        await tester.pumpAndSettle();
+        // Both writes landed in order. Only the first response is still pending.
+        for (final server in [if (mirror) a, b]) {
+          expect(server.writes, [(itemId: 'dune', watched: true), (itemId: 'dune', watched: false)]);
+        }
+        if (mirror) expect(store.patchForGlobalKey('a:dune')?.isWatched, isFalse);
+        expect(store.patchForGlobalKey('b:dune')?.isWatched, isFalse);
+        expect(displayed.watchState.isWatched, isFalse);
+        final confirmed = store.revision;
+
+        await tester.runAsync(() async {
+          b.answer.complete();
+          await older;
+          await WatchActions.copiesReached();
+        });
+        await tester.pumpAndSettle();
+        expect(displayed.watchState.isWatched, isFalse);
+        expect(ctx.readFreshWatchStateGroup(group).watchState.isWatched, isFalse);
+        expect(store.patchForGlobalKey('b:dune')?.isWatched, isFalse);
+        expect(store.revision, confirmed);
+      });
+    }
+
     testWidgets('a series only reaches the seasons both servers hold', (tester) async {
       MediaItem show(String server) =>
           MediaItem(id: 'show', backend: MediaBackend.plex, kind: MediaKind.show, title: 'Dune', serverId: server);
@@ -1157,6 +1793,121 @@ void main() {
       expect(first.writes, [(itemId: 'show', watched: true)]);
       expect(second.writes.map((w) => w.itemId), ['season-1', 'season-2']);
     });
+
+    for (final (label, correctB, deferB) in [
+      ('both servers', true, false),
+      ('only A', false, false),
+      ('only A with B deferred', false, true),
+    ]) {
+      testWidgets('a newer episode on $label cancels the entire pending series action', (tester) async {
+        MediaItem show(String server) => _itemOn(server, 'show').copyWith(kind: MediaKind.show);
+        MediaItem season(String server, int n) =>
+            _itemOn(server, 'season-$n').copyWith(kind: MediaKind.season, parentId: 'show', index: n);
+        MediaItem episode(String server, int n) => _itemOn(
+          server,
+          'ep-$n',
+        ).copyWith(kind: MediaKind.episode, parentId: 'season-$n', grandparentId: 'show', parentIndex: n, index: 1);
+        final a = _ReadingShow(
+          'a',
+          seasons: [season('a', 1), season('a', 2)],
+          episodes: [episode('a', 1), episode('a', 2)],
+        );
+        final b = _HealthyClient(
+          'b',
+          seasons: [for (var n = 0; n <= 3; n++) season('b', n)],
+          episodes: [for (var n = 0; n <= 3; n++) episode('b', n)],
+        );
+        serverManager
+          ..debugRegisterClientForTesting(a)
+          ..debugRegisterClientForTesting(b, online: !deferB);
+        final ctx = await pumpTree(tester);
+        await tester.runAsync(() async {
+          await syncService.queueMarkUnwatched(serverId: a.serverId, itemId: 'ep-2');
+          final pending = await db.getPendingWatchActions();
+          expect(pending, hasLength(1));
+          var changed = false;
+          final older = runUnifiedGroupAction(
+            ctx,
+            action: UnifiedGroupAction.markWatched,
+            group: groupOf([show('a'), show('b')]),
+            availabilityFor: (s) =>
+                deferB && s.serverId == b.serverId ? SourceAvailability.offline : SourceAvailability.online,
+            onChanged: () => changed = true,
+          );
+          await a.reading.future;
+          for (final server in ['a', if (correctB) 'b']) {
+            expect(await WatchActions.setWatched(ctx, episode(server, 1), watched: false), WatchMarkOutcome.marked);
+          }
+          await WatchActions.copiesReached();
+          a.resume.complete();
+          await older;
+          await WatchActions.copiesReached();
+          expect(a.writes, [(itemId: 'ep-1', watched: false)]);
+          expect(b.writes, [if (correctB) (itemId: 'ep-1', watched: false)]);
+          expect(await db.getPendingWatchActions(), pending);
+          expect(changed, isFalse);
+        });
+      });
+    }
+
+    testWidgets('a cancelled writer cannot restart the action as a primary or a copy', (tester) async {
+      final a = _HealthyClient('a');
+      final b = _HealthyClient('b');
+      serverManager
+        ..debugRegisterClientForTesting(a)
+        ..debugRegisterClientForTesting(b);
+      final ctx = await pumpTree(tester);
+      await tester.runAsync(() async {
+        final writer = WatchCopyWriter.of(ctx);
+        final show = _itemOn('a', 'show').copyWith(kind: MediaKind.show);
+        final other = _itemOn('b', 'show').copyWith(kind: MediaKind.show);
+        final older = WatchActions.setWatched(ctx, show, watched: true, copies: writer);
+        final episode = _itemOn('a', 'ep-1').copyWith(kind: MediaKind.episode, grandparentId: 'show');
+        expect(await WatchActions.setWatched(ctx, episode, watched: false), WatchMarkOutcome.marked);
+        expect(await older, WatchMarkOutcome.skipped);
+        expect(await WatchActions.setWatched(ctx, other, watched: true, copies: writer), WatchMarkOutcome.skipped);
+        expect(await writer.write(other, watched: true), WatchCopyOutcome.leftAlone);
+        await WatchActions.copiesReached();
+        expect(a.writes, [(itemId: 'ep-1', watched: false)]);
+        expect(b.writes, isEmpty);
+        expect(await db.getPendingWatchActions(), isEmpty);
+      });
+    });
+
+    for (final correction in [null, 'a', 'b']) {
+      testWidgets('fallback after refusal respects the original start (correction on $correction)', (tester) async {
+        final a = _HungClient('a');
+        final b = _HealthyClient('b');
+        serverManager
+          ..debugRegisterClientForTesting(a)
+          ..debugRegisterClientForTesting(b);
+        final ctx = await pumpTree(tester);
+        await tester.runAsync(() async {
+          a.answer = Completer<void>();
+          var changed = false;
+          final older = runUnifiedGroupAction(
+            ctx,
+            action: UnifiedGroupAction.markWatched,
+            group: groupOf([_itemOn('a', 'dune'), _itemOn('b', 'dune')]),
+            availabilityFor: (_) => SourceAvailability.online,
+            onChanged: () => changed = true,
+          );
+          await a.sent.future;
+          if (correction != null) {
+            expect(
+              await WatchActions.setWatched(ctx, _itemOn(correction, 'dune'), watched: false),
+              WatchMarkOutcome.marked,
+            );
+          }
+          a.answer.completeError(MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 403));
+          await older;
+          await WatchActions.copiesReached();
+          expect(b.writes, [if (correction != 'a') (itemId: 'dune', watched: correction == null)]);
+          expect(changed, correction == null);
+          expect(await db.getPendingWatchActions(), isEmpty);
+        });
+      });
+    }
 
     testWidgets('a season on a server that cannot be read is reported as missed, not left out', (tester) async {
       await pumpTree(tester);
@@ -1273,6 +2024,16 @@ void main() {
 
       testWidgets('leaves an episode alone that the viewer marked meanwhile', (tester) async {
         expect(await interrupted(tester, () => WatchMarkOrder.next('b:ep-3')), ['ep-1', 'ep-2', 'ep-4']);
+      });
+
+      testWidgets('a correction during the first response leaves the other episodes alone', (tester) async {
+        final store = WatchStateStore();
+        addTearDown(store.dispose);
+        final writes = await interrupted(tester, () => WatchMarkOrder.next('b:ep-1'));
+        await tester.pump();
+        expect(writes, ['ep-1', 'ep-2', 'ep-3', 'ep-4']);
+        expect(store.patchForGlobalKey('b:ep-1'), isNull);
+        expect(store.patchForGlobalKey('b:ep-4')?.isWatched, isTrue);
       });
 
       for (final key in ['a:season-1', 'a:show', 'b:season-1']) {
@@ -1705,6 +2466,185 @@ void main() {
       expect(second.writes, isEmpty);
     });
 
+    for (final fails in [false, true]) {
+      testWidgets('a late ${fails ? 503 : 200} after switching profiles cannot mark the new viewer', (tester) async {
+        final profiles = _Profiles('adult');
+        final store = WatchStateStore()..setActiveProfileId('adult');
+        addTearDown(store.dispose);
+        addTearDown(profiles.dispose);
+        syncService.setActiveProfileId('adult');
+        final pending = _HungClient('a');
+        serverManager.debugRegisterClientForTesting(pending);
+        final ctx = await pumpTree(tester, profiles: profiles, store: store);
+        final events = <WatchStateEvent>[];
+        final subscription = WatchStateNotifier().stream.listen(events.add);
+        addTearDown(subscription.cancel);
+        var changed = false;
+        await tester.runAsync(() async {
+          pending.answer = Completer<void>();
+          final marking = runUnifiedGroupAction(
+            ctx,
+            action: UnifiedGroupAction.markWatched,
+            group: groupOf([_itemOn('a', 'dune')]),
+            availabilityFor: (_) => SourceAvailability.online,
+            onChanged: () => changed = true,
+          );
+          await pending.sent.future;
+          expect(pending.writes, [(itemId: 'dune', watched: true)]);
+          profiles.id = 'kid';
+          syncService.setActiveProfileId('kid');
+          store.setActiveProfileId('kid');
+          if (fails) {
+            pending.answer.completeError(
+              MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 503),
+            );
+          } else {
+            pending.answer.complete();
+          }
+          await marking;
+          await WatchActions.copiesReached();
+          expect(await db.getPendingWatchActions(profileId: 'kid'), isEmpty);
+        });
+        await tester.pump();
+        expect(events, isEmpty);
+        expect(store.patchForGlobalKey('a:dune'), isNull);
+        expect(changed, isFalse);
+      });
+    }
+
+    testWidgets('a late 503 without a switch still holds the original mark for replay', (tester) async {
+      final pending = _HungClient('a');
+      serverManager.debugRegisterClientForTesting(pending);
+      syncService.setActiveProfileId('adult');
+      final ctx = await pumpTree(tester);
+      final events = <WatchStateEvent>[];
+      final subscription = WatchStateNotifier().stream.listen(events.add);
+      addTearDown(subscription.cancel);
+      await tester.runAsync(() async {
+        pending.answer = Completer<void>();
+        final marking = runUnifiedGroupAction(
+          ctx,
+          action: UnifiedGroupAction.markWatched,
+          group: groupOf([_itemOn('a', 'dune')]),
+          availabilityFor: (_) => SourceAvailability.online,
+        );
+        await pending.sent.future;
+        expect(pending.writes, [(itemId: 'dune', watched: true)]);
+        pending.answer.completeError(MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 503));
+        await marking;
+        final row = (await db.getPendingWatchActions()).single;
+        expect(row.profileId, 'adult');
+        expect(row.actionType, 'watched');
+      });
+      await tester.pump();
+      expect(events.single.globalKey, 'a:dune');
+      expect(events.single.isNowWatched, isTrue);
+    });
+
+    for (final queueSwitched in [true, false]) {
+      testWidgets('offline mark stays with its original viewer (queue switched: $queueSwitched)', (tester) async {
+        final profiles = _Profiles('adult');
+        addTearDown(profiles.dispose);
+        syncService.setActiveProfileId('adult');
+        final ctx = await pumpTree(tester, profiles: profiles);
+        final events = <WatchStateEvent>[];
+        final subscription = WatchStateNotifier().stream.listen(events.add);
+        addTearDown(subscription.cancel);
+        await tester.runAsync(() async {
+          final writing = WatchActions.setWatched(ctx, _itemOn('a', 'dune'), watched: false, offline: true);
+          profiles.id = 'kid';
+          if (queueSwitched) syncService.setActiveProfileId('kid');
+          expect(await writing, WatchMarkOutcome.skipped);
+          expect((await db.getPendingWatchActions(profileId: 'adult')).single.actionType, 'unwatched');
+          expect(await db.getPendingWatchActions(profileId: 'kid'), isEmpty);
+        });
+        await tester.pump();
+        expect(events, isEmpty);
+      });
+    }
+
+    Future<void> checkPartialRefusal(WidgetTester tester, {required int firstViewedAt}) async {
+      final a = _PartlyFailing('a', {});
+      serverManager
+        ..debugRegisterClientForTesting(a)
+        ..debugRegisterClientForTesting(_HealthyClient('b'));
+      final store = WatchStateStore(now: () => DateTime.utc(2027));
+      addTearDown(store.dispose);
+      final group = groupOf([
+        _itemOn('a', 'dune').copyWith(lastViewedAt: firstViewedAt, durationMs: mirrorHour),
+        _itemOn('b', 'dune').copyWith(lastViewedAt: 123, durationMs: mirrorHour),
+      ]);
+      late UnifiedMediaGroup displayed;
+      final ctx = await pumpTree(
+        tester,
+        store: store,
+        build: (context) {
+          displayed = context.withFreshWatchStateGroup(group);
+          return const SizedBox.shrink();
+        },
+      );
+      for (final watched in [true, false]) {
+        if (!watched) {
+          a.failures['dune'] = MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 403);
+        }
+        await tester.runAsync(() async {
+          await runUnifiedGroupAction(
+            ctx,
+            action: watched ? UnifiedGroupAction.markWatched : UnifiedGroupAction.markUnwatched,
+            group: group,
+            availabilityFor: (_) => SourceAvailability.online,
+          );
+          await WatchActions.copiesReached();
+        });
+        await tester.pumpAndSettle();
+        expect(displayed.itemOf('a:dune').isWatched, isTrue);
+        expect(displayed.itemOf('b:dune').isWatched, watched);
+        expect(displayed.watchState.isWatched, watched);
+        expect(ctx.readFreshWatchStateGroup(group).watchState.isWatched, watched);
+        if (!watched) expect(displayed.watchState.representativeSourceKey, 'b:dune');
+      }
+      // A repeated mark has the same value on A, but it is now newer than B.
+      WatchStateNotifier().notifyWatched(item: group.itemOf('a:dune'));
+      await tester.pumpAndSettle();
+      expect(displayed.itemOf('b:dune').isWatched, isFalse);
+      expect(displayed.watchState.isWatched, isTrue);
+      WatchStateNotifier().notifyProgress(item: group.itemOf('a:dune'), viewOffset: 60000, duration: mirrorHour);
+      await tester.pumpAndSettle();
+      expect(displayed.watchState.hasActiveProgress, isTrue);
+    }
+
+    testWidgets('the latest successful mark breaks a tie after a partial refusal', (tester) async {
+      await checkPartialRefusal(tester, firstViewedAt: 123);
+    });
+
+    testWidgets('a refused copy with a later snapshot cannot override the latest successful mark', (tester) async {
+      await checkPartialRefusal(tester, firstViewedAt: 1000);
+    });
+
+    testWidgets('only the successful membership reports a mark beside a denied copy', (tester) async {
+      final denied = MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 403);
+      serverManager
+        ..debugRegisterClientForTesting(_RefusingClient('a', failure: denied))
+        ..debugRegisterClientForTesting(_HealthyClient('b'));
+      final ctx = await pumpTree(tester);
+      final store = WatchStateStore();
+      addTearDown(store.dispose);
+      final group = groupOf([_itemOn('a', 'dune'), _itemOn('b', 'dune')]);
+      await tester.runAsync(() async {
+        await runUnifiedGroupAction(
+          ctx,
+          action: UnifiedGroupAction.markWatched,
+          group: group,
+          availabilityFor: (_) => SourceAvailability.online,
+        );
+        await WatchActions.copiesReached();
+      });
+      await tester.pump();
+      expect(store.patchForGlobalKey('a:dune'), isNull);
+      expect(store.patchForGlobalKey('b:dune')?.isWatched, isTrue);
+      expect(await tester.runAsync(() => db.getLatestWatchAction('a:dune')), isNull);
+    });
+
     testWidgets('a mark an own server refuses for now joins the queue', (tester) async {
       serverManager
         ..debugRegisterClientForTesting(_RefusingClient('a', failure: Exception('503')))
@@ -2005,7 +2945,12 @@ void main() {
 
       final ctx = await pumpTree(tester);
 
-      final outcome = await WatchActions.setWatched(ctx, _itemOn('a', 'i1'), watched: true, offline: true);
+      final store = WatchStateStore();
+      addTearDown(store.dispose);
+      final item = _itemOn('a', 'i1');
+      final outcome = await WatchActions.setWatched(ctx, item, watched: true, offline: true);
+      await tester.pump();
+      expect(store.apply(item).isWatched, isTrue);
 
       expect(outcome, WatchMarkOutcome.queuedOffline);
       expect(await syncService.getPendingSyncCount(), 1);

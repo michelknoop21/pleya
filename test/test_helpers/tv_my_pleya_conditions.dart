@@ -72,8 +72,7 @@ class StockedWatchlistDouble extends WatchlistProvider {
   StockedWatchlistDouble({this.railEntries = const []})
     : super(snapshots: WatchlistSnapshotStore(cache: _UnusedCache()));
 
-  /// What the Mijn Pleya rail shows, newest first. None of them resolves to a
-  /// server item, so every poster opens the full kijklijst.
+  /// What the Mijn Pleya rail shows, newest first.
   final List<WatchlistEntry> railEntries;
 
   @override
@@ -83,7 +82,7 @@ class StockedWatchlistDouble extends WatchlistProvider {
   List<WatchlistEntry> get entriesByRecentlyAdded => railEntries;
 
   @override
-  bool isPlayable(WatchlistEntry entry) => false;
+  bool isPlayable(WatchlistEntry entry) => entry.lastKnownMatch != null;
 }
 
 final _scope = WatchlistScopeId(profileId: 'p1', backend: MediaBackend.plex, accountId: 'a', userId: 'u');

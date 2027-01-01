@@ -26,6 +26,7 @@ import '../../media/unified/unified_media_group.dart';
 import '../../media/unified/unified_media_source.dart';
 import '../../media/unified/unified_route_context.dart';
 import '../../providers/offline_mode_provider.dart';
+import '../../providers/watch_state_store.dart';
 import '../../providers/watchlist_provider.dart';
 import '../../providers/watchlist_store.dart';
 import '../../screens/tv/tv_unified_context_actions.dart';
@@ -48,20 +49,12 @@ Future<void> showMobileUnifiedContextMenu(
   VoidCallback? onChanged,
 }) async {
   final representative = group.representativeSource.item;
-  final actions = availableUnifiedGroupActions(
-    group: group,
-    isInContinueWatching: isInContinueWatching,
-    isOffline: isOffline,
-    watchlist: unifiedWatchlistState(
-      store: context.read<WatchlistStore?>(),
-      provider: context.read<WatchlistProvider?>(),
-      item: representative,
-    ),
+  final watchlist = unifiedWatchlistState(
+    store: context.read<WatchlistStore?>(),
+    provider: context.read<WatchlistProvider?>(),
+    item: representative,
   );
-  if (actions.isEmpty) return;
-  final removal = actions.contains(UnifiedGroupAction.removeFromContinueWatching)
-      ? continueWatchingRemovalPresentationFor(context, group, availabilityFor)
-      : null;
+  final removal = isInContinueWatching ? continueWatchingRemovalPresentationFor(context, group, availabilityFor) : null;
   String labelFor(UnifiedGroupAction action) =>
       action == UnifiedGroupAction.removeFromContinueWatching && removal != null
       ? removal.label
@@ -77,31 +70,39 @@ Future<void> showMobileUnifiedContextMenu(
     // title is just the tapped item's own title: without an id naming the
     // sheet itself, a scenario can't tell "the context menu opened" apart
     // from any other overlay that happens to show the same title.
-    builder: (sheetContext) => AutomationNode(
-      id: AutomationIds.sheetContextMenu,
-      role: 'sheet',
-      child: AppMenuSheet<UnifiedGroupAction>(
-        title: representative.displayTitle,
-        entries: [
-          for (var i = 0; i < actions.length; i++)
-            AppMenuItem<UnifiedGroupAction>(
-              value: actions[i],
-              icon: actions[i] == UnifiedGroupAction.removeFromContinueWatching && (removal?.hidesOnly ?? false)
-                  ? Symbols.visibility_off_rounded
-                  : iconForUnifiedGroupAction(actions[i]),
-              label: labelFor(actions[i]),
-              // Mockup 38 E: the reach of the removal sits on the row itself.
-              subtitle: actions[i] == UnifiedGroupAction.removeFromContinueWatching ? removal?.scope : null,
-              child: AutomationNode(
-                id: AutomationIds.sheetContextMenuItem,
-                instance: '$i',
-                role: 'list.item',
-                child: Text(labelFor(actions[i])),
+    builder: context.watchGroupInOverlay(group, (_, live) {
+      final actions = availableUnifiedGroupActions(
+        group: live,
+        isInContinueWatching: isInContinueWatching,
+        isOffline: isOffline,
+        watchlist: watchlist,
+      );
+      return AutomationNode(
+        id: AutomationIds.sheetContextMenu,
+        role: 'sheet',
+        child: AppMenuSheet<UnifiedGroupAction>(
+          title: representative.displayTitle,
+          entries: [
+            for (var i = 0; i < actions.length; i++)
+              AppMenuItem<UnifiedGroupAction>(
+                value: actions[i],
+                icon: actions[i] == UnifiedGroupAction.removeFromContinueWatching && (removal?.hidesOnly ?? false)
+                    ? Symbols.visibility_off_rounded
+                    : iconForUnifiedGroupAction(actions[i]),
+                label: labelFor(actions[i]),
+                // Mockup 38 E: the reach of the removal sits on the row itself.
+                subtitle: actions[i] == UnifiedGroupAction.removeFromContinueWatching ? removal?.scope : null,
+                child: AutomationNode(
+                  id: AutomationIds.sheetContextMenuItem,
+                  instance: '$i',
+                  role: 'list.item',
+                  child: Text(labelFor(actions[i])),
+                ),
               ),
-            ),
-        ],
-      ),
-    ),
+          ],
+        ),
+      );
+    }),
   );
   if (chosen == null || !context.mounted) return;
 
@@ -141,23 +142,38 @@ Future<void> showMobileUnifiedQuickMenu(
   final management = unifiedManagementChoices(context, group, isOffline: isOffline);
   UnifiedManagementChoice? managementChoice;
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
-  PopupMenuItem<UnifiedGroupAction?> item(int index, UnifiedGroupAction? value, IconData icon, String label) =>
-      PopupMenuItem<UnifiedGroupAction?>(
-        value: value,
-        height: 44,
-        child: AutomationNode(
-          id: AutomationIds.sheetContextMenuItem,
-          instance: '$index',
-          role: 'list.item',
-          child: Row(
-            children: [
-              Icon(icon, size: 20),
-              const SizedBox(width: 12),
-              Expanded(child: Text(label)),
-            ],
-          ),
-        ),
-      );
+  UnifiedGroupAction? selectedMark;
+  PopupMenuItem<UnifiedGroupAction?> item(int index, UnifiedGroupAction action) {
+    Widget row(UnifiedGroupAction value) => AutomationNode(
+      id: AutomationIds.sheetContextMenuItem,
+      instance: '$index',
+      role: 'list.item',
+      child: Row(
+        children: [
+          Icon(iconForUnifiedGroupAction(value), size: 20),
+          const SizedBox(width: 12),
+          Expanded(child: Text(labelForUnifiedGroupAction(value))),
+        ],
+      ),
+    );
+
+    // showMenu fixes the entry values at open. Dispatch the mark visible at tap time.
+    final isMark = action == UnifiedGroupAction.markWatched || action == UnifiedGroupAction.markUnwatched;
+    var visible = action;
+    return PopupMenuItem<UnifiedGroupAction?>(
+      value: action,
+      height: 44,
+      onTap: isMark ? () => selectedMark = visible : null,
+      child: isMark
+          ? Builder(
+              builder: context.watchGroupInOverlay(group, (_, live) {
+                visible = live.watchState.isWatched ? UnifiedGroupAction.markUnwatched : UnifiedGroupAction.markWatched;
+                return row(visible);
+              }),
+            )
+          : row(action),
+    );
+  }
 
   // `null` is Play; a dismissed menu also returns null, so Play is told
   // apart by a flag set in its own onTap.
@@ -190,8 +206,7 @@ Future<void> showMobileUnifiedQuickMenu(
           ),
         ),
       ),
-      for (var i = 0; i < actions.length; i++)
-        item(i + 1, actions[i], iconForUnifiedGroupAction(actions[i]), labelForUnifiedGroupAction(actions[i])),
+      for (var i = 0; i < actions.length; i++) item(i + 1, actions[i]),
       for (final choice in management)
         PopupMenuItem<UnifiedGroupAction?>(
           height: 44,
@@ -227,7 +242,7 @@ Future<void> showMobileUnifiedQuickMenu(
 
   await runUnifiedGroupAction(
     context,
-    action: chosen,
+    action: selectedMark ?? chosen,
     group: group,
     availabilityFor: availabilityFor,
     onChanged: onChanged,

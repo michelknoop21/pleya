@@ -3430,7 +3430,7 @@ class PlexClient
   Future<void> applyTokenUpdate(String newToken) async {
     if (config.token == newToken) return;
     config = config.copyWith(token: newToken);
-    _http.defaultHeaders = Map.of(config.headers);
+    _http.replaceCredentials(Map.of(config.headers));
     LogRedactionManager.registerToken(newToken);
     await _initMediaProviders();
   }

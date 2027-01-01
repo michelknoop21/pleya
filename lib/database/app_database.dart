@@ -1086,7 +1086,8 @@ class AppDatabase extends _$AppDatabase {
             shouldMarkWatched: Value(shouldMarkWatched || (mirrored && keep.shouldMarkWatched)),
             profileId: Value(profileId),
             clientScopeId: Value(clientScopeId),
-            updatedAt: Value(now),
+            // Two updates in one millisecond still need distinct replay versions.
+            updatedAt: Value(now > keep.updatedAt ? now : keep.updatedAt + 1),
           ),
         );
         final duplicateIds = existing.skip(1).map((row) => row.id).toList(growable: false);
@@ -1154,27 +1155,18 @@ class AppDatabase extends _$AppDatabase {
     return (delete(offlineWatchProgress)..where((t) => t.id.equals(id))).go();
   }
 
-  /// Delete what waits for [globalKey] as a copy of a viewing or a mark.
-  Future<void> deleteCopyActions(String globalKey, {required String? profileId}) {
-    return (delete(offlineWatchProgress)..where(
-          (t) =>
-              t.globalKey.equals(globalKey) &
-              _nullableTextPredicate(t.profileId, profileId) &
-              t.actionType.isIn([
-                OfflineActionType.mirroredProgress.id,
-                OfflineActionType.mirroredWatched.id,
-                OfflineActionType.mirroredUnwatched.id,
-              ]),
-        ))
-        .go();
-  }
+  // A progress upsert keeps the id, and adopting a legacy row changes only its profile.
+  Expression<bool> _sameWatchAction(OfflineWatchProgressItem action) =>
+      offlineWatchProgress.id.equals(action.id) &
+      offlineWatchProgress.updatedAt.equals(action.updatedAt) &
+      _nullableTextPredicate(offlineWatchProgress.profileId, action.profileId) &
+      _clientScopePredicate(offlineWatchProgress.clientScopeId, action.clientScopeId);
 
-  /// Delete [action] unless it moved while it was being replayed: an upsert
-  /// keeps the row's id, so a newer position would go with the old one.
+  Future<bool> isWatchActionPending(OfflineWatchProgressItem action) async =>
+      await (select(offlineWatchProgress)..where((_) => _sameWatchAction(action))).getSingleOrNull() != null;
+
   Future<void> deleteReplayedWatchAction(OfflineWatchProgressItem action) {
-    return (delete(
-      offlineWatchProgress,
-    )..where((t) => t.id.equals(action.id) & t.updatedAt.equals(action.updatedAt))).go();
+    return (delete(offlineWatchProgress)..where((_) => _sameWatchAction(action))).go();
   }
 
   /// Update sync attempt count and error message

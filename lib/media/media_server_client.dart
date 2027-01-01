@@ -710,12 +710,19 @@ extension MediaServerClientScope on MediaServerClient {
   /// [markWatched] too would double-scrobble via the Jellyfin Trakt plugin
   /// (#1287). The single local event emitted here keeps the UI and Plezy's
   /// own Trakt sync (which key on `watched` events, not progress) in sync;
-  /// the stop report syncs the server.
-  Future<void> markWatchedFromPlaybackStop(MediaItem item) async {
+  /// the stop report syncs the server. Returns whether the event was published.
+  Future<bool> markWatchedFromPlaybackStop(
+    MediaItem item, {
+    bool Function()? isCurrent,
+    Future<bool> Function()? isPending,
+  }) async {
     if (!marksWatchedOnPlaybackStopped) {
       await markWatched(item);
     }
+    if (isPending != null && !await isPending()) return false;
+    if (isCurrent?.call() == false) return false;
     WatchStateNotifier().notifyWatched(item: item, isNowWatched: true, cacheServerId: cacheServerId);
+    return true;
   }
 }
 

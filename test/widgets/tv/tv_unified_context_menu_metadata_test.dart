@@ -25,6 +25,7 @@ import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/formatters.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
 import 'package:pleya/widgets/tv/tv_catalog_sort_panel.dart';
+import 'package:pleya/widgets/tv/tv_discovery_rail.dart';
 
 MediaItem _item({
   required String id,
@@ -188,6 +189,16 @@ void main() {
     final resume = rows.firstWhere((r) => r.label == t.common.resume);
 
     expect(resume.secondary, formatRemainingTime(9360000, 3600000));
+  });
+
+  testWidgets('the focus line and menu use progress from the second source', (tester) async {
+    final resumed = _item(id: 'i1', serverId: 'nas1', durationMs: 9360000, viewOffsetMs: 3600000);
+    final group = _group(durationMs: 9360000, sourceCount: 2).withUpdatedSourceItem(resumed);
+    final remaining = formatRemainingTime(9360000, 3600000)!;
+    expect(discoveryContextFor(group).context, contains(remaining));
+    await openMenu(tester, group);
+    final rows = tester.widgetList<TvCatalogOptionRow>(find.byType(TvCatalogOptionRow));
+    expect(rows.singleWhere((r) => r.label == t.common.resume).secondary, remaining);
   });
 
   testWidgets('a title with no progress says Play and carries no second line', (tester) async {

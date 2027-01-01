@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pleya/widgets/watched_indicator.dart';
 import 'package:provider/provider.dart';
 import 'package:pleya/automation/automation_ids.dart';
 import 'package:pleya/automation/automation_node.dart';
@@ -13,19 +14,24 @@ import 'package:pleya/navigation/navigation_tabs.dart';
 import 'package:pleya/profiles/active_profile_provider.dart';
 import 'package:pleya/profiles/profile.dart';
 import 'package:pleya/profiles/profile_avatar.dart';
+import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/offline_mode_provider.dart';
 import 'package:pleya/providers/seerr_provider.dart';
+import 'package:pleya/providers/watch_state_store.dart';
 import 'package:pleya/providers/watchlist_provider.dart';
 import 'package:pleya/screens/companion_remote/mobile_remote_screen.dart';
 import 'package:pleya/screens/my_pleya_screen.dart';
 import 'package:pleya/screens/profile/profile_switch_screen.dart';
 import 'package:pleya/screens/seerr/seerr_issues_screen.dart';
 import 'package:pleya/screens/seerr/seerr_requests_screen.dart';
+import 'package:pleya/services/data_aggregation_service.dart';
+import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/seerr/seerr_client.dart';
 import 'package:pleya/services/seerr/seerr_constants.dart';
 import 'package:pleya/services/seerr/seerr_session.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/utils/platform_detector.dart';
+import 'package:pleya/utils/watch_state_notifier.dart';
 import 'package:pleya/theme/mono_theme.dart';
 
 import '../test_helpers/prefs.dart';
@@ -141,6 +147,7 @@ void main() {
     Profile? profile,
     bool offline = false,
     WatchlistProvider? watchlist,
+    MultiServerProvider? servers,
     SeerrProvider? seerr,
     ThemeData? theme,
   }) async {
@@ -156,6 +163,8 @@ void main() {
             providers: [
               ChangeNotifierProvider<ActiveProfileProvider>.value(value: activeProfile),
               if (offline) ChangeNotifierProvider<OfflineModeProvider>(create: (_) => _OfflineProvider()),
+              if (servers != null) ChangeNotifierProvider<MultiServerProvider>.value(value: servers),
+              ChangeNotifierProvider(create: (_) => WatchStateStore()),
               if (watchlist != null) ChangeNotifierProvider<WatchlistProvider>.value(value: watchlist),
               if (seerr != null) ChangeNotifierProvider<SeerrProvider>.value(value: seerr),
             ],
@@ -561,6 +570,22 @@ void main() {
         greaterThan(topOf(tester, order[i - 1])),
         reason: '${order[i]} below ${order[i - 1]}',
       );
+    }
+  });
+
+  testWidgets('the watchlist poster passes current state to the indicator', (tester) async {
+    final entry = watchlistEntryDouble('w1');
+    final item = entry.item.copyWith(serverId: 'nas');
+    final watchlist = StockedWatchlistDouble(railEntries: [entry.copyWith(lastKnownMatch: item)]);
+    addTearDown(watchlist.dispose);
+    final manager = MultiServerManager();
+    final servers = MultiServerProvider(manager, DataAggregationService(manager));
+    addTearDown(servers.dispose);
+    await pumpScreen(tester, watchlist: watchlist, servers: servers);
+    for (final watched in [true, false]) {
+      WatchStateNotifier().notifyWatched(item: item, isNowWatched: watched);
+      await tester.pumpAndSettle();
+      expect(tester.widget<WatchedIndicator>(find.byType(WatchedIndicator)).item.isWatched, watched);
     }
   });
 

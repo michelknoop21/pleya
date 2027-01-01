@@ -14,6 +14,7 @@ import 'package:pleya/assistant/assistant_controller.dart';
 import 'package:pleya/focus/focus_memory_tracker.dart';
 import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/i18n/strings.g.dart';
+import 'package:pleya/media/watchlist_entry.dart';
 import 'package:pleya/navigation/tv/tv_content_focus_authority.dart';
 import 'package:pleya/navigation/tv/tv_destination.dart';
 import 'package:pleya/navigation/tv/tv_navigation_coordinator.dart';
@@ -23,6 +24,7 @@ import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/now_watching_provider.dart';
 import 'package:pleya/providers/personal_media_provider.dart';
 import 'package:pleya/providers/seerr_provider.dart';
+import 'package:pleya/providers/watch_state_store.dart';
 import 'package:pleya/providers/watchlist_provider.dart';
 import 'package:pleya/screens/tv/tv_my_pleya_screen.dart';
 import 'package:pleya/screens/tv/tv_my_pleya_sections.dart';
@@ -137,6 +139,7 @@ Future<TvMyPleyaPage> pumpTvMyPleyaPage(
   TvMyPleyaPageConditions conditions = const TvMyPleyaPageConditions(),
   TvMyPleyaTheme theme = TvMyPleyaTheme.dark,
   Size size = kTvGoldenSurfaceSize,
+  WatchlistEntry? firstEntry,
 
   /// What `_AppleTvScale` in main.dart does on a real Apple TV: laid out on the
   /// logical canvas, painted this much larger.
@@ -159,7 +162,9 @@ Future<TvMyPleyaPage> pumpTvMyPleyaPage(
   final watchlist = conditions.watchlist
       ? StockedWatchlistDouble(
           railEntries: [
-            for (var i = 0; i < conditions.watchlistCount; i++) watchlistEntryDouble('w$i', title: 'Title $i'),
+            ?firstEntry,
+            for (var i = firstEntry == null ? 0 : 1; i < conditions.watchlistCount; i++)
+              watchlistEntryDouble('w$i', title: 'Title $i'),
           ],
         )
       : null;
@@ -205,6 +210,7 @@ Future<TvMyPleyaPage> pumpTvMyPleyaPage(
     TranslationProvider(
       child: MultiProvider(
         providers: [
+          ChangeNotifierProvider(create: (_) => WatchStateStore()),
           ChangeNotifierProvider<MultiServerProvider>.value(value: servers),
           ChangeNotifierProvider<AssistantController>.value(value: assistant),
           ChangeNotifierProvider<ActiveProfileProvider>.value(value: activeProfile),

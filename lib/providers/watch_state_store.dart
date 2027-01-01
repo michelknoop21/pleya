@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../media/media_backend.dart';
 import '../media/media_item.dart';
 import '../media/unified/unified_media_group.dart';
 import '../media/unified/unified_watch_state.dart';
@@ -43,13 +44,14 @@ class WatchStatePatch {
 class _WatchStatePatchEntry {
   final WatchStatePatch patch;
   final int sequence;
+  final bool isMark;
 
   /// Wall clock at which this patch was recorded, so a server snapshot can
   /// prove it is describing a *later* viewing than the patch does. [sequence]
   /// only orders patches against each other and says nothing about the server.
   final int createdAtMsEpoch;
 
-  const _WatchStatePatchEntry(this.patch, this.sequence, this.createdAtMsEpoch);
+  const _WatchStatePatchEntry(this.patch, this.sequence, this.createdAtMsEpoch, {required this.isMark});
 }
 
 /// The single session-local layer for watch-state freshness.
@@ -59,8 +61,8 @@ class _WatchStatePatchEntry {
 /// as a patch, and consumers resolve items at point of use ([apply] /
 /// [patchForItem]). Resolution is hierarchy-aware: an item's effective patch
 /// is the newest among its own and its [MediaItem.parentChain] ancestors', so
-/// marking a show/season reaches every descendant, while a later per-item
-/// event still overrides an older container mark.
+/// marking a show/season reaches every descendant unless a later item event
+/// overrides it. Local folders and Pleya Share only mark the container itself.
 class WatchStateStore extends ChangeNotifier with DisposableChangeNotifierMixin {
   WatchStateStore({DateTime Function()? now}) : _now = now ?? DateTime.now {
     _subscription = WatchStateNotifier().stream.listen(_onWatchStateEvent);
@@ -112,9 +114,12 @@ class WatchStateStore extends ChangeNotifier with DisposableChangeNotifierMixin 
 
   WatchStatePatch? patchForGlobalKey(String globalKey) => _entryFor(globalKey)?.patch;
 
-  WatchStatePatch? patchForItem(MediaItem item, {int? afterRevision}) {
+  WatchStatePatch? patchForItem(MediaItem item, {int? afterRevision}) =>
+      _entryForItem(item, afterRevision: afterRevision)?.patch;
+
+  _WatchStatePatchEntry? _entryForItem(MediaItem item, {int? afterRevision}) {
     var best = _entryFor(item.globalKey);
-    if (item.parentChain.isNotEmpty) {
+    if (item.backend != MediaBackend.local && item.parentChain.isNotEmpty) {
       final serverId = serverIdOrNull(item.serverId);
       for (final parentId in item.parentChain) {
         // Mirror MediaItem.globalKey's bare-id fallback when serverId is missing.
@@ -124,10 +129,10 @@ class WatchStateStore extends ChangeNotifier with DisposableChangeNotifierMixin 
     }
     if (best == null) return null;
     if (afterRevision != null) {
-      return best.sequence > afterRevision ? best.patch : null;
+      return best.sequence > afterRevision ? best : null;
     }
     if (_serverOutranks(item, best)) return null;
-    return best.patch;
+    return best;
   }
 
   /// Whether [item] carries a viewing the server recorded after [entry] was
@@ -191,7 +196,9 @@ class WatchStateStore extends ChangeNotifier with DisposableChangeNotifierMixin 
     final key = cacheServerId != null && cacheServerId.isNotEmpty && cacheServerId != event.serverId
         ? buildGlobalKey(ServerId(cacheServerId), event.itemId)
         : event.globalKey;
-    _patches[key] = _WatchStatePatchEntry(patch, ++_sequence, _now().millisecondsSinceEpoch);
+    final isMark =
+        event.changeType == WatchStateChangeType.watched || event.changeType == WatchStateChangeType.unwatched;
+    _patches[key] = _WatchStatePatchEntry(patch, ++_sequence, _now().millisecondsSinceEpoch, isMark: isMark);
     safeNotifyListeners();
   }
 
@@ -228,15 +235,53 @@ extension WatchStateResolution on BuildContext {
   /// timestamp, so against the snapshot's own timestamps and tie-break a stale
   /// copy would win again. A server read newer than the patch still drops it,
   /// in [WatchStateStore.patchForItem].
-  UnifiedMediaGroup withFreshWatchStateGroup(UnifiedMediaGroup group) {
+  UnifiedMediaGroup withFreshWatchStateGroup(UnifiedMediaGroup group) => _freshGroup(
+    group,
+    (item) => select<WatchStateStore?, _WatchStatePatchEntry?>((store) => store?._entryForItem(item)),
+  );
+
+  UnifiedMediaGroup readFreshWatchStateGroup(UnifiedMediaGroup group, {MediaItem? picked}) {
+    // The picker can see a newer item than the route that opened it.
+    final snapshot = picked != null && !identical(group.itemOf(picked.globalKey), picked)
+        ? group.withUpdatedSourceItem(picked)
+        : group;
+    final store = read<WatchStateStore?>();
+    return store == null ? snapshot : _freshGroup(snapshot, store._entryForItem);
+  }
+
+  /// A menu route can sit above the card's provider. Keep listening to the same store.
+  WidgetBuilder watchGroupInOverlay(UnifiedMediaGroup group, Widget Function(BuildContext, UnifiedMediaGroup) builder) {
+    final store = read<WatchStateStore?>();
+    if (store == null) return (context) => builder(context, group);
+    return (context) => ChangeNotifierProvider.value(
+      value: store,
+      child: Builder(builder: (context) => builder(context, context.withFreshWatchStateGroup(group))),
+    );
+  }
+
+  static UnifiedMediaGroup _freshGroup(UnifiedMediaGroup group, _WatchStatePatchEntry? Function(MediaItem) entryFor) {
     final marked = <String, MediaItem>{};
+    final explicit = <String, bool>{};
+    var latest = 0;
+    var preferred = group.watchState.representativeSourceKey;
     for (final source in group.sources) {
-      final fresh = withFreshWatchState(source.item);
-      if (!identical(fresh, source.item)) marked[source.sourceKey] = fresh;
+      final entry = entryFor(source.item);
+      if (entry == null) continue;
+      marked[source.sourceKey] = WatchStateStore.applyPatch(source.item, entry.patch);
+      if (entry.isMark && !source.item.isEmptyContainer) explicit[source.sourceKey] = entry.patch.isWatched!;
+      if (entry.patch.isWatched != null && entry.sequence > latest) {
+        latest = entry.sequence;
+        preferred = source.sourceKey;
+      }
     }
     if (marked.isEmpty) return group;
     final updated = group.withFreshSourceItems((item) => marked[item.globalKey] ?? item);
-    final state = selectRepresentativeWatchState(marked, preferredSourceKey: group.watchState.representativeSourceKey);
+    // A refused copy keeps its own mark, but its snapshot predates the newer choice.
+    final newest = explicit[preferred];
+    if (newest != null) {
+      marked.removeWhere((key, _) => explicit.containsKey(key) && explicit[key] != newest);
+    }
+    final state = selectRepresentativeWatchState(marked, preferredSourceKey: preferred);
     return UnifiedMediaGroup(
       groupId: updated.groupId,
       identity: updated.identity,

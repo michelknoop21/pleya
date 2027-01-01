@@ -37,6 +37,7 @@ import '../media/unified/unified_media_source.dart';
 import '../media/unified/unified_route_context.dart';
 import '../media/ids.dart';
 import '../providers/multi_server_provider.dart';
+import '../providers/watch_state_store.dart';
 import 'tv/tv_unified_activation.dart';
 import '../services/unified_catalog/mobile_media_source_picker_route.dart';
 import '../services/unified_catalog/search_projection.dart';
@@ -996,21 +997,26 @@ class _SearchScreenState extends State<SearchScreen>
       id: id,
       title: title,
       itemIds: [for (final group in groups) group.groupId],
-      cardBuilder: (context, cell) => TvUnifiedMediaCard(
-        group: groups[cell.index],
-        width: cell.width,
-        clientFor: clientFor,
-        focusNode: cell.focusNode,
-        // Activation goes through the fase-4 coordinator, never a
-        // representative-source shortcut (hoofdstuk 4.4). Unchanged from the
-        // rail this replaces; only the tile it hangs on is different.
-        onSelect: () => _activateSearchGroup(groups[cell.index]),
-        onContextMenu: () => openDiscoveryContextMenu(groups[cell.index]),
-        onFocusChange: cell.onFocusChange,
-        onNavigateUp: cell.onNavigateUp,
-        onNavigateDown: cell.onNavigateDown,
-        onNavigateLeft: cell.onNavigateLeft,
-        onNavigateRight: cell.onNavigateRight,
+      cardBuilder: (_, cell) => Builder(
+        builder: (context) {
+          final group = context.withFreshWatchStateGroup(groups[cell.index]);
+          return TvUnifiedMediaCard(
+            group: group,
+            width: cell.width,
+            clientFor: clientFor,
+            focusNode: cell.focusNode,
+            // Activation goes through the fase-4 coordinator, never a
+            // representative-source shortcut (hoofdstuk 4.4). Unchanged from the
+            // rail this replaces; only the tile it hangs on is different.
+            onSelect: () => _activateSearchGroup(group),
+            onContextMenu: () => openDiscoveryContextMenu(group),
+            onFocusChange: cell.onFocusChange,
+            onNavigateUp: cell.onNavigateUp,
+            onNavigateDown: cell.onNavigateDown,
+            onNavigateLeft: cell.onNavigateLeft,
+            onNavigateRight: cell.onNavigateRight,
+          );
+        },
       ),
     );
 
@@ -1334,26 +1340,28 @@ class _SearchScreenState extends State<SearchScreen>
   ///
   /// Long-press opens the same anchored quick menu as the catalogue grid
   /// (Dense Library, A-08).
-  Widget _mobileGroupRow(BuildContext context, UnifiedMediaGroup group) {
-    final item = group.representativeSource.item;
+  Widget _mobileGroupRow(BuildContext context, UnifiedMediaGroup snapshot) {
     return Builder(
-      builder: (rowContext) => _mobileResultTile(
-        rowContext,
-        item: item,
-        trailingLabel: formatSourceCount(group.sources.length),
-        onTap: () => _openMobileGroupDetails(group),
-        onLongPress: () => unawaited(
-          openMobileUnifiedQuickMenuAt(
-            this.context,
-            anchorContext: rowContext,
-            group: group,
-            availabilityFor: _mobileAvailabilityFor(),
-            // A delete or an edit from this menu changes what the query
-            // finds, so it runs again.
-            onChanged: () => unawaited(_performSearch(_searchController.text)),
+      builder: (rowContext) {
+        final group = rowContext.withFreshWatchStateGroup(snapshot);
+        return _mobileResultTile(
+          rowContext,
+          item: group.representativeSource.item,
+          trailingLabel: formatSourceCount(group.sources.length),
+          onTap: () => _openMobileGroupDetails(group),
+          onLongPress: () => unawaited(
+            openMobileUnifiedQuickMenuAt(
+              this.context,
+              anchorContext: rowContext,
+              group: group,
+              availabilityFor: _mobileAvailabilityFor(),
+              // A delete or an edit from this menu changes what the query
+              // finds, so it runs again.
+              onChanged: () => unawaited(_performSearch(_searchController.text)),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 

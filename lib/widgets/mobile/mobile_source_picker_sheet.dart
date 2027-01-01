@@ -14,6 +14,7 @@ import '../../media/media_item.dart';
 import '../../media/unified/source_coverage_state.dart';
 import '../../media/unified/source_row_descriptor.dart';
 import '../../media/unified/unified_media_source.dart';
+import '../../providers/watch_state_store.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/provider_extensions.dart';
 import '../optimized_media_image.dart';
@@ -67,6 +68,7 @@ class MobileSourcePickerSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tk = tokens(context);
+    final sources = [for (final source in this.sources) source.withItem(context.withFreshWatchState(source.item))];
     final descriptors = describeSourcesWithSource(
       sources,
       preferredSourceKey: preferredSourceKey,

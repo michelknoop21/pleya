@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../exceptions/media_server_exceptions.dart';
 import '../media/ids.dart';
 import '../media/episode_collection.dart';
+import '../media/media_backend.dart';
 import '../media/media_item.dart';
 import '../media/media_item_types.dart';
 import '../media/media_kind.dart';
@@ -24,6 +25,8 @@ import '../utils/watch_state_notifier.dart';
 import 'trackers/tracker_coordinator.dart';
 import 'multi_server_manager.dart';
 import 'offline_watch_replay.dart';
+import 'offline_watch_sync_service.dart' show WatchMarkCleanup;
+import 'pleya_server_client.dart';
 import 'unified_catalog/source_episode_index.dart';
 import 'unified_catalog/unified_title_discovery.dart';
 import 'unified_catalog/unified_title_playback.dart';
@@ -39,8 +42,8 @@ enum WatchMarkOutcome {
   /// Marked on the server; event emitted, trackers fired.
   marked,
 
-  /// Nothing to do: the item names no server, so there is nothing to write to
-  /// and no queue row to key.
+  /// No current result on this source. For a multi-source action the writer separately
+  /// records whether a newer choice has cancelled the entire operation.
   skipped,
 }
 
@@ -85,9 +88,12 @@ class WatchActions {
     final known = unifiedTitle ?? UnifiedTitleScope.maybeOf(context);
     final discovery = offline == true ? null : UnifiedTitleDiscovery.of(context);
     final writer = copies ?? WatchCopyWriter.of(context);
-    final stamp = writer._stamped(item.globalKey);
-    final outcome = await _setOne(context, item, watched: watched, offline: offline);
-    if (outcome == WatchMarkOutcome.skipped) return outcome;
+    final id = serverIdOrNull(item.serverId);
+    if (id == null || !writer.isCurrentProfile() || !writer.canMark(id)) return WatchMarkOutcome.skipped;
+    final stamp = writer.startPrimary(item);
+    if (stamp == null) return WatchMarkOutcome.skipped;
+    final outcome = await _setOne(context, item, id, writer, watched: watched, offline: offline);
+    if (!writer.isCurrentProfile() || outcome == WatchMarkOutcome.skipped) return WatchMarkOutcome.skipped;
     // Nobody waits for the copies: a hung server must not hold the mark, and a
     // newer mark on this item stops what is still on its way.
     final reaching = _reachCopies(
@@ -121,6 +127,7 @@ class WatchActions {
   }) async {
     try {
       if (known != null) await copies.reachOtherSources(known, item, reached, watched: watched, stamp: stamp);
+      if (!copies.isCurrentProfile() || copies.isSuperseded) return;
       final found = await discovery?.titleOf(item);
       if (found != null) await copies.reachOtherSources(found, item, reached, watched: watched, stamp: stamp);
     } catch (e, st) {
@@ -130,21 +137,15 @@ class WatchActions {
 
   static Future<WatchMarkOutcome> _setOne(
     BuildContext context,
-    MediaItem item, {
+    MediaItem item,
+    ServerId id,
+    WatchCopyWriter writer, {
     required bool watched,
     bool? offline,
   }) async {
-    final serverId = item.serverId;
-    if (serverId == null) return WatchMarkOutcome.skipped;
-    final id = ServerId(serverId);
-
     Future<WatchMarkOutcome> queueForLater() async {
       final offlineWatch = context.read<OfflineWatchProvider>();
-      if (watched) {
-        await offlineWatch.markAsWatched(serverId: id, itemId: item.id);
-      } else {
-        await offlineWatch.markAsUnwatched(serverId: id, itemId: item.id);
-      }
+      await writer.queuePrimary(offlineWatch, item, watched: watched);
       return WatchMarkOutcome.queuedOffline;
     }
 
@@ -167,18 +168,12 @@ class WatchActions {
     // The write is attempted, the 401 reaches the caller, and the caller puts
     // the re-auth prompt on screen. `tv_unified_context_actions` draws the
     // same line for its own fan-out.
-    final authRejected = manager.authErrorServerIds.contains(serverId);
+    final authRejected = manager.authErrorServerIds.contains(id.value);
     if (!authRejected && !manager.isServerOnline(id)) return queueForLater();
 
-    final queue = context.read<OfflineWatchProvider?>();
-    final profileId = queue?.activeProfileId;
-    if (watched) {
-      await client.markWatched(item);
-    } else {
-      await client.markUnwatched(item);
+    if (!await writer._markOnline(client, item, watched) || !writer._canWriteOnline()) {
+      return WatchMarkOutcome.skipped;
     }
-    await queue?.forgetHeldCopy(client, item, serverId: id, profileId: profileId);
-    WatchStateNotifier().notifyWatched(item: item, isNowWatched: watched, cacheServerId: client.cacheServerId);
     unawaited(
       watched
           ? TrackerCoordinator.instance.markWatched(item, client)
@@ -256,24 +251,132 @@ class WatchCopyWriter {
   final String? _profileId;
   final String? _queueProfileId;
 
+  bool isCurrentProfile() =>
+      _profiles?.activeId == _profileId &&
+      _queue?.activeProfileId == _queueProfileId &&
+      (_profileId == null || _queueProfileId == null || _profileId == _queueProfileId);
+
+  bool _canWriteOnline() => isCurrentProfile() && _queue?.isProfileBinding != true;
+
+  Future<bool> _markOnline(
+    MediaServerClient client,
+    MediaItem item,
+    bool watched, {
+    bool Function()? isCurrent,
+    bool isCopy = false,
+    bool moreToCome = false,
+  }) async {
+    final stamp = _own[item.globalKey]!;
+    WatchMarkOrder.track(item.globalKey, stamp, _queueProfileId ?? _profileId, client.cacheServerId);
+    var accepted = false;
+    WatchMarkCleanup? cleanup;
+    bool current() => _canWriteOnline() && isCurrent?.call() != false && !isSuperseded;
+    bool latest() =>
+        WatchMarkOrder.isLatest(item.globalKey, stamp) && !_overlapsNewer(item, cleanup?.episodeKeys ?? const {});
+
+    try {
+      cleanup = await _queue?.prepareMarkCleanup(client, item, profileId: _queueProfileId, isCurrent: _canWriteOnline);
+      if (!current()) return false;
+      if (!latest()) {
+        _superseded = true;
+        return false;
+      }
+      if (watched) {
+        await client.markWatched(item);
+      } else {
+        await client.markUnwatched(item);
+      }
+      accepted = true;
+    } finally {
+      WatchMarkOrder.settle(stamp, accepted: accepted);
+    }
+    // A late success still retires its original rows, but must not publish over a correction.
+    await cleanup?.clear();
+    if (!current() || !latest()) return false;
+    WatchStateNotifier().notifyWatched(
+      item: item,
+      isNowWatched: watched,
+      cacheServerId: client.cacheServerId,
+      isCopy: isCopy,
+      moreToCome: moreToCome,
+    );
+    return true;
+  }
+
+  // A disconnected source can still take a queued mark. A known no-op cannot.
+  bool canMark(ServerId serverId) {
+    final client = _manager?.getClient(serverId);
+    return client is! PleyaServerClient || client.wireCapabilities.watchState;
+  }
+
   /// The copies this mark reaches, whichever way it finds them.
   final List<ListedCopy> _reached = [];
 
-  /// When this mark began, and what it stamped itself since: every other mark
-  /// after that is a newer choice of the viewer.
-  int? _began;
+  // One writer per user action, including unavailable sources and retries.
+  final int _began = WatchMarkOrder.begin();
   final Map<String, int> _own = {};
+  final Map<String, MediaItem> _primaries = {};
+  bool _superseded = false;
 
-  int _stamped(String key) {
-    final stamp = _own[key] = WatchMarkOrder.next(key);
-    _began ??= stamp;
-    return stamp;
+  /// A refusal permits fallback. A correction on any attempted primary cancels
+  /// all remaining sends and deferrals. Already dispatched writes cannot be recalled.
+  bool get isSuperseded {
+    if (!_superseded) {
+      _superseded = _primaries.values.any(
+        (item) => !WatchMarkOrder.isLatest(item.globalKey, _own[item.globalKey]!) || _overlapsNewer(item),
+      );
+    }
+    return _superseded;
   }
 
-  bool _isOvertaken(MediaItem item, int began) => WatchMarkOrder.keysOf(item).any((key) {
-    final own = _own[key];
-    return WatchMarkOrder.markedAfter(key, began) && (own == null || !WatchMarkOrder.isLatest(key, own));
-  });
+  /// Check before stamping: a fallback must not replace the very evidence of
+  /// a newer choice on this server.
+  int? startPrimary(MediaItem item) {
+    if (isSuperseded || _overlapsNewer(item)) {
+      _superseded = true;
+      return null;
+    }
+    _primaries[item.globalKey] = item;
+    return _stamped(item);
+  }
+
+  int _stamped(MediaItem item) =>
+      _own[item.globalKey] = WatchMarkOrder.next(item.globalKey, item: item, intent: _began);
+
+  Future<void> queuePrimary(OfflineWatchProvider queue, MediaItem item, {required bool watched}) async {
+    final id = ServerId(item.serverId!);
+    final stamp = _own[item.globalKey]!;
+    WatchMarkOrder.track(
+      item.globalKey,
+      stamp,
+      _queueProfileId ?? _profileId,
+      _manager?.getClient(id)?.cacheServerId ?? id,
+    );
+    var queued = false;
+    try {
+      if (watched) {
+        await queue.markAsWatched(serverId: id, itemId: item.id, isCurrent: isCurrentProfile);
+      } else {
+        await queue.markAsUnwatched(serverId: id, itemId: item.id, isCurrent: isCurrentProfile);
+      }
+      queued = true;
+    } finally {
+      WatchMarkOrder.settle(stamp, accepted: queued);
+    }
+  }
+
+  MediaBackend _backendOf(MediaItem item) {
+    final id = serverIdOrNull(item.serverId);
+    return (id == null ? null : _manager?.getClient(id)?.backend) ?? item.backend;
+  }
+
+  bool _overlapsNewer(MediaItem item, [Set<String> episodeKeys = const {}]) =>
+      WatchMarkOrder.overlapsNewer(item, _began, _backendOf(item), episodeKeys) != false;
+
+  // A split season can still write its other episodes after one was corrected.
+  bool _isOvertaken(MediaItem item) => _backendOf(item) == MediaBackend.local
+      ? WatchMarkOrder.newerIntent(item.globalKey, _began)
+      : WatchMarkOrder.keysOf(item).any((key) => WatchMarkOrder.newerIntent(key, _began));
 
   /// The mark on [item] already landed: nothing a second server does undoes it
   /// or reaches the caller. Adds what it wrote to to [reached], and leaves a
@@ -285,7 +388,8 @@ class WatchCopyWriter {
     required bool watched,
     required int stamp,
   }) async {
-    bool isCurrent() => WatchMarkOrder.isLatest(item.globalKey, stamp);
+    bool isCurrent() => isCurrentProfile() && !isSuperseded && WatchMarkOrder.isLatest(item.globalKey, stamp);
+    if (!isCurrent()) return;
     // A series comes back as seasons or episodes, of a source its caller can
     // have on its own list.
     bool handled(MediaItem copy) => WatchMarkOrder.keysOf(copy).any(reached.contains);
@@ -294,16 +398,15 @@ class WatchCopyWriter {
         // A season can come back as episodes, whose length says nothing about it.
         if (reached.add(copy.globalKey) && (copy.kind != item.kind || runtimesAreComparable(item, copy))) copy,
     ];
-    await _writeAll(copies, watched: watched, stamp: stamp, isCurrent: isCurrent);
+    await _writeAll(copies, watched: watched, isCurrent: isCurrent);
   }
 
   /// Writes [parts] one after the other and leaves out what the viewer marked
-  /// again after [stamp]. The episodes of one season are one mark to whoever
+  /// again after this action began. The episodes of one season are one mark to whoever
   /// refetches after it: only the last one asks for that.
   Future<Set<WatchCopyOutcome>> _writeAll(
     List<MediaItem> parts, {
     required bool watched,
-    required int stamp,
     required bool Function() isCurrent,
   }) async {
     bool sameSeason(MediaItem a, MediaItem b) =>
@@ -313,7 +416,7 @@ class WatchCopyWriter {
     for (final (i, part) in parts.indexed) {
       final last = i + 1 == parts.length || !sameSeason(part, parts[i + 1]);
       final alone = last && (i == 0 || !sameSeason(parts[i - 1], part));
-      if (!isCurrent() || _isOvertaken(part, stamp)) {
+      if (!isCurrent() || _isOvertaken(part)) {
         outcomes.add(WatchCopyOutcome.leftAlone);
       } else {
         final writing = write(part, watched: watched, isCurrent: isCurrent, moreToCome: !alone);
@@ -329,7 +432,7 @@ class WatchCopyWriter {
       // Not on one the viewer marked since: that mark already announced itself.
       final closing = landed.reversed.where((l) => WatchMarkOrder.isLatest(l.part.globalKey, l.stamp)).firstOrNull;
       landed.clear();
-      if (alone || closing == null) continue;
+      if (alone || closing == null || !isCurrentProfile() || !isCurrent() || _overlapsNewer(closing.part)) continue;
       WatchStateNotifier().notifyWatched(
         item: closing.part,
         isNowWatched: watched,
@@ -357,6 +460,7 @@ class WatchCopyWriter {
     UnifiedMediaSource target, {
     required bool watched,
   }) async {
+    if (!isCurrentProfile() || !canMark(target.serverId)) return WatchCopyOutcome.skipped;
     final copy = target.item;
     if (!runtimesAreComparable(origin.item, copy) || !isOwn(target) || _isSpecial(copy)) {
       return WatchCopyOutcome.leftAlone;
@@ -365,8 +469,13 @@ class WatchCopyWriter {
     if (manager == null) return WatchCopyOutcome.skipped;
     // Reading the lists and writing one episode after the other takes time, in
     // which the viewer can mark something else, on any of the servers.
-    final began = _began ??= WatchMarkOrder.now;
-    bool isCurrent() => ![origin.item, copy, for (final c in _reached) c.item].any((i) => _isOvertaken(i, began));
+    bool isCurrent() {
+      if (isSuperseded) return false;
+      _superseded = [origin.item, copy, for (final c in _reached) c.item].any(_isOvertaken);
+      return !_superseded;
+    }
+
+    if (!isCurrent()) return WatchCopyOutcome.leftAlone;
     // Before the title: a server that cannot be read proves no title either,
     // and that is a miss to report rather than a copy to leave alone. One series
     // number does not make one numbering (hoofdstuk 11.8).
@@ -400,7 +509,6 @@ class WatchCopyWriter {
           ...sharedPartOfSeason(season, mine, theirs, others: _reached.before(copy)),
       ],
       watched: watched,
-      stamp: began,
       isCurrent: isCurrent,
     );
     // One part that did not land is a miss to report, however many others did.
@@ -434,55 +542,59 @@ class WatchCopyWriter {
     bool Function()? isCurrent,
     bool moreToCome = false,
   }) async {
-    final serverId = copy.serverId;
-    if (serverId == null || _profiles?.activeId != _profileId) return WatchCopyOutcome.skipped;
-    if (_manager?.isSomeoneElsesServer(ServerId(serverId)) ?? true) return WatchCopyOutcome.leftAlone;
+    final id = serverIdOrNull(copy.serverId);
+    if (id == null || !isCurrentProfile()) return WatchCopyOutcome.skipped;
+    if (_manager?.isSomeoneElsesServer(id) ?? true) return WatchCopyOutcome.leftAlone;
+    if (!canMark(id)) return WatchCopyOutcome.skipped;
     // A rejected token: a reconnect does not fix it, and a row would replay
     // under whoever signs in next.
-    if (_manager?.authErrorServerIds.contains(serverId) ?? false) return WatchCopyOutcome.skipped;
-    final stamp = _stamped(copy.globalKey);
-    final id = ServerId(serverId);
+    if (_manager?.authErrorServerIds.contains(id.value) ?? false) return WatchCopyOutcome.skipped;
+    if (isSuperseded || _overlapsNewer(copy)) return WatchCopyOutcome.leftAlone;
+    final stamp = _stamped(copy);
     final client = _manager?.getClient(id);
     if (client != null && (_manager?.isServerOnline(id) ?? false)) {
       try {
-        if (watched) {
-          await client.markWatched(copy);
-        } else {
-          await client.markUnwatched(copy);
-        }
-        await _queue?.forgetHeldCopy(client, copy, serverId: id, profileId: _queueProfileId);
-        WatchStateNotifier().notifyWatched(
-          item: copy,
-          isNowWatched: watched,
-          cacheServerId: client.cacheServerId,
+        final written = await _markOnline(
+          client,
+          copy,
+          watched,
+          isCurrent: isCurrent,
           isCopy: true,
           moreToCome: moreToCome,
         );
-        return WatchCopyOutcome.written;
+        return written ? WatchCopyOutcome.written : WatchCopyOutcome.skipped;
       } catch (e, st) {
         appLogger.w('Could not mark ${copy.globalKey}', error: e, stackTrace: st);
         // Waiting does not fix a refusal (hoofdstuk 13.2).
         if (!copyWriteStaysQueued(client, e)) return WatchCopyOutcome.skipped;
       }
     }
-    if (_profiles?.activeId != _profileId) return WatchCopyOutcome.skipped;
+    if (!isCurrentProfile()) return WatchCopyOutcome.skipped;
     // The write can answer long after it went out. A newer mark took over by
     // then, and this row would write the older state back on the next sync.
-    if (WatchMarkOrder.markedAfter(copy.globalKey, stamp) || isCurrent?.call() == false) {
+    if (isSuperseded ||
+        _overlapsNewer(copy) ||
+        WatchMarkOrder.markedAfter(copy.globalKey, stamp) ||
+        isCurrent?.call() == false) {
       return WatchCopyOutcome.leftAlone;
     }
+    WatchMarkOrder.track(copy.globalKey, stamp, _queueProfileId ?? _profileId, client?.cacheServerId ?? id);
+    bool? held;
     try {
-      final held = await _queue?.markCopy(
+      held = await _queue?.markCopy(
         serverId: id,
         itemId: copy.id,
         watched: watched,
         profileId: _queueProfileId,
+        isCurrent: isCurrentProfile,
         moreToCome: moreToCome,
       );
       return held == true ? WatchCopyOutcome.held : WatchCopyOutcome.skipped;
     } catch (e, st) {
       appLogger.w('Could not keep the mark on ${copy.globalKey}', error: e, stackTrace: st);
       return WatchCopyOutcome.skipped;
+    } finally {
+      WatchMarkOrder.settle(stamp, accepted: held == true);
     }
   }
 }

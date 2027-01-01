@@ -65,6 +65,13 @@ class FailoverHttpClient extends MediaServerHttpClient {
   final void Function()? onAllEndpointsExhausted;
 
   bool _failoverSwitching = false;
+  int _credentialGeneration = 0;
+
+  /// A reused Plex client must never retry a GET (including scrobble) as another user.
+  void replaceCredentials(Map<String, String> headers) {
+    _credentialGeneration++;
+    defaultHeaders = headers;
+  }
 
   /// Endpoints currently configured, preferred-first (test/diagnostic view).
   List<String> get endpoints => _endpointManager?.endpoints ?? const [];
@@ -85,6 +92,7 @@ class FailoverHttpClient extends MediaServerHttpClient {
     bool allowEndpointFailover = true,
   }) async {
     final generation = _endpointManager?.generation;
+    final credentials = _credentialGeneration;
     final MediaServerResponse response;
     try {
       response = await super.get(
@@ -95,7 +103,7 @@ class FailoverHttpClient extends MediaServerHttpClient {
         abort: abort,
       );
     } on MediaServerHttpException catch (e) {
-      if (!allowEndpointFailover || !_shouldAttemptFailover(exception: e) || !_canFailover(generation)) {
+      if (!allowEndpointFailover || !_shouldAttemptFailover(exception: e) || !_canFailover(generation, credentials)) {
         rethrow;
       }
       final retried = await _failoverOnce(
@@ -110,7 +118,7 @@ class FailoverHttpClient extends MediaServerHttpClient {
     }
     if (!allowEndpointFailover ||
         !_shouldAttemptFailover(statusCode: response.statusCode) ||
-        !_canFailover(generation)) {
+        !_canFailover(generation, credentials)) {
       return response;
     }
     return await _failoverOnce(
@@ -123,9 +131,12 @@ class FailoverHttpClient extends MediaServerHttpClient {
         response;
   }
 
-  bool _canFailover(int? requestGeneration) {
+  bool _canFailover(int? requestGeneration, int credentials) {
     final manager = _endpointManager;
-    return manager != null && !_failoverSwitching && requestGeneration == manager.generation;
+    return manager != null &&
+        !_failoverSwitching &&
+        requestGeneration == manager.generation &&
+        credentials == _credentialGeneration;
   }
 
   bool _shouldAttemptFailover({MediaServerHttpException? exception, int? statusCode}) {
@@ -162,6 +173,7 @@ class FailoverHttpClient extends MediaServerHttpClient {
     final nextBaseUrl = manager.moveToNext();
     if (nextBaseUrl == null) return null;
 
+    final credentials = _credentialGeneration;
     _failoverSwitching = true;
     try {
       appLogger.i(
@@ -169,6 +181,10 @@ class FailoverHttpClient extends MediaServerHttpClient {
         error: {'from': failedEndpoint, 'to': nextBaseUrl, 'path': path},
       );
       await onEndpointSwitch(nextBaseUrl, persist: false);
+      if (credentials != _credentialGeneration) {
+        await _resetToPreferred(manager);
+        return null;
+      }
       final response = await super.get(
         path,
         queryParameters: queryParameters,

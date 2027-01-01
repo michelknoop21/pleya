@@ -22,10 +22,13 @@ import 'package:pleya/screens/tv/tv_my_pleya_screen.dart';
 import 'package:pleya/screens/tv/tv_my_pleya_sections.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/utils/tv_hig.dart';
+import 'package:pleya/utils/watch_state_notifier.dart';
+import 'package:pleya/widgets/tv/tv_catalog_card_artwork.dart';
 import 'package:pleya/widgets/tv/tv_unified_layout.dart';
 
 import '../../test_helpers/golden.dart';
 import '../../test_helpers/prefs.dart';
+import '../../test_helpers/tv_my_pleya_conditions.dart';
 import '../../test_helpers/tv_my_pleya_page.dart';
 
 void main() {
@@ -343,6 +346,19 @@ void main() {
       await press(tester, LogicalKeyboardKey.arrowUp);
       await press(tester, LogicalKeyboardKey.arrowDown);
       expect(page.focused, poster(2));
+    });
+
+    testWidgets('a playable watchlist poster updates its badge in place', (tester) async {
+      final entry = watchlistEntryDouble('w0');
+      final item = entry.item.copyWith(serverId: 'nas');
+      final page = await pumpTvMyPleyaPage(tester, firstEntry: entry.copyWith(lastKnownMatch: item));
+      page.state.focusKey(poster(0));
+      for (final watched in [true, false]) {
+        WatchStateNotifier().notifyWatched(item: item, isNowWatched: watched);
+        await tester.pumpAndSettle();
+        expect(find.byType(TvCatalogWatchedBadge), watched ? findsOneWidget : findsNothing);
+        expect(page.focused, poster(0));
+      }
     });
 
     testWidgets('Bekijk alles follows the last poster and opens the kijklijst', (tester) async {

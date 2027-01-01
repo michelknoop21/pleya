@@ -179,8 +179,10 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
   /// Mark an item as watched while offline.
   ///
   /// This queues the action for sync when online and emits a [WatchStateEvent].
-  Future<void> markAsWatched({required ServerId serverId, required String itemId}) async {
+  Future<void> markAsWatched({required ServerId serverId, required String itemId, bool Function()? isCurrent}) async {
+    final profileId = activeProfileId;
     final cacheServerId = await _syncService.queueMarkWatched(serverId: serverId, itemId: itemId);
+    if (profileId != activeProfileId || isCurrent?.call() == false) return;
     _emitWatchStateChange(
       serverId: serverId,
       itemId: itemId,
@@ -221,8 +223,10 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
   /// Mark an item as unwatched while offline.
   ///
   /// This queues the action for sync when online and emits a [WatchStateEvent].
-  Future<void> markAsUnwatched({required ServerId serverId, required String itemId}) async {
+  Future<void> markAsUnwatched({required ServerId serverId, required String itemId, bool Function()? isCurrent}) async {
+    final profileId = activeProfileId;
     final cacheServerId = await _syncService.queueMarkUnwatched(serverId: serverId, itemId: itemId);
+    if (profileId != activeProfileId || isCurrent?.call() == false) return;
     _emitWatchStateChange(
       serverId: serverId,
       itemId: itemId,
@@ -233,12 +237,14 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
     safeNotifyListeners();
   }
 
-  Future<void> forgetHeldCopy(
+  Future<WatchMarkCleanup?> prepareMarkCleanup(
     MediaServerClient client,
     MediaItem item, {
-    required ServerId serverId,
     required String? profileId,
-  }) => _syncService.forgetHeldCopy(client, item, serverId: serverId, profileId: profileId);
+    required bool Function() isCurrent,
+  }) => _syncService.prepareMarkCleanup(client, item, profileId: profileId, isCurrent: isCurrent);
+
+  bool get isProfileBinding => _syncService.isProfileBinding?.call() == true;
 
   /// The profile a held write belongs to. Read before anything waits.
   String? get activeProfileId => _syncService.activeProfileId;
@@ -251,6 +257,7 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
     required String itemId,
     required bool watched,
     required String? profileId,
+    bool Function()? isCurrent,
     bool moreToCome = false,
   }) async {
     final queued = await _syncService.queueCopyMark(
@@ -259,7 +266,7 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
       watched: watched,
       profileId: profileId,
     );
-    if (!queued.held) return false;
+    if (!queued.held || profileId != activeProfileId || isCurrent?.call() == false) return false;
     _emitWatchStateChange(
       serverId: serverId,
       itemId: itemId,

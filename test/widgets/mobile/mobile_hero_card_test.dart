@@ -9,11 +9,13 @@ import 'package:pleya/media/unified/unified_media_group.dart';
 import 'package:pleya/media/unified/unified_media_source.dart';
 import 'package:pleya/media/unified/unified_watch_state.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
+import 'package:pleya/providers/watch_state_store.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/theme/mono_tokens.dart';
+import 'package:pleya/utils/watch_state_notifier.dart';
 import 'package:pleya/widgets/mobile/mobile_hero_actions.dart';
 import 'package:pleya/widgets/mobile/mobile_hero_card.dart';
 import 'package:pleya/widgets/mobile/mobile_hero_indicator.dart';
@@ -344,6 +346,33 @@ void main() {
     );
     semantics.dispose();
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a mark reaches the visible slide and its Play action', (tester) async {
+    final base = group('i1');
+    final copy = base.representativeSource.item.copyWith(serverId: 'attic');
+    final slide = base.withSource(UnifiedMediaSource.fromItem(copy));
+    UnifiedMediaGroup? played;
+    await pump(
+      tester,
+      ChangeNotifierProvider(
+        create: (_) => WatchStateStore(),
+        child: MobileHeroCard(
+          groups: [slide],
+          width: 361,
+          height: 220,
+          onPlay: (group) => played = group,
+          onSecondaryAction: (_) {},
+        ),
+      ),
+    );
+    for (final watched in [true, false]) {
+      WatchStateNotifier().notifyWatched(item: copy, isNowWatched: watched);
+      await tester.pumpAndSettle();
+      expect(find.textContaining(t.discover.watched), watched ? findsOneWidget : findsNothing);
+      await tester.tap(find.text('Play'));
+      expect(played?.watchState.isWatched, watched);
+    }
   });
 
   testWidgets('Play reports the currently visible group', (tester) async {

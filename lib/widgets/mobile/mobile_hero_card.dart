@@ -15,6 +15,7 @@ import '../../media/ids.dart';
 import '../../media/media_item.dart';
 import '../../media/media_item_types.dart';
 import '../../media/unified/unified_media_group.dart';
+import '../../providers/watch_state_store.dart';
 import '../../services/unified_catalog/hero_text.dart';
 import '../../i18n/strings.g.dart';
 import '../../theme/mono_tokens.dart';
@@ -270,8 +271,8 @@ class MobileHeroCardState extends State<MobileHeroCard> {
                     group: widget.groups[index],
                     width: widget.width,
                     height: widget.height,
-                    onPlay: () => widget.onPlay(widget.groups[index]),
-                    onSecondaryAction: () => widget.onSecondaryAction(widget.groups[index]),
+                    onPlay: widget.onPlay,
+                    onSecondaryAction: widget.onSecondaryAction,
                     hideSpoilers: widget.hideSpoilers,
                     focusCrop: widget.focusCrop,
                     focus: _actionFocus(index),
@@ -349,8 +350,8 @@ class _MobileHeroSlide extends StatelessWidget {
   final UnifiedMediaGroup group;
   final double width;
   final double height;
-  final VoidCallback onPlay;
-  final VoidCallback onSecondaryAction;
+  final ValueChanged<UnifiedMediaGroup> onPlay;
+  final ValueChanged<UnifiedMediaGroup> onSecondaryAction;
   final bool hideSpoilers;
   final bool focusCrop;
   final MobileHeroActionFocus? focus;
@@ -369,6 +370,7 @@ class _MobileHeroSlide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tk = tokens(context);
+    final group = context.withFreshWatchStateGroup(this.group);
     final item = group.representativeSource.item;
     final client = context.tryGetMediaClientWithFallback(serverIdOrNull(item.serverId));
     final billboardArt = item.billboardArt(containerAspectRatio: width / height, narrowBoxIsFullWidth: true);
@@ -378,9 +380,10 @@ class _MobileHeroSlide extends StatelessWidget {
       kind: billboardArt?.kind ?? BillboardArtKind.fallback,
       presentation: HomeHeroSharpPresentation.mobileFeatured,
     );
-    final hasProgress = item.hasActiveProgress;
-    final minutesLeft = hasProgress && item.durationMs != null && item.viewOffsetMs != null
-        ? ((item.durationMs! - item.viewOffsetMs!) / 60000).round()
+    final resumeItem = group.itemOf(group.watchState.representativeSourceKey);
+    final hasProgress = group.watchState.hasActiveProgress;
+    final minutesLeft = hasProgress && resumeItem.durationMs != null && resumeItem.viewOffsetMs != null
+        ? ((resumeItem.durationMs! - resumeItem.viewOffsetMs!) / 60000).round()
         : null;
     final metaLine = [heroMetaLineFor(group), ?item.contentRating].join(' · ');
 
@@ -477,8 +480,8 @@ class _MobileHeroSlide extends StatelessWidget {
                   MobileHeroActions(
                     hasProgress: hasProgress,
                     minutesLeft: minutesLeft,
-                    onPlay: onPlay,
-                    onSecondary: onSecondaryAction,
+                    onPlay: () => onPlay(group),
+                    onSecondary: () => onSecondaryAction(group),
                     focus: focus,
                   ),
                 ],
