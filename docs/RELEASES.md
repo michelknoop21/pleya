@@ -49,6 +49,27 @@ Nothing user-facing since the last published build.
   it was feeding rather than letting it run to the end of the file. Measured at under half a
   second on the test rig, against a documented ceiling of two seconds.
 
+## 2.8.1 · build 477 · 1 January 2027 · iPhone, iPad, Apple TV and Mac
+
+<!-- commit: 546cb8211012cb7dcd78be98c60ee62e883cf7f2 -->
+
+Available to internal TestFlight testers on iPhone, iPad, Apple TV and Mac.
+
+### Fixed
+
+- **Watched and unwatched changes update across Apple TV Home rows without restarting Pleya.** Mark a film or episode from a Home row or its title menu. The watched indicator and related rows update after the change succeeds. The same change is reflected in the other affected library views.
+- **A pending watch change stays with the correct profile.** If you switch profiles during offline synchronisation, Pleya keeps the original change for that profile. Replaying a saved viewing no longer stops a newer stream of the same title on a Pleya Server.
+- **Previous and next episode controls on Pleya Server.** Starting an episode directly or from Continue Watching now keeps the episode list in the right order. Shuffle retains its chosen order.
+- **On iPhone, Recently Added follows the selected server and keeps its last known titles if a refresh fails.**
+- **Downloads resume artwork on Wi-Fi, even after restarting Pleya.** Temporary connection and server errors are retried.
+
+### Worth checking
+
+- On Apple TV, hold Select on a film in Recently Released, mark it as watched, then mark it as unwatched. Both changes should appear on the Home screen without restarting the app.
+- With two profiles, make an offline watch change, switch profiles and reconnect. Return to the original profile and verify the change syncs there. On Pleya Server, check that syncing saved viewing progress leaves a newer stream of the same title playing.
+- From Continue Watching on Apple TV, start an episode from Pleya Server and choose Next, then Previous.
+- On iPhone, switch servers in Libraries and check Recently Added.
+
 ## 2.8.1 · build 474 · 28 December 2026 · iPhone, iPad, Apple TV and Mac
 
 <!-- commit: 1fb227087baaed627cd1f70a192ac8b1edf1e71d -->
