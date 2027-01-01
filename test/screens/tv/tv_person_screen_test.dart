@@ -9,8 +9,12 @@ import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/providers/watch_state_store.dart';
 import 'package:pleya/screens/tv/tv_person_screen.dart';
 import 'package:pleya/theme/mono_theme.dart';
+import 'package:pleya/utils/watch_state_notifier.dart';
+import 'package:pleya/widgets/tv/tv_person_credit_card.dart';
+import 'package:provider/provider.dart';
 
 MediaItem _movie(String id, String title, {int? year}) =>
     MediaItem(id: id, backend: MediaBackend.plex, kind: MediaKind.movie, title: title, serverId: 'nas', year: year);
@@ -18,12 +22,16 @@ MediaItem _movie(String id, String title, {int? year}) =>
 Widget _harness(Widget child) => TranslationProvider(
   child: MaterialApp(
     theme: monoTheme(dark: true),
-    home: Scaffold(body: SizedBox(height: 900, child: child)),
+    home: ChangeNotifierProvider(
+      create: (_) => WatchStateStore(),
+      child: Scaffold(body: SizedBox(height: 900, child: child)),
+    ),
   ),
 );
 
 void main() {
   testWidgets('renders the actor name, character and loaded filmography', (tester) async {
+    MediaItem? opened;
     await tester.pumpWidget(
       _harness(
         TvPersonScreen(
@@ -38,7 +46,7 @@ void main() {
           client: null,
           onRetry: () {},
           onLoadMore: () {},
-          onSelectItem: (_) {},
+          onSelectItem: (item) => opened = item,
         ),
       ),
     );
@@ -50,6 +58,11 @@ void main() {
     expect(find.text('Dune: Part Two'), findsOneWidget);
     // MOC-25 scope trim: no "Volgen" / follow control anywhere on this surface.
     expect(find.textContaining('Volgen'), findsNothing);
+
+    WatchStateNotifier().notifyWatched(item: _movie('m1', 'Dune'));
+    await tester.pumpAndSettle();
+    tester.widget<TvPersonCreditCard>(find.byType(TvPersonCreditCard).first).onSelect();
+    expect(opened?.isWatched, isTrue);
   });
 
   testWidgets('shows the empty state when the person has no titles on this server', (tester) async {

@@ -396,12 +396,8 @@ void main() {
   // picks a source is invisible and permanent; both of the shortcuts below are
   // legitimate for *playback* and must never be reachable from here.
   group('DEC-071: a held watch-state write goes into the watch-state queue', () {
-    // The dispatch itself lives in `_queueDeferred`, a private function reached
-    // only through a BuildContext with a real OfflineWatchProvider, and that
-    // provider needs a DownloadProvider no test in this repo constructs. So the
-    // routing is guarded statically here, while what it routes *into* is proven
-    // dynamically elsewhere: offline_watch_sync_service_test.dart persists the
-    // `watched`/`unwatched` rows, and G11 replays them on reconnect.
+    // Guard the delegation here. watch_actions_test.dart runs both actions
+    // through this menu and checks the primary and copy rows and client writes.
     //
     // Worth guarding rather than trusting: before DEC-071 this function wrote a
     // Continue Watching removal for every deferred membership, so a watched
@@ -420,8 +416,15 @@ void main() {
     });
 
     test('watched and unwatched reach the watch-state entry points', () {
-      expect(queueDeferred, contains('markAsWatched('));
-      expect(queueDeferred, contains('markAsUnwatched('));
+      expect(queueDeferred, contains('copies.queuePrimary(offlineWatch, source.item, watched: watched)'));
+      final actions = File('lib/services/watch_actions.dart').readAsStringSync();
+      final primary = RegExp(r'Future<void> queuePrimary\([\s\S]*?\n  \}').firstMatch(actions)?.group(0);
+      expect(primary, contains('queue.markAsWatched('));
+      expect(primary, contains('queue.markAsUnwatched('));
+      for (final body in [queueDeferred, primary]) {
+        expect(body, isNot(contains('.markWatched(')));
+        expect(body, isNot(contains('.markUnwatched(')));
+      }
       expect(
         queueDeferred,
         contains('queueRemoveFromContinueWatching('),

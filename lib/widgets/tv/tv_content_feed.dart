@@ -454,29 +454,8 @@ class TvContentFeedState extends State<TvContentFeed>
     return Navigator.of(context).push(MaterialPageRoute(builder: builder));
   }
 
-  /// Refreshes every source [group] carries after a hoofdstuk-23 write landed.
-  ///
-  /// **Not "the projection recomputes on its own" — that is true of Continue
-  /// Watching alone, and this menu opens on every row, not only that one.**
-  /// `ContinueWatchingRow.onWatchStateChanged` reacts to every mark and to
-  /// the first and last progress report of a play (`ProgressRefreshGate`) and
-  /// calls `refreshContinueWatching()`, whose own doc
-  /// says it "never refetches hubs" — by design, it is a background poll of
-  /// one row, not a general invalidation. A markeer bekeken/onbekeken done
-  /// from a Top Picks or Recently Released card is exactly the case that
-  /// misses: `_hubs` stays the list that was already there, so
-  /// [TvHomeProjectionProvider]'s own change guard (element-identity
-  /// `listEquals`) never fires and that card's watched badge — read straight
-  /// off the projected `group.watchState`, hoofdstuk 12's groups carry no
-  /// live patch of their own — is stale until the next full [DiscoverProvider.load].
-  ///
-  /// [DiscoverProvider.updateItem] is the same incremental refresh I19 already
-  /// gives a playback return (`activateDiscoveryGroup`'s `onPlaybackReturned`):
-  /// refetch one item, swap it into on-deck/hubs by id, notify. Looping every
-  /// source rather than only the representative one is deliberate — "Alle
-  /// bronnen" writes every membership, so every membership's card (a title can
-  /// appear once per server it is on) needs the same refresh, not just the one
-  /// the group happens to display first.
+  /// Keep hub and on-deck metadata current for every membership. Cards also
+  /// resolve watch events locally because this fetch can lag or miss a row.
   void _refreshGroupSources(UnifiedMediaGroup group) {
     final discover = context.read<DiscoverProvider>();
     for (final source in group.sources) {

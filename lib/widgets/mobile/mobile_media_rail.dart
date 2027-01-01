@@ -16,6 +16,7 @@ import '../../media/unified/unified_media_hub.dart';
 import '../../providers/home_extra_rows_provider.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../providers/offline_mode_provider.dart';
+import '../../providers/watch_state_store.dart';
 import '../../screens/tv/tv_unified_activation.dart';
 import '../../theme/mono_tokens.dart';
 import '../media_card_grid_layout.dart';
@@ -215,7 +216,7 @@ class MobileMediaRail extends StatelessWidget {
                       shape: shape,
                       width: cardWidth,
                       isContinueWatching: isContinueWatching,
-                      onTap: onCardTap == null ? null : () => onCardTap!(group),
+                      onTap: onCardTap,
                     ),
                   ),
                 );
@@ -237,7 +238,7 @@ class _RailCardCell extends StatefulWidget {
   final MobileCardShape shape;
   final double width;
   final bool isContinueWatching;
-  final VoidCallback? onTap;
+  final ValueChanged<UnifiedMediaGroup>? onTap;
 
   const _RailCardCell({
     required this.group,
@@ -254,19 +255,20 @@ class _RailCardCell extends StatefulWidget {
 class _RailCardCellState extends State<_RailCardCell> {
   @override
   Widget build(BuildContext context) {
+    final group = context.withFreshWatchStateGroup(widget.group);
     return MobileMediaCard(
-      group: widget.group,
+      group: group,
       shape: widget.shape,
       width: widget.width,
-      onTap: widget.onTap,
-      onLongPress: () => unawaited(_showContextMenu(context)),
+      onTap: widget.onTap == null ? null : () => widget.onTap!(group),
+      onLongPress: () => unawaited(_showContextMenu(context, group)),
       isInContinueWatching: widget.isContinueWatching,
     );
   }
 
-  Future<void> _showContextMenu(BuildContext context) async {
+  Future<void> _showContextMenu(BuildContext context, UnifiedMediaGroup group) async {
     // No menu on a Nu op tv card: every action in it is about a library title.
-    if (context.read<HomeExtraRowsProvider?>()?.isLiveTv(widget.group) ?? false) return;
+    if (context.read<HomeExtraRowsProvider?>()?.isLiveTv(group) ?? false) return;
     final manager = context.read<MultiServerProvider>().serverManager;
     final health = unifiedServerHealth(
       isOnline: manager.isServerOnline,
@@ -274,7 +276,7 @@ class _RailCardCellState extends State<_RailCardCell> {
     );
     await showMobileUnifiedContextMenu(
       context,
-      group: widget.group,
+      group: group,
       availabilityFor: (source) => unifiedSourceAvailability(source, health),
       isInContinueWatching: widget.isContinueWatching,
       isOffline: context.read<OfflineModeProvider?>()?.isOffline ?? false,

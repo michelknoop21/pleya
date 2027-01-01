@@ -28,6 +28,7 @@ import 'package:pleya/providers/home_layout_provider.dart';
 import 'package:pleya/providers/libraries_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/tv_home_projection_provider.dart';
+import 'package:pleya/providers/watch_state_store.dart';
 import 'package:pleya/screens/home/mobile_continue_watching_screen.dart';
 import 'package:pleya/screens/hub_detail_screen.dart';
 import 'package:pleya/screens/media_detail_screen.dart';
@@ -41,6 +42,7 @@ import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/utils/video_player_navigation.dart';
+import 'package:pleya/utils/watch_state_notifier.dart';
 import 'package:pleya/widgets/media_markers.dart';
 import 'package:pleya/widgets/tv/tv_catalog_card.dart';
 import 'package:pleya/widgets/tv/tv_continue_watching_card.dart';
@@ -281,6 +283,7 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          ChangeNotifierProvider(create: (_) => WatchStateStore()),
           ChangeNotifierProvider<MultiServerProvider>.value(value: multiServer),
           ChangeNotifierProvider<DiscoverProvider>.value(value: discover),
           ChangeNotifierProvider<HomeLayoutProvider>.value(value: homeLayout),
@@ -307,6 +310,30 @@ void main() {
     expect(discover.continueWatchingCount, 4);
     expect(discover.allContinueWatching.map((i) => i.id), ['e-resume', 'f-resume', 'e-next', 'f-old']);
     expect(discover.onDeck, hasLength(4), reason: 'four fits the row');
+  });
+
+  testWidgets('iPhone: the menu follows a mark even when the episode stays on deck', (tester) async {
+    await pump(tester, const MobileContinueWatchingScreen());
+    WatchStateNotifier().notifyWatched(item: _onDeck.first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('18 min left'), findsNothing);
+    await tester.longPress(find.text('The Bear'));
+    await tester.pumpAndSettle();
+    expect(find.text(t.mediaMenu.markAsUnwatched), findsOneWidget);
+  });
+
+  testWidgets('TV: a retained episode follows both marks without losing its focus node', (tester) async {
+    await pump(tester, const Scaffold(body: TvContinueWatchingScreen()), size: const Size(1038, 584));
+    TvContinueWatchingCard card() => tester
+        .widgetList<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard))
+        .singleWhere((card) => card.group.representativeSource.item.id == 'e-resume');
+    final node = card().focusNode;
+    for (final watched in [true, false]) {
+      WatchStateNotifier().notifyWatched(item: _onDeck.first, isNowWatched: watched);
+      await tester.pumpAndSettle();
+      expect(card().group.watchState.isWatched, watched);
+      expect(card().focusNode, same(node));
+    }
   });
 
   testWidgets('iPhone: four sections, each item once, Eerder begonnen for the old film only', (tester) async {

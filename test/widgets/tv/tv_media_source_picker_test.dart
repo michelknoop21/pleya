@@ -15,15 +15,18 @@ import 'package:pleya/media/unified/unified_media_group.dart';
 import 'package:pleya/media/unified/unified_media_source.dart';
 import 'package:pleya/media/unified/unified_watch_state.dart';
 import 'package:pleya/media/unified/unified_route_context.dart';
+import 'package:pleya/providers/watch_state_store.dart';
 import 'package:pleya/services/unified_catalog/unified_activation_coordinator.dart';
 import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/theme/mono_tokens.dart';
 import 'package:pleya/utils/platform_detector.dart';
+import 'package:pleya/utils/watch_state_notifier.dart';
 import 'package:pleya/widgets/tv/tv_unified_layout.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
 import 'package:pleya/screens/tv/tv_media_source_picker_route.dart';
 import 'package:pleya/widgets/overlay_sheet_geometry.dart';
 import 'package:pleya/widgets/tv/tv_media_source_picker.dart';
+import 'package:provider/provider.dart';
 
 /// The visible half of hoofdstuk 14 (docs/tvos-unified-experience.md).
 ///
@@ -127,40 +130,43 @@ Future<_Harness> _pumpPicker(
     TranslationProvider(
       child: MaterialApp(
         theme: monoTheme(dark: true),
-        home: InputModeTracker(
-          child: OverlaySheetHost(
-            child: Builder(
-              builder: (context) => Scaffold(
-                body: Center(
-                  child: ElevatedButton(
-                    autofocus: true,
-                    onPressed: () => OverlaySheetController.of(context).show(
-                      presentation: OverlaySheetPresentation.panel,
-                      initialFocusNode: initialFocusNode,
-                      builder: (_) => ValueListenableBuilder<int>(
-                        valueListenable: repaint,
-                        builder: (_, _, _) => TvMediaSourcePicker(
-                          sources: liveSources?.call() ?? sources,
-                          focusedSourceKey: liveFocusedSourceKey?.call() ?? focusedSourceKey,
-                          initialFocusNode: initialFocusNode,
-                          initialFocusSourceKey: focusedSourceKey,
-                          preferredSourceKey: preferredSourceKey,
-                          currentSourceKey: currentSourceKey,
-                          preferredServerId: preferredServerId,
-                          title: 'Dune',
-                          year: 2021,
-                          intent: intent,
-                          coverage: coverage ?? SourceCoverageState.complete({'nas', 'attic'}),
-                          isResolving: isResolving,
-                          onSelectSource: harness.selected.add,
-                          onFocusSource: harness.focused.add,
-                          onClose: () => harness.closes++,
-                          onManageServers: () => harness.manageServers++,
-                          onSetPreferredServer: offerPreferredServer ? harness.preferredSet.add : null,
+        home: ChangeNotifierProvider(
+          create: (_) => WatchStateStore(),
+          child: InputModeTracker(
+            child: OverlaySheetHost(
+              child: Builder(
+                builder: (context) => Scaffold(
+                  body: Center(
+                    child: ElevatedButton(
+                      autofocus: true,
+                      onPressed: () => OverlaySheetController.of(context).show(
+                        presentation: OverlaySheetPresentation.panel,
+                        initialFocusNode: initialFocusNode,
+                        builder: (_) => ValueListenableBuilder<int>(
+                          valueListenable: repaint,
+                          builder: (_, _, _) => TvMediaSourcePicker(
+                            sources: liveSources?.call() ?? sources,
+                            focusedSourceKey: liveFocusedSourceKey?.call() ?? focusedSourceKey,
+                            initialFocusNode: initialFocusNode,
+                            initialFocusSourceKey: focusedSourceKey,
+                            preferredSourceKey: preferredSourceKey,
+                            currentSourceKey: currentSourceKey,
+                            preferredServerId: preferredServerId,
+                            title: 'Dune',
+                            year: 2021,
+                            intent: intent,
+                            coverage: coverage ?? SourceCoverageState.complete({'nas', 'attic'}),
+                            isResolving: isResolving,
+                            onSelectSource: harness.selected.add,
+                            onFocusSource: harness.focused.add,
+                            onClose: () => harness.closes++,
+                            onManageServers: () => harness.manageServers++,
+                            onSetPreferredServer: offerPreferredServer ? harness.preferredSet.add : null,
+                          ),
                         ),
                       ),
+                      child: const Text('open'),
                     ),
-                    child: const Text('open'),
                   ),
                 ),
               ),
@@ -284,8 +290,12 @@ void main() {
       final attic = _source('attic', id: 'i2', serverName: 'Zolder');
 
       final harness = await _pumpPicker(tester, sources: [nas, attic], focusedSourceKey: attic.sourceKey);
+      WatchStateNotifier().notifyWatched(item: attic.item);
+      await tester.pumpAndSettle();
+      expect(find.text(t.sourcePicker.watched), findsOneWidget);
       await _press(tester, LogicalKeyboardKey.select);
 
+      expect(harness.selected.single.item.isWatched, isTrue);
       expect(harness.selected.map((s) => s.sourceKey), [attic.sourceKey]);
     });
 

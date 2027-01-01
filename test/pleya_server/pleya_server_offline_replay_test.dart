@@ -13,6 +13,7 @@ import 'package:pleya/database/app_database.dart';
 import 'package:pleya/media/ids.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/offline_watch_sync_service.dart';
+import 'package:pleya/services/playback_initialization_types.dart';
 import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/services/pleya_server_api_cache.dart';
 import 'package:pleya/services/pleya_server_client.dart';
@@ -332,6 +333,63 @@ void main() {
     setUp(() {
       binding = false;
       queue.isProfileBinding = () => binding;
+    });
+
+    for (final (name, userState, write, count) in [
+      ('a declined backlog', _anOldState, '"backlog":true', 1),
+      ('a landed backlog', null, '"backlog":true', 1),
+      ('the fallback mark', _anOldState, '"mark_watched"', 2),
+    ]) {
+      test('a switch after $name keeps the original row and sends nothing more', () async {
+        await connect(
+          userState: userState,
+          transport: (server) => _AfterWrite(server, write, () => queue.setActiveProfileId('kid')),
+        );
+        await adultPlayed(finished: true);
+        final original = (await db.getPendingWatchActions()).single;
+
+        await sync();
+        expect(queue.activeProfileId, 'kid');
+        await sync();
+
+        expect(await db.getPendingWatchActions(), [original]);
+        expect(server.watchEvents, hasLength(count));
+        expect(heard, isEmpty);
+        expect(told, isEmpty);
+      });
+    }
+
+    test('a returning profile retries its row without stopping a new transcode of the same title', () async {
+      await connect(
+        userState: state(at: DateTime.now().subtract(const Duration(seconds: 5))),
+        transport: (server) => _AfterWrite(server, '"backlog":true', () => queue.setActiveProfileId('kid')),
+      );
+      await adultPlayed(finished: true);
+      await sync();
+      expect(queue.activeProfileId, 'kid');
+      final session = server.watchEvents.single['session_id'];
+
+      queue.setActiveProfileId('adult');
+      server
+        ..playbackPlanCapability = true
+        ..planDeliveryMode = 'transcode'
+        ..planVersionId = 'movie-1-v1';
+      final resumed = server.client();
+      addTearDown(resumed.close);
+      await resumed.refreshCapabilities();
+      manager.debugRegisterClientForTesting(resumed);
+      final item = await resumed.fetchItem('movie-1');
+      final playback = await resumed.getPlaybackInitialization(
+        PlaybackInitializationOptions(metadata: item!, selectedMediaIndex: 0),
+      );
+      expect(playback.isTranscoding, isTrue);
+
+      await sync();
+      expect(server.watchEvents.map((e) => e['session_id']), [session, session]);
+      expect(server.watchEvents.last['backlog'], isTrue);
+      expect(server.sessionCalls, isEmpty);
+      await resumed.reportPlaybackStopped(itemId: item.id, position: Duration.zero);
+      expect(server.sessionCalls, ['DELETE /playback/sessions/sess-1']);
     });
 
     for (final (name, change) in <(String, void Function())>[

@@ -44,6 +44,7 @@ import '../../profiles/active_profile_provider.dart';
 import '../../providers/now_watching_provider.dart';
 import '../../providers/personal_media_provider.dart';
 import '../../providers/seerr_provider.dart';
+import '../../providers/watch_state_store.dart';
 import '../../providers/watchlist_provider.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/layout_constants.dart';

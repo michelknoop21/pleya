@@ -156,7 +156,10 @@ class _TvExpandableMediaTileState extends State<TvExpandableMediaTile> {
       automationRole: 'grid.item',
       // Which title the card shows, so a Verify scenario can prove a new title
       // reached a rail and that the focus stayed on the same title.
-      automationState: () => {'title': widget.group.representativeSource.item.displayTitle},
+      automationState: () => {
+        'title': widget.group.representativeSource.item.displayTitle,
+        'watched': widget.group.watchState.isWatched,
+      },
       scrollAlignment: widget.scrollAlignment,
       onSelect: widget.onSelect,
       onLongPress: widget.onContextMenu,

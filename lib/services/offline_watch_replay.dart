@@ -22,19 +22,22 @@ import 'trackers/tracker_coordinator.dart';
 bool copyWriteStaysQueued(MediaServerClient client, Object error) =>
     (client is PleyaServerClient && error is MediaServerAuthException) || isRetryableServerWriteFailure(error);
 
-/// The profile changed or a bind started while a row was being replayed. The row
-/// stays: a Plex client takes the next profile's token in place, so anything sent
-/// now lands on that account.
+/// The profile, binding or queued action changed during replay.
 class ReplayInterrupted implements Exception {
   const ReplayInterrupted();
 }
 
-/// Sync a single action to the server. Answers whether the server got it: a
-/// row can also turn out to have nothing to add.
+void _requireCurrent(bool Function() isCurrent) {
+  if (!isCurrent()) throw const ReplayInterrupted();
+}
+
+/// Sync a single action. Only a landed, still relevant play may reach its copies.
+/// [isLatest] checks the profile and overlapping marks since the queue read.
 ///
 /// [isCurrent] says the profile of this row is still the active one and settled.
-/// Looked at right before every write, because each read before it can take
-/// seconds.
+/// A switch before a write leaves the row queued. After success, suppress
+/// publication without repeating the write, except for a finished Pleya
+/// viewing whose row keeps the same session across attempts.
 ///
 /// Uses the neutral [MediaServerClient] surface so Jellyfin's
 /// `/UserPlayedItems/{id}` and `/Sessions/Playing*` endpoints receive
@@ -42,18 +45,18 @@ class ReplayInterrupted implements Exception {
 Future<bool> replayOfflineWatchAction(
   MediaServerClient client,
   OfflineWatchProgressItem action, {
-  bool Function()? isCurrent,
+  required bool Function() isCurrent,
+  required Future<bool> Function([MediaItem? completing]) isPending,
+  required bool Function(MediaItem, {bool beforeSend}) isLatest,
 }) async {
-  void beforeWrite() {
-    if (isCurrent?.call() == false) throw const ReplayInterrupted();
-  }
+  _requireCurrent(isCurrent);
 
   if (action.actionType == OfflineActionType.mirroredProgress.id) {
-    return _replayCopyProgress(client, action, beforeWrite);
+    return _replayCopyProgress(client, action, isCurrent, isPending, isLatest);
   }
   if (action.actionType == OfflineActionType.mirroredWatched.id ||
       action.actionType == OfflineActionType.mirroredUnwatched.id) {
-    return _replayCopyMark(client, action, beforeWrite);
+    return _replayCopyMark(client, action, isCurrent, isPending, isLatest);
   }
 
   // Fetch metadata so trackers (and the stop-path watch event) get enough
@@ -75,21 +78,34 @@ Future<bool> replayOfflineWatchAction(
     } catch (_) {
       // Fall through to the synthetic item below.
     }
+    if (!await isPending()) throw const ReplayInterrupted();
   }
   final resolvedItem =
       item ??
       MediaItem(id: action.ratingKey, backend: client.backend, kind: MediaKind.unknown, serverId: action.serverId);
-  beforeWrite();
+  _requireCurrent(isCurrent);
+
+  bool currentMark() => isLatest(resolvedItem);
+
+  Future<bool> finishPlayback(MediaItem viewed) async {
+    bool current() => isLatest(viewed);
+    if (!isLatest(viewed, beforeSend: !client.marksWatchedOnPlaybackStopped)) return false;
+    if (!await client.markWatchedFromPlaybackStop(viewed, isCurrent: current, isPending: isPending)) return false;
+    await _scrobbleBestEffort(current, () => TrackerCoordinator.instance.markWatched(viewed, client));
+    return true;
+  }
 
   switch (action.actionType) {
     case 'watched':
+      if (!isLatest(resolvedItem, beforeSend: true)) return false;
       await client.markWatched(resolvedItem);
-      await _scrobbleBestEffort(() => TrackerCoordinator.instance.markWatched(resolvedItem, client));
+      await _scrobbleBestEffort(currentMark, () => TrackerCoordinator.instance.markWatched(resolvedItem, client));
       break;
 
     case 'unwatched':
+      if (!isLatest(resolvedItem, beforeSend: true)) return false;
       await client.markUnwatched(resolvedItem);
-      await _scrobbleBestEffort(() => TrackerCoordinator.instance.markUnwatched(resolvedItem, client));
+      await _scrobbleBestEffort(currentMark, () => TrackerCoordinator.instance.markUnwatched(resolvedItem, client));
       break;
 
     case 'removeFromContinueWatching':
@@ -121,23 +137,25 @@ Future<bool> replayOfflineWatchAction(
       try {
         // Watched as it stands now: `viewCount` on a plain read is `play_count`
         // on Pleya Server, and that outlives a mark as unwatched.
-        final server = client is CopyStateClient
+        before = client is CopyStateClient
             ? await client.readCopyState(action.ratingKey)
             : await client.fetchItem(action.ratingKey);
-        before = server;
-        if (server != null) {
-          final serverViewedMs = (server.lastViewedAt ?? 0) * 1000;
-          final serverIsNewer =
-              ((server.viewCount ?? 0) > 0 && !action.shouldMarkWatched) || serverViewedMs > action.updatedAt;
-          if (serverIsNewer) {
-            appLogger.i('Skipping stale offline progress for ${action.ratingKey}: server state is newer');
-            return false;
-          }
-        }
       } catch (e) {
         appLogger.d('Offline progress: pre-replay state check failed (continuing)', error: e);
       }
-      beforeWrite();
+      if (!await isPending()) throw const ReplayInterrupted();
+      _requireCurrent(isCurrent);
+      if (before != null) {
+        final serverViewedMs = (before.lastViewedAt ?? 0) * 1000;
+        final serverIsNewer =
+            ((before.viewCount ?? 0) > 0 && !action.shouldMarkWatched) || serverViewedMs > action.updatedAt;
+        if (serverIsNewer) {
+          appLogger.i('Skipping stale offline progress for ${action.ratingKey}: server state is newer');
+          return false;
+        }
+      }
+      final viewed = resolvedItem.kind == MediaKind.unknown && before != null ? before : resolvedItem;
+      if (action.shouldMarkWatched && !isLatest(viewed, beforeSend: true)) return false;
       // Push resumable progress, or a completed offline playback. Jellyfin's
       // `/Sessions/Playing/Stopped` ignores events without an open session
       // row, so non-Plex backends still get a lightweight Started call.
@@ -147,7 +165,18 @@ Future<bool> replayOfflineWatchAction(
             ? duration
             : Duration(milliseconds: action.viewOffset!);
         if (client is PleyaServerClient) {
-          return _replayOwnPleyaViewing(client, action, resolvedItem, before, position, duration, beforeWrite);
+          return _replayOwnPleyaViewing(
+            client,
+            action,
+            viewed,
+            before,
+            position,
+            duration,
+            isCurrent,
+            isPending,
+            finishPlayback,
+            isLatest,
+          );
         }
         // Pleya backlog must never acquire live ownership before replay.
         if (client.backend != MediaBackend.pleyaServer &&
@@ -163,8 +192,10 @@ Future<bool> replayOfflineWatchAction(
             // that actually persists the resume position.
             appLogger.d('Offline progress: started call failed (continuing)', error: e);
           }
+          if (!await isPending(action.shouldMarkWatched ? viewed : null)) throw const ReplayInterrupted();
+          _requireCurrent(isCurrent);
+          if (action.shouldMarkWatched && !isLatest(viewed, beforeSend: true)) return false;
         }
-        beforeWrite();
         await client.reportPlaybackStopped(
           itemId: action.ratingKey,
           position: position,
@@ -180,9 +211,10 @@ Future<bool> replayOfflineWatchAction(
       // emits the local watch event — an explicit markWatched would
       // double-scrobble via the Trakt plugin (#1287).
       if (action.shouldMarkWatched) {
-        beforeWrite();
-        await client.markWatchedFromPlaybackStop(resolvedItem);
-        await _scrobbleBestEffort(() => TrackerCoordinator.instance.markWatched(resolvedItem, client));
+        if (!await isPending(client.marksWatchedOnPlaybackStopped ? null : viewed)) throw const ReplayInterrupted();
+        if (!isCurrent() && client.marksWatchedOnPlaybackStopped && action.viewOffset != null) return true;
+        _requireCurrent(isCurrent);
+        return finishPlayback(viewed);
       }
       break;
   }
@@ -209,7 +241,10 @@ Future<bool> _replayOwnPleyaViewing(
   MediaItem? before,
   Duration position,
   Duration? duration,
-  void Function() beforeWrite,
+  bool Function() isCurrent,
+  Future<bool> Function([MediaItem? completing]) isPending,
+  Future<bool> Function(MediaItem) finishPlayback,
+  bool Function(MediaItem, {bool beforeSend}) isLatest,
 ) async {
   final state = await client.reportOfflineViewing(
     itemId: action.ratingKey,
@@ -223,21 +258,19 @@ Future<bool> _replayOwnPleyaViewing(
   if (!action.shouldMarkWatched) return landed;
   var viewed = item;
   if (!landed || !state.watched) {
-    beforeWrite();
+    _requireCurrent(isCurrent);
     final copy = (state.watched ? before : null) ?? await _readCopy(client, action);
-    // Before the row can end: this answer may be the next profile's.
-    beforeWrite();
-    if (copy == null || _copyMovedOn(copy, action)) return false;
+    if (!await isPending(state.watched ? null : copy)) throw const ReplayInterrupted();
+    _requireCurrent(isCurrent);
+    if (copy == null || _copyMovedOn(copy, action) || !isLatest(copy, beforeSend: !state.watched)) return false;
     if (!state.watched && !await client.markWatchedUnlessHeld(copy)) {
       throw StateError('${action.ratingKey} is being played elsewhere');
     }
     // A failed first read left a bare item, and a tracker cannot place that.
     if (viewed.kind == MediaKind.unknown) viewed = copy;
   }
-  beforeWrite();
-  await client.markWatchedFromPlaybackStop(viewed);
-  await _scrobbleBestEffort(() => TrackerCoordinator.instance.markWatched(viewed, client));
-  return true;
+  _requireCurrent(isCurrent);
+  return finishPlayback(viewed);
 }
 
 /// The copy as its server has it now, for a row that may not write blind. Only a
@@ -270,23 +303,27 @@ bool _copyMovedOn(MediaItem copy, OfflineWatchProgressItem action) =>
 Future<bool> _replayCopyMark(
   MediaServerClient client,
   OfflineWatchProgressItem action,
-  void Function() beforeWrite,
+  bool Function() isCurrent,
+  Future<bool> Function() isPending,
+  bool Function(MediaItem, {bool beforeSend}) isLatest,
 ) async {
   if (client is! CopyStateClient) return false;
   final copy = await _readCopy(client, action);
-  // Before the row can end: this answer may be the next profile's.
-  beforeWrite();
+  if (!await isPending()) throw const ReplayInterrupted();
+  _requireCurrent(isCurrent);
   if (copy == null || (!copy.isSeason && !copy.isShow && _copyMovedOn(copy, action))) {
     appLogger.i('Skipping held mark for ${action.ratingKey}: the copy moved on');
     return false;
   }
+  if (!isLatest(copy, beforeSend: true)) return false;
   final watched = action.actionType == OfflineActionType.mirroredWatched.id;
   if (watched) {
     await client.markWatched(copy);
   } else {
     await client.markUnwatched(copy);
   }
-  _announceCopy(client, copy, watched: watched);
+  // Our caller retires the row after replay. A missing or replaced row already lost its turn.
+  if (await isPending() && isLatest(copy)) _announceCopy(client, copy, watched: watched);
   return true;
 }
 
@@ -296,25 +333,28 @@ Future<bool> _replayCopyMark(
 Future<bool> _replayCopyProgress(
   MediaServerClient client,
   OfflineWatchProgressItem action,
-  void Function() beforeWrite,
+  bool Function() isCurrent,
+  Future<bool> Function() isPending,
+  bool Function(MediaItem, {bool beforeSend}) isLatest,
 ) async {
   if (client is! CopyStateClient) return false;
   final finished = action.shouldMarkWatched;
   final copy = await _readCopy(client, action);
-  // Before the row can end: this answer may be the next profile's.
-  beforeWrite();
+  if (!await isPending()) throw const ReplayInterrupted();
+  _requireCurrent(isCurrent);
   if (copy == null || _copyHasNothingToGain(client, copy, action)) {
     appLogger.i('Skipping mirrored progress for ${action.ratingKey}: nothing to add');
     return false;
   }
   final duration = action.duration == null ? null : Duration(milliseconds: action.duration!);
+  if (finished && !isLatest(copy, beforeSend: true)) return false;
   final position = finished && duration != null ? duration : Duration(milliseconds: action.viewOffset ?? 0);
   final landed = await client.writeCopyState(copy, position: position, duration: duration, watched: finished);
   if (landed) {
     // The source that played told the trackers, so this write only has to
     // reach the server. A copy event and no plain one: Trakt keys on that and
     // would count the viewing twice.
-    if (finished) _announceCopy(client, copy, watched: true);
+    if (finished && await isPending() && isLatest(copy)) _announceCopy(client, copy, watched: true);
     return true;
   }
   // A viewing holds the title, and what it reports is newer than this position,
@@ -350,7 +390,8 @@ void _announceCopy(MediaServerClient client, MediaItem item, {required bool watc
 /// Tracker scrobbles are best-effort: a tracker-only failure must not
 /// requeue the whole action — replaying it would re-report playback to the
 /// media server and double-scrobble on the next attempt.
-Future<void> _scrobbleBestEffort(Future<void> Function() scrobble) async {
+Future<void> _scrobbleBestEffort(bool Function() isCurrent, Future<void> Function() scrobble) async {
+  if (!isCurrent()) return;
   try {
     await scrobble();
   } catch (e) {

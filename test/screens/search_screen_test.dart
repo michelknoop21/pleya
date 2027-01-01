@@ -28,6 +28,7 @@ import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/utils/platform_detector.dart';
+import 'package:pleya/utils/watch_state_notifier.dart';
 import 'package:pleya/services/search_recency_store.dart';
 import 'package:pleya/services/search_recents.dart';
 import 'package:pleya/widgets/tv/tv_catalog_card_rail.dart';
@@ -37,6 +38,7 @@ import 'package:pleya/widgets/tv/tv_unified_media_card.dart';
 import 'package:provider/provider.dart';
 
 import 'package:pleya/providers/seerr_provider.dart';
+import 'package:pleya/providers/watch_state_store.dart';
 
 import '../test_helpers/prefs.dart';
 import '../test_helpers/seerr_fake.dart';
@@ -511,6 +513,7 @@ void main() {
       TranslationProvider(
         child: MultiProvider(
           providers: [
+            ChangeNotifierProvider(create: (_) => WatchStateStore()),
             ChangeNotifierProvider<MultiServerProvider>.value(value: provider),
             ChangeNotifierProvider<HiddenLibrariesProvider>.value(value: hiddenLibraries),
           ],
@@ -531,6 +534,18 @@ void main() {
     expect(find.byType(TvCatalogCardRail), findsOneWidget);
     expect(find.byType(TvUnifiedMediaCard), findsOneWidget);
     expect(find.text(t.unifiedCatalog.sources(count: 2)), findsOneWidget);
+
+    final card = find.byType(TvUnifiedMediaCard);
+    final node = tester.widget<TvUnifiedMediaCard>(card).focusNode;
+    for (final watched in [true, false]) {
+      WatchStateNotifier().notifyWatched(item: _dune('dune-b', 'server_b'), isNowWatched: watched);
+      await tester.pumpAndSettle();
+      final tile = tester.widget<TvUnifiedMediaCard>(card);
+      expect(tile.focusNode, same(node));
+      expect(tile.group.watchState.isWatched, watched);
+      expect(tile.group.sources.singleWhere((s) => s.item.id == 'dune-a').item.isWatched, isFalse);
+      expect(tile.group.sources.singleWhere((s) => s.item.id == 'dune-b').item.isWatched, watched);
+    }
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -760,6 +775,7 @@ void main() {
         TranslationProvider(
           child: MultiProvider(
             providers: [
+              ChangeNotifierProvider(create: (_) => WatchStateStore()),
               ChangeNotifierProvider<MultiServerProvider>.value(value: provider),
               ChangeNotifierProvider<HiddenLibrariesProvider>.value(value: hiddenLibraries),
             ],
@@ -860,10 +876,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(t.common.play), findsNothing);
 
+      WatchStateNotifier().notifyWatched(item: _dune('dune-a', 'server_1'));
+      await tester.pumpAndSettle();
       await tester.longPress(find.text('Dune'));
       await tester.pumpAndSettle();
 
       expect(find.text(t.common.play), findsOneWidget);
+      expect(find.text(t.mediaMenu.markAsUnwatched), findsOneWidget);
+      expect(find.text(t.mediaMenu.markAsWatched), findsNothing);
       expect(find.byType(BottomSheet), findsNothing, reason: 'the anchored menu, not the sheet');
     });
 

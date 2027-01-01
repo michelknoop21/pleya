@@ -61,6 +61,7 @@ import '../../i18n/strings.g.dart';
 import '../../media/media_server_client.dart';
 import '../../media/unified/unified_media_group.dart';
 import '../../media/unified/unified_route_context.dart';
+import '../../providers/watch_state_store.dart';
 import '../../services/settings_service.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/layout_constants.dart';
@@ -332,9 +333,7 @@ class TvHeroBillboardCarouselState extends State<TvHeroBillboardCarousel> {
     if (group != null) widget.onActiveGroupChanged?.call(group.groupId);
   }
 
-  void _activate({required UnifiedActivationIntent intent, required bool playDirectly}) {
-    final group = activeGroup;
-    if (group == null) return;
+  void _activate(UnifiedMediaGroup group, {required UnifiedActivationIntent intent, required bool playDirectly}) {
     _noteInteraction();
     widget.onActivate(group, intent: intent, playDirectly: playDirectly);
   }
@@ -343,8 +342,9 @@ class TvHeroBillboardCarouselState extends State<TvHeroBillboardCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    final group = activeGroup;
-    if (group == null) return SizedBox(width: widget.size.width, height: widget.size.height);
+    final snapshot = activeGroup;
+    if (snapshot == null) return SizedBox(width: widget.size.width, height: widget.size.height);
+    final group = context.withFreshWatchStateGroup(snapshot);
 
     final scale = TvLayoutConstants.scaleOf(context);
     final item = group.representativeSource.item;
@@ -384,6 +384,7 @@ class TvHeroBillboardCarouselState extends State<TvHeroBillboardCarousel> {
         onIncrease: widget.touchInput ? () => _move(1) : null,
         onDecrease: widget.touchInput ? () => _move(-1) : null,
         child: _touchSurface(
+          group,
           Stack(
             children: [
               TvHeroBillboardCard(
@@ -423,11 +424,11 @@ class TvHeroBillboardCarouselState extends State<TvHeroBillboardCarousel> {
 
   /// [billboard] as it is on TV, or under a finger with [touchInput]. The CTAs
   /// sit deeper in the tree, so their own tap wins over the one here.
-  Widget _touchSurface(Widget billboard) {
+  Widget _touchSurface(UnifiedMediaGroup group, Widget billboard) {
     if (!widget.touchInput) return billboard;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => _activate(intent: UnifiedActivationIntent.details, playDirectly: false),
+      onTap: () => _activate(group, intent: UnifiedActivationIntent.details, playDirectly: false),
       onHorizontalDragStart: (_) {
         _swipeDistance = 0;
         _noteInteraction();
@@ -499,7 +500,7 @@ class TvHeroBillboardCarouselState extends State<TvHeroBillboardCarousel> {
                 // (the ring outside the fill, and the secondary's inversion), so
                 // it owns the whole treatment.
                 dimWhenUnfocused: false,
-                onPressed: () => _activate(intent: UnifiedActivationIntent.play, playDirectly: true),
+                onPressed: () => _activate(group, intent: UnifiedActivationIntent.play, playDirectly: true),
                 onNavigateDown: widget.onNavigateDown,
                 onNavigateUp: widget.onNavigateUp,
                 onNavigateLeft: _stepFrom(rendered, _playFocus, -1),
@@ -508,7 +509,7 @@ class TvHeroBillboardCarouselState extends State<TvHeroBillboardCarousel> {
                 child: TvHeroPill(
                   focusNode: _playFocus,
                   onTap: widget.touchInput
-                      ? () => _activate(intent: UnifiedActivationIntent.play, playDirectly: true)
+                      ? () => _activate(group, intent: UnifiedActivationIntent.play, playDirectly: true)
                       : null,
                   minHeight: widget.touchInput ? _touchTargetHeight : 0,
                   icon: Symbols.play_arrow_rounded,
@@ -534,7 +535,7 @@ class TvHeroBillboardCarouselState extends State<TvHeroBillboardCarousel> {
               // (the ring outside the fill, and the secondary's inversion), so
               // it owns the whole treatment.
               dimWhenUnfocused: false,
-              onPressed: () => _activate(intent: UnifiedActivationIntent.details, playDirectly: false),
+              onPressed: () => _activate(group, intent: UnifiedActivationIntent.details, playDirectly: false),
               onNavigateDown: widget.onNavigateDown,
               onNavigateUp: widget.onNavigateUp,
               onNavigateLeft: _stepFrom(rendered, _infoFocus, -1),
@@ -543,7 +544,7 @@ class TvHeroBillboardCarouselState extends State<TvHeroBillboardCarousel> {
               child: TvHeroPill(
                 focusNode: _infoFocus,
                 onTap: widget.touchInput
-                    ? () => _activate(intent: UnifiedActivationIntent.details, playDirectly: false)
+                    ? () => _activate(group, intent: UnifiedActivationIntent.details, playDirectly: false)
                     : null,
                 minHeight: widget.touchInput ? _touchTargetHeight : 0,
                 icon: Symbols.info_rounded,

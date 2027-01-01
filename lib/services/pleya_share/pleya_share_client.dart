@@ -625,14 +625,12 @@ class PleyaShareClient implements MediaServerClient, ServerMatchableClient {
   Future<void> markWatched(MediaItem item) async {
     _updateCachedItem(item.id, watched: true);
     await _pushWatchState(item.id, progressMs: 0, watched: true);
-    WatchStateNotifier().notifyWatched(item: item, isNowWatched: true, cacheServerId: connection.id);
   }
 
   @override
   Future<void> markUnwatched(MediaItem item) async {
     _updateCachedItem(item.id, progressMs: 0, watched: false);
     await _pushWatchState(item.id, progressMs: 0, watched: false);
-    WatchStateNotifier().notifyWatched(item: item, isNowWatched: false, cacheServerId: connection.id);
   }
 
   @override

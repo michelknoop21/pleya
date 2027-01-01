@@ -25,6 +25,7 @@ import '../../navigation/tv/tv_navigation_coordinator.dart';
 import '../../providers/continue_watching_hidden_provider.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../providers/tv_home_projection_provider.dart';
+import '../../providers/watch_state_store.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/continue_watching_order.dart';
 import '../../utils/continue_watching_sections.dart';
@@ -283,43 +284,45 @@ class TvContinueWatchingScreenState extends State<TvContinueWatchingScreen>
         onExitDown: index == _sections.length - 1
             ? (_hasHiddenEntry ? (_) => _hiddenFocus.requestFocus() : null)
             : (column) => _focusBand(index + 1, column),
-        itemBuilder: (context, cell) {
-          final group = groups[cell.index];
-          return AutomationNode(
-            id: AutomationIds.tvCatalogGridItem,
-            instance: '$tvContinueWatchingSurface.${section.name}.${cell.index}',
-            role: 'grid.item',
-            focusNode: cell.focusNode,
-            child: Opacity(
-              // Eerder begonnen is less prominent, not unreadable: the still
-              // dims, the text does not (Michel, 4 oktober 2026).
-              opacity: dim ? 0.85 : 1,
-              child: TvContinueWatchingCard(
-                group: group,
-                width: cell.width,
-                clientFor: _clientFor,
-                focusNode: cell.focusNode,
-                onSelect: () => _openFromCard(
-                  group,
-                  () => activateContinueWatchingGroup(group, containerId: tvContinueWatchingSurface),
-                ),
-                onContextMenu: () => _openFromCard(
-                  group,
-                  () => openDiscoveryContextMenu(
+        itemBuilder: (_, cell) => Builder(
+          builder: (context) {
+            final group = context.withFreshWatchStateGroup(groups[cell.index]);
+            return AutomationNode(
+              id: AutomationIds.tvCatalogGridItem,
+              instance: '$tvContinueWatchingSurface.${section.name}.${cell.index}',
+              role: 'grid.item',
+              focusNode: cell.focusNode,
+              child: Opacity(
+                // Eerder begonnen is less prominent, not unreadable: the still
+                // dims, the text does not (Michel, 4 oktober 2026).
+                opacity: dim ? 0.85 : 1,
+                child: TvContinueWatchingCard(
+                  group: group,
+                  width: cell.width,
+                  clientFor: _clientFor,
+                  focusNode: cell.focusNode,
+                  onSelect: () => _openFromCard(
                     group,
-                    isInContinueWatching: true,
-                    containerId: tvContinueWatchingSurface,
+                    () => activateContinueWatchingGroup(group, containerId: tvContinueWatchingSurface),
                   ),
+                  onContextMenu: () => _openFromCard(
+                    group,
+                    () => openDiscoveryContextMenu(
+                      group,
+                      isInContinueWatching: true,
+                      containerId: tvContinueWatchingSurface,
+                    ),
+                  ),
+                  onFocusChange: cell.onFocusChange,
+                  onNavigateUp: cell.onNavigateUp,
+                  onNavigateDown: cell.onNavigateDown,
+                  onNavigateLeft: cell.onNavigateLeft,
+                  onNavigateRight: cell.onNavigateRight,
                 ),
-                onFocusChange: cell.onFocusChange,
-                onNavigateUp: cell.onNavigateUp,
-                onNavigateDown: cell.onNavigateDown,
-                onNavigateLeft: cell.onNavigateLeft,
-                onNavigateRight: cell.onNavigateRight,
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

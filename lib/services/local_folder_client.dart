@@ -543,7 +543,6 @@ class LocalFolderClient implements ServerMatchableClient, MediaServerClient {
     _watchedState[item.globalKey] = true;
     _updateItemWatchState(item, watched: true);
     await _persistWatchState();
-    WatchStateNotifier().notifyWatched(item: item, isNowWatched: true, cacheServerId: connection.id);
   }
 
   @override
@@ -553,7 +552,6 @@ class LocalFolderClient implements ServerMatchableClient, MediaServerClient {
     _progressState.remove(item.globalKey);
     _updateItemWatchState(item, watched: false);
     await _persistWatchState();
-    WatchStateNotifier().notifyWatched(item: item, isNowWatched: false, cacheServerId: connection.id);
   }
 
   void _updateItemWatchState(MediaItem item, {required bool watched}) {

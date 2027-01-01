@@ -31,7 +31,6 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../automation/automation_ids.dart';
 import '../../automation/automation_node.dart';
 import '../../i18n/strings.g.dart';
-import '../../media/ids.dart';
 import '../../media/media_item.dart';
 import '../../media/unified/source_availability.dart';
 import '../../media/unified/unified_media_group.dart';
@@ -40,6 +39,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/continue_watching_hidden_provider.dart';
 import '../../providers/offline_watch_provider.dart';
+import '../../providers/watch_state_store.dart';
 import '../../providers/watchlist_provider.dart';
 import '../../providers/watchlist_store.dart';
 import '../../services/rating_actions.dart';
@@ -109,35 +109,13 @@ Future<void> showTvUnifiedContextMenu(
   Widget? artwork,
 }) async {
   final representative = group.representativeSource.item;
-  final actions = availableUnifiedGroupActions(
-    group: group,
-    isInContinueWatching: isInContinueWatching,
-    isOffline: isOffline,
-    watchlist: unifiedWatchlistState(
-      store: context.read<WatchlistStore?>(),
-      provider: context.read<WatchlistProvider?>(),
-      item: representative,
-    ),
+  final watchlist = unifiedWatchlistState(
+    store: context.read<WatchlistStore?>(),
+    provider: context.read<WatchlistProvider?>(),
+    item: representative,
   );
   final navigationActions = _availableNavigationActions(group);
-  final hasResumeProgress = group.watchState.hasActiveProgress;
-  final removal = actions.contains(UnifiedGroupAction.removeFromContinueWatching)
-      ? continueWatchingRemovalPresentationFor(context, group, availabilityFor)
-      : null;
-
-  // CTX2. `hasActiveProgress` bepaalt het woord op de rij: hij komt uit
-  // `group.watchState`, een selectie die onafhankelijk is van
-  // `group.representativeSource` (`selectRepresentativeWatchState` tegenover
-  // `selectRepresentativeSource`), dus de twee kunnen op een meerbronnengroep
-  // naar een andere bron wijzen. `resumeRemaining` wordt daarom hier één keer
-  // berekend en aan zowel de rij als de kop (metaLine, CTX1) doorgegeven, in
-  // plaats van dat elk hem apart uit `group.representativeSource.item` leest:
-  // dat zou tijd kunnen tonen op een rij die "Afspelen" zegt, of een getal dat
-  // niet bij de bron hoort waarvan `hasActiveProgress` afkomt.
-  final resumeItem = group.representativeSource.item;
-  final resumeRemaining = hasResumeProgress
-      ? formatRemainingTime(resumeItem.durationMs, resumeItem.viewOffsetMs)
-      : null;
+  final removal = isInContinueWatching ? continueWatchingRemovalPresentationFor(context, group, availabilityFor) : null;
 
   // Run *after* the sheet is gone rather than from inside it: the extra entry
   // (and now a navigation action) opens another panel or pushes a route, and
@@ -150,28 +128,41 @@ Future<void> showTvUnifiedContextMenu(
     context,
     presentation: OverlaySheetPresentation.panel,
     restoreLauncherFocus: true,
-    builder: (sheetContext) => _ActionMenuPanel(
-      title: representative.displayTitle,
-      year: representative.year,
-      artwork: artwork,
-      metaLine: unifiedContextMenuMetaLine(group, resumeRemaining: resumeRemaining),
-      resumeRemaining: resumeRemaining,
-      navigationActions: navigationActions,
-      navigationLabel: (action) => labelForUnifiedNavigationAction(action, hasResumeProgress: hasResumeProgress),
-      actions: actions,
-      removal: removal,
-      extraActionLabel: extraAction?.label,
-      onChooseExtra: () {
-        extraChosen = true;
-        OverlaySheetController.closeAdaptive(sheetContext, null);
-      },
-      onChooseNavigation: (action) {
-        navigationChosen = action;
-        OverlaySheetController.closeAdaptive(sheetContext, null);
-      },
-      onChoose: (action) => OverlaySheetController.closeAdaptive(sheetContext, action),
-      onClose: () => OverlaySheetController.closeAdaptive(sheetContext, null),
-    ),
+    builder: context.watchGroupInOverlay(group, (sheetContext, live) {
+      // The resume row and header follow the same source, which can differ from the artwork.
+      final hasResumeProgress = live.watchState.hasActiveProgress;
+      final resumeItem = live.itemOf(live.watchState.representativeSourceKey);
+      final resumeRemaining = hasResumeProgress
+          ? formatRemainingTime(resumeItem.durationMs, resumeItem.viewOffsetMs)
+          : null;
+      return _ActionMenuPanel(
+        title: representative.displayTitle,
+        year: representative.year,
+        artwork: artwork,
+        metaLine: unifiedContextMenuMetaLine(live, resumeRemaining: resumeRemaining),
+        resumeRemaining: resumeRemaining,
+        navigationActions: navigationActions,
+        navigationLabel: (action) => labelForUnifiedNavigationAction(action, hasResumeProgress: hasResumeProgress),
+        actions: availableUnifiedGroupActions(
+          group: live,
+          isInContinueWatching: isInContinueWatching,
+          isOffline: isOffline,
+          watchlist: watchlist,
+        ),
+        removal: removal,
+        extraActionLabel: extraAction?.label,
+        onChooseExtra: () {
+          extraChosen = true;
+          OverlaySheetController.closeAdaptive(sheetContext, null);
+        },
+        onChooseNavigation: (action) {
+          navigationChosen = action;
+          OverlaySheetController.closeAdaptive(sheetContext, null);
+        },
+        onChoose: (action) => OverlaySheetController.closeAdaptive(sheetContext, action),
+        onClose: () => OverlaySheetController.closeAdaptive(sheetContext, null),
+      );
+    }),
   );
 
   if (navigationChosen != null) {
@@ -493,7 +484,8 @@ Future<void> _applyToSources(
   var queuedCopies = 0;
   var leftAlone = sources.length - reachable.length;
   for (final source in reachable) {
-    if (!context.mounted) return;
+    if (copies.isSuperseded) break;
+    if (!context.mounted || !copies.isCurrentProfile()) return;
     try {
       final origin = reported;
       if (isMark && origin != null) {
@@ -509,16 +501,25 @@ Future<void> _applyToSources(
         }
         continue;
       }
-      await _applyToOneSource(
-        context,
-        action: action,
-        item: source.item,
-        memberships: {
-          for (final member in [...sources, ...deferredSources, ...unreachableSources]) member.sourceKey,
-        },
-        copies: copies,
-      );
-      reported = source;
+      if (isMark) {
+        final outcome = await WatchActions.setWatched(
+          context,
+          source.item,
+          watched: watched,
+          reachedElsewhere: {
+            for (final member in [...sources, ...deferredSources, ...unreachableSources]) member.sourceKey,
+          },
+          copies: copies,
+        );
+        if (outcome == WatchMarkOutcome.skipped) continue;
+        reported = source;
+        if (outcome == WatchMarkOutcome.queuedOffline) {
+          queuedCopies++;
+          continue;
+        }
+      } else {
+        await WatchActions.removeFromContinueWatching(context, source.item);
+      }
       done++;
     } catch (e, st) {
       appLogger.w('Unified context action ${action.name} failed on ${source.sourceKey}', error: e, stackTrace: st);
@@ -526,6 +527,7 @@ Future<void> _applyToSources(
       // the contract wanted; if the reason is one a reconnect fixes, it joins
       // the queue instead of being reported and forgotten. A local hide that
       // failed is not such a write: there is no server to retry it against.
+      if (!copies.isCurrentProfile()) return;
       if (action.queuesUnreachableMemberships &&
           copies.keepsFailedWrite(source, e) &&
           !localOnlyKeys.contains(source.sourceKey)) {
@@ -534,6 +536,7 @@ Future<void> _applyToSources(
     }
   }
 
+  if (!copies.isCurrentProfile()) return;
   for (final source in hideOnDevice) {
     try {
       await hidden!.hide(source.item);
@@ -550,8 +553,9 @@ Future<void> _applyToSources(
   final queued = queuedCopies + deferred.queued;
   leftAlone += toQueue.length - held.length + deferred.leftAlone;
 
-  if (!context.mounted) return;
+  if (!context.mounted || !copies.isCurrentProfile()) return;
   if (done > 0 || queued > 0) onChanged?.call();
+  if (copies.isSuperseded) return;
 
   // A cut or a server the mark is not for is no failure to report.
   final message = unifiedActionOutcomeMessage(done: done, total: total - leftAlone, queued: queued);
@@ -661,23 +665,24 @@ Future<({int queued, int leftAlone})> _queueDeferred(
   var queued = 0;
   var leftAlone = 0;
   for (final source in sources) {
+    if (!copies.isCurrentProfile() || copies.isSuperseded) break;
     final serverId = source.item.serverId;
     try {
       switch (action) {
         case UnifiedGroupAction.removeFromContinueWatching:
           await offlineWatch.queueRemoveFromContinueWatching(source.item);
         case UnifiedGroupAction.markWatched || UnifiedGroupAction.markUnwatched:
-          if (serverId == null || serverId.isEmpty) continue;
+          if (serverId == null || serverId.isEmpty || !copies.canMark(source.serverId)) continue;
           final watched = action == UnifiedGroupAction.markWatched;
           final from = origin;
           if (from != null) {
             final outcome = await copies.writeFor(from, source, watched: watched);
             if (outcome == WatchCopyOutcome.leftAlone) leftAlone++;
             if (outcome != WatchCopyOutcome.held && outcome != WatchCopyOutcome.written) continue;
-          } else if (watched) {
-            await offlineWatch.markAsWatched(serverId: ServerId(serverId), itemId: source.item.id);
+          } else if (copies.startPrimary(source.item) == null) {
+            continue;
           } else {
-            await offlineWatch.markAsUnwatched(serverId: ServerId(serverId), itemId: source.item.id);
+            await copies.queuePrimary(offlineWatch, source.item, watched: watched);
           }
           origin = source;
         case UnifiedGroupAction.addToWatchlist:
@@ -693,28 +698,6 @@ Future<({int queued, int leftAlone})> _queueDeferred(
     }
   }
   return (queued: queued, leftAlone: leftAlone);
-}
-
-Future<void> _applyToOneSource(
-  BuildContext context, {
-  required UnifiedGroupAction action,
-  required MediaItem item,
-  required Set<String> memberships,
-  required WatchCopyWriter copies,
-}) async {
-  switch (action) {
-    // This fan-out reaches the memberships; a card can have more copies than
-    // those, and the mark looks them up.
-    case UnifiedGroupAction.markWatched:
-      await WatchActions.setWatched(context, item, watched: true, reachedElsewhere: memberships, copies: copies);
-    case UnifiedGroupAction.markUnwatched:
-      await WatchActions.setWatched(context, item, watched: false, reachedElsewhere: memberships, copies: copies);
-    case UnifiedGroupAction.removeFromContinueWatching:
-      await WatchActions.removeFromContinueWatching(context, item);
-    case UnifiedGroupAction.addToWatchlist || UnifiedGroupAction.removeFromWatchlist || UnifiedGroupAction.rate:
-      // Handled wholesale in [_applyToSources]; unreachable.
-      throw StateError('${action.name} is not a per-source write');
-  }
 }
 
 /// The menu panel: one column of actions, nothing else.
@@ -856,9 +839,10 @@ class _ActionMenuPanel extends StatelessWidget {
         id: AutomationIds.sheetContextMenuItem,
         instance: '$index',
         role: 'list.item',
-        state: () => {'label': label, 'secondary': secondary},
+        state: () => {'label': label, 'secondary': secondary, 'action': action.name},
         child: TvCatalogOptionRow(
-          key: ValueKey(action),
+          // The mark row keeps focus when its action flips while the menu is open.
+          key: ValueKey(index),
           label: label,
           secondary: secondary,
           leadingIcon: isRemoval && (removal?.hidesOnly ?? false)

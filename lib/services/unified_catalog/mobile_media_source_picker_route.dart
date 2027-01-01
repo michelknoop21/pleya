@@ -134,10 +134,11 @@ Future<void> _routeMobileSource(
             )
       : null;
 
+  final pageItem = routeContext.titleSources.firstWhere((s) => s.sourceKey == routeContext.pageSourceKey).item;
   if (!playDirectly) {
     await navigateToMediaItemDetails(
       context,
-      group.itemOf(routeContext.pageSourceKey),
+      pageItem,
       isOffline: isOffline,
       onRefresh: onRefresh,
       unifiedRouteContext: routeContext,
@@ -149,7 +150,7 @@ Future<void> _routeMobileSource(
   var playbackInitFailed = false;
   await navigateToMediaItem(
     context,
-    group.itemOf(routeContext.pageSourceKey),
+    pageItem,
     onRefresh: onRefresh,
     isOffline: isOffline,
     playDirectly: true,
@@ -214,9 +215,12 @@ Future<UnifiedMediaRouteContext?> _changeSourceFromDetail(
   if (chosen == null || !context.mounted) return null;
   if (chosen.sourceKey == routeContext.sourceKey && !pageFailed) return null;
 
+  final selected = context.readFreshWatchStateGroup(live, picked: chosen.item);
   final next = coordinator.buildRouteContext(
-    group: live,
-    orderedSources: rankSources(ordered, preferredSourceKey: chosen.sourceKey),
+    group: selected,
+    orderedSources: rankSources([
+      for (final source in ordered) source.withItem(selected.itemOf(source.sourceKey)),
+    ], preferredSourceKey: chosen.sourceKey),
     sourceKey: chosen.sourceKey,
     coverage: routeContext.coverage,
     intent: UnifiedActivationIntent.details,
@@ -231,7 +235,7 @@ Future<UnifiedMediaRouteContext?> _changeSourceFromDetail(
 
   await _routeMobileSource(
     context,
-    group: live,
+    group: selected,
     source: chosen,
     routeContext: next,
     availabilityFor: availabilityFor,
@@ -286,13 +290,14 @@ Future<void> _offerAlternativeAfterPlaybackFailure(
   if (chosen == null || !context.mounted) return;
 
   unawaited(SourcePreferenceStore.remember(group.identity, chosen.sourceKey));
+  final live = context.readFreshWatchStateGroup(group, picked: chosen.item);
   await _routeMobileSource(
     context,
-    group: group,
+    group: live,
     source: chosen,
     routeContext: coordinator.buildRouteContext(
-      group: group,
-      orderedSources: options.alternatives,
+      group: live,
+      orderedSources: [for (final source in options.alternatives) source.withItem(live.itemOf(source.sourceKey))],
       sourceKey: chosen.sourceKey,
       coverage: routeContext.coverage,
       intent: UnifiedActivationIntent.play,

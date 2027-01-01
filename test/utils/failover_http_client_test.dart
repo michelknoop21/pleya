@@ -78,6 +78,37 @@ void main() {
     expect(h.switches.last.persist, isTrue);
   });
 
+  test('credentials can change while the fallback URL is being applied', () async {
+    final requests = <Uri>[];
+    final persisted = <String>[];
+    var exhausted = false;
+    late FailoverHttpClient client;
+    client = FailoverHttpClient(
+      baseUrl: primary,
+      defaultHeaders: const {'X-Plex-Token': 'adult'},
+      logLabel: 'Plex',
+      prioritizedEndpoints: const [primary, fallback],
+      client: MockClient((request) async {
+        requests.add(request.url);
+        return requests.length == 1 ? http.Response('unavailable', 503) : ok();
+      }),
+      onEndpointSwitch: (url, {required persist}) async {
+        client.baseUrl = url;
+        if (persist) persisted.add(url);
+        if (url == fallback) client.replaceCredentials({'X-Plex-Token': 'kid'});
+      },
+      onAllEndpointsExhausted: () => exhausted = true,
+    );
+    addTearDown(client.close);
+
+    final response = await client.get('/:/scrobble');
+    expect(response.statusCode, 503);
+    expect(requests, [Uri.parse('$primary/:/scrobble')]);
+    expect(client.baseUrl, primary);
+    expect(persisted, isEmpty);
+    expect(exhausted, isFalse);
+  });
+
   test('4xx answers never fail over', () async {
     final h = build(handler: (request, _) async => http.Response('nope', 404));
 

@@ -3802,8 +3802,14 @@ void main() {
       await tester.pump();
       await _activateByLabel(tester, 'open');
       await tester.pumpAndSettle();
+      WatchStateNotifier().notifyProgress(item: held, viewOffset: 2700000, duration: 7200000, isFinal: true);
+      await tester.pumpAndSettle();
       await _activateByLabel(tester, 'server_1');
       await tester.pumpAndSettle();
+
+      final initial = tester.widget<MediaDetailScreen>(find.byType(MediaDetailScreen));
+      expect(initial.metadata.viewOffsetMs, 2700000);
+      expect(initial.unifiedRouteContext?.titleSources.first.item.viewOffsetMs, 2700000);
 
       // What a play on this page reported on its way out.
       WatchStateNotifier().notifyProgress(item: held, viewOffset: 3000000, duration: 7200000, isFinal: true);

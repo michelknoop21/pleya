@@ -27,6 +27,12 @@ en in PR #5 op `main` gekomen (`70ec21b5`). `feat/netflix-mobile` wordt niet gem
 
 ## Schermen
 
+**HOME-WATCH-0101 (1 januari 2027, A-06/A-07/A-08, IN PROGRESS).** De kaarten van Home,
+landingen en Bibliotheken, Verder kijken, Zoeken, bronkeuze en Mijn Pleya lezen de kijkstatus
+uit de actieve sessie. Ook een open menu en de route na bronkeuze volgen wijzigingen.
+Nieuwe regressietests, simulator en toestel blijven open.
+Zie [het gedeelde tvOS-register](tvos-fysieke-correctieronde.md) voor de eerdere testuitslag.
+
 Nummering volgt `docs/assets/ios-unified/northstar/`. De kolom "Closure" noemt het workitem uit de
 werkvolgorde.
 

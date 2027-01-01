@@ -8,10 +8,12 @@ import 'package:pleya/media/unified/source_availability.dart';
 import 'package:pleya/media/unified/source_coverage_state.dart';
 import 'package:pleya/media/unified/unified_media_source.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
+import 'package:pleya/providers/watch_state_store.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
+import 'package:pleya/utils/watch_state_notifier.dart';
 import 'package:pleya/widgets/mobile/mobile_source_picker_sheet.dart';
 import 'package:provider/provider.dart';
 
@@ -46,7 +48,10 @@ void main() {
         value: multiServerProvider,
         child: MaterialApp(
           theme: monoTheme(dark: true),
-          home: Scaffold(body: sheet),
+          home: ChangeNotifierProvider(
+            create: (_) => WatchStateStore(),
+            child: Scaffold(body: sheet),
+          ),
         ),
       ),
     );
@@ -89,7 +94,11 @@ void main() {
       ),
     );
 
+    WatchStateNotifier().notifyWatched(item: sources.last.item);
+    await tester.pumpAndSettle();
+    expect(find.text(t.sourcePicker.watched), findsOneWidget);
     await tester.tap(find.text('Play on attic'));
+    expect(chosen?.item.isWatched, isTrue);
     expect(chosen?.sourceKey, 'attic:i2');
   });
 

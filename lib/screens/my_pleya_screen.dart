@@ -24,6 +24,7 @@ import '../providers/download_provider.dart';
 import '../providers/multi_server_provider.dart';
 import '../providers/offline_mode_provider.dart';
 import '../providers/seerr_provider.dart';
+import '../providers/watch_state_store.dart';
 import '../providers/watchlist_provider.dart';
 import '../theme/mono_tokens.dart';
 import '../utils/media_navigation_helper.dart';

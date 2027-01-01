@@ -56,6 +56,7 @@ import '../../media/media_item.dart';
 import '../../media/media_server_client.dart';
 import '../../media/unified/unified_media_group.dart';
 import '../../focus/focus_theme.dart';
+import '../../providers/watch_state_store.dart';
 import '../../services/unified_catalog/unified_artwork_prefetcher.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/continue_watching_labels.dart' show continueWatchingNextEpisodeWording;
@@ -120,10 +121,10 @@ DiscoveryContext discoveryContextFor(UnifiedMediaGroup group, {bool inContinueWa
     if (isEpisode) ...[
       ?_episodeLabel(item),
       ?item.displaySubtitle,
-      ?(_remainingLabel(group, item) ??
+      ?(_remainingLabel(group) ??
           (inContinueWatching ? continueWatchingNextEpisodeWording(continueWatchingItemOf(group)) : null)),
     ] else ...[
-      ?_remainingLabel(group, item),
+      ?_remainingLabel(group),
       if (item.year != null) '${item.year}',
       if (item.genres != null && item.genres!.isNotEmpty) item.genres!.first,
       ?_runtimeLabel(group, item),
@@ -141,7 +142,7 @@ DiscoveryContext discoveryContextFor(UnifiedMediaGroup group, {bool inContinueWa
 /// "1h 42m" side by side is two numbers about the same clock, and the first is
 /// the one that answers the question.
 String? _runtimeLabel(UnifiedMediaGroup group, MediaItem item) {
-  if (_remainingLabel(group, item) != null) return null;
+  if (_remainingLabel(group) != null) return null;
   final duration = item.durationMs;
   if (duration == null || duration <= 0) return null;
   return formatDurationTextual(duration);
@@ -158,8 +159,9 @@ String? _episodeLabel(MediaItem item) {
 /// the detail page use (DEC-144), and only when there is a real offset and a
 /// real runtime to subtract it from. A resumable row whose server reported no
 /// duration gets no line rather than a made-up one.
-String? _remainingLabel(UnifiedMediaGroup group, MediaItem item) {
+String? _remainingLabel(UnifiedMediaGroup group) {
   if (resumeFractionFor(group) == null) return null;
+  final item = group.itemOf(group.watchState.representativeSourceKey);
   return formatRemainingTime(item.durationMs, item.viewOffsetMs);
 }
 
@@ -865,51 +867,56 @@ class TvDiscoveryRailState extends State<TvDiscoveryRail> {
           );
         }
 
-        final group = widget.groups[index];
+        final snapshot = widget.groups[index];
         return Padding(
           // The list child's own key, so `findChildIndexCallback` can move it.
-          key: ValueKey((_slot, group.groupId)),
+          key: ValueKey((_slot, snapshot.groupId)),
           // Between tiles only, so the row's outer edges stay on the page inset.
           padding: EdgeInsets.only(right: index == _lastIndex ? 0 : TvDiscoveryLayout.itemGap * scale),
-          child: TvExpandableMediaTile(
-            // Stable across a re-projection that reorders or lengthens the row.
-            key: ValueKey(group.groupId),
-            group: group,
-            clientFor: widget.clientFor,
-            focusNode: _nodeFor(group.groupId),
-            scrollAlignment: widget.tileScrollAlignment,
-            autofocus: widget.autofocus && index == 0,
-            // Instance is `<railIndex>.<tileIndex>` so one scenario can address
-            // "the third tile of the second rail" without the rails having to
-            // agree on a global counter.
-            automationId: AutomationIds.discoverRailItem,
-            automationInstance: widget.automationRailIndex == null ? null : '${widget.automationRailIndex}.$index',
-            onSelect: () => widget.onActivate(group),
-            onContextMenu: widget.onContextMenu == null ? null : () => widget.onContextMenu!(group),
-            // The count stays the row's own content count, view-all tile or
-            // not: the tile is a navigational affordance, not one of "N"
-            // items, so it takes no place of its own in this announcement.
-            semanticLabel:
-                '${semanticLabelFor(group)}, '
-                '${t.unifiedCatalog.discovery.semantics.position(position: index + 1, count: widget.groups.length)}',
-            onFocusChange: (focused) {
-              // Only on gain. A move within this rail would otherwise clear the
-              // block for one frame on the way out of the old tile, and a move
-              // *off* the rail would empty it entirely — the rail should keep
-              // describing where it was left, which is also what the user comes
-              // back to.
-              if (!focused) return;
-              _focused.value = group;
-              widget.onFocusedGroupChanged?.call(group.groupId);
-              _revealFocused(index, scale);
-              _warmAround(index);
+          child: Builder(
+            builder: (context) {
+              final group = context.withFreshWatchStateGroup(snapshot);
+              return TvExpandableMediaTile(
+                // Stable across a re-projection that reorders or lengthens the row.
+                key: ValueKey(group.groupId),
+                group: group,
+                clientFor: widget.clientFor,
+                focusNode: _nodeFor(group.groupId),
+                scrollAlignment: widget.tileScrollAlignment,
+                autofocus: widget.autofocus && index == 0,
+                // Instance is `<railIndex>.<tileIndex>` so one scenario can address
+                // "the third tile of the second rail" without the rails having to
+                // agree on a global counter.
+                automationId: AutomationIds.discoverRailItem,
+                automationInstance: widget.automationRailIndex == null ? null : '${widget.automationRailIndex}.$index',
+                onSelect: () => widget.onActivate(group),
+                onContextMenu: widget.onContextMenu == null ? null : () => widget.onContextMenu!(group),
+                // The count stays the row's own content count, view-all tile or
+                // not: the tile is a navigational affordance, not one of "N"
+                // items, so it takes no place of its own in this announcement.
+                semanticLabel:
+                    '${semanticLabelFor(group)}, '
+                    '${t.unifiedCatalog.discovery.semantics.position(position: index + 1, count: widget.groups.length)}',
+                onFocusChange: (focused) {
+                  // Only on gain. A move within this rail would otherwise clear the
+                  // block for one frame on the way out of the old tile, and a move
+                  // *off* the rail would empty it entirely — the rail should keep
+                  // describing where it was left, which is also what the user comes
+                  // back to.
+                  if (!focused) return;
+                  _focused.value = snapshot;
+                  widget.onFocusedGroupChanged?.call(group.groupId);
+                  _revealFocused(index, scale);
+                  _warmAround(index);
+                },
+                // The anchor for the next vertical step is the tile being left,
+                // so LEFT and RIGHT move it without having to say so.
+                onNavigateUp: widget.onNavigateUp == null ? null : () => widget.onNavigateUp!(index),
+                onNavigateDown: widget.onNavigateDown == null ? null : () => widget.onNavigateDown!(index),
+                onNavigateLeft: onNavigateLeft,
+                onNavigateRight: onNavigateRight,
+              );
             },
-            // The anchor for the next vertical step is the tile being left,
-            // so LEFT and RIGHT move it without having to say so.
-            onNavigateUp: widget.onNavigateUp == null ? null : () => widget.onNavigateUp!(index),
-            onNavigateDown: widget.onNavigateDown == null ? null : () => widget.onNavigateDown!(index),
-            onNavigateLeft: onNavigateLeft,
-            onNavigateRight: onNavigateRight,
           ),
         );
       },
@@ -928,7 +935,8 @@ class _MetaBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final tk = tokens(context);
     final scale = TvLayoutConstants.scaleOf(context);
-    final ctx = discoveryContextFor(group, inContinueWatching: inContinueWatching);
+    final fresh = context.withFreshWatchStateGroup(group);
+    final ctx = discoveryContextFor(fresh, inContinueWatching: inContinueWatching);
 
     // Each tier gets exactly the height [TvDiscoveryLayout.metaBlockHeight]
     // budgets for it. Left to their intrinsic heights the three texts land a

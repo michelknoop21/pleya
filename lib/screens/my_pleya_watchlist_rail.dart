@@ -76,7 +76,8 @@ class _WatchlistPoster extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final match = this.match;
+    final snapshot = this.match;
+    final match = snapshot == null ? null : context.withFreshWatchState(snapshot);
     final tk = tokens(context);
     final image = MyPleyaWatchlistArtwork(entry: entry, match: match, width: width, height: height);
 

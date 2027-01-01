@@ -164,8 +164,9 @@ Future<UnifiedActivationOutcome> activateUnifiedMediaGroup(
   final preferredServerId = await PreferredServerStore.read();
   if (!context.mounted) return UnifiedActivationOutcome.cancelled;
 
+  final live = context.readFreshWatchStateGroup(group);
   final decision = coordinator.decide(
-    group: group,
+    group: live,
     intent: intent,
     availabilityFor: environment.availabilityFor,
     coverage: environment.coverage,
@@ -179,7 +180,7 @@ Future<UnifiedActivationOutcome> activateUnifiedMediaGroup(
     case ActivateSourceDirectly(:final source, :final routeContext):
       return _routeToSource(
         context,
-        group: group,
+        group: live,
         source: source,
         routeContext: routeContext,
         environment: environment,
@@ -278,7 +279,7 @@ Future<UnifiedActivationOutcome> _acceptChoice(
   // a settings write would put a disk round-trip between Select and the player.
   unawaited(SourcePreferenceStore.remember(group.identity, chosen.sourceKey));
 
-  final grouped = group.withSource(chosen);
+  final grouped = context.readFreshWatchStateGroup(group.withSource(chosen), picked: chosen.item);
   return _routeToSource(
     context,
     group: grouped,
@@ -424,7 +425,7 @@ Future<UnifiedMediaRouteContext?> _changeSourceFromDetail(
   if (chosen == null || !context.mounted) return null;
   if (chosen.sourceKey == routeContext.sourceKey && !pageFailed) return null;
 
-  final grouped = live.withSource(chosen);
+  final grouped = context.readFreshWatchStateGroup(live.withSource(chosen), picked: chosen.item);
   final next = coordinator.buildRouteContext(
     group: grouped,
     orderedSources: rankSources(

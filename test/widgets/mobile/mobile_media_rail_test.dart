@@ -6,17 +6,22 @@ import 'package:pleya/automation/automation_node.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/unified/canonical_media_identity.dart';
+import 'package:pleya/media/unified/source_availability.dart';
 import 'package:pleya/media/unified/unified_media_group.dart';
 import 'package:pleya/media/unified/unified_media_hub.dart';
 import 'package:pleya/media/unified/unified_media_source.dart';
 import 'package:pleya/media/unified/unified_watch_state.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
+import 'package:pleya/providers/watch_state_store.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
+import 'package:pleya/utils/watch_state_notifier.dart';
+import 'package:pleya/widgets/media_markers.dart';
 import 'package:pleya/widgets/mobile/mobile_media_card.dart';
 import 'package:pleya/widgets/mobile/mobile_media_rail.dart';
+import 'package:pleya/widgets/mobile/mobile_unified_context_menu.dart';
 import 'package:provider/provider.dart';
 
 import '../../test_helpers/prefs.dart';
@@ -140,6 +145,90 @@ void main() {
 
     await tester.tap(find.byType(MobileMediaCard).last);
     expect(tapped?.groupId, 'i1');
+  });
+
+  testWidgets('rows share marks only within the active profile and source, including tap and menu', (tester) async {
+    final store = WatchStateStore()
+      ..setActiveProfileId('one')
+      ..setActiveClientScopesByServer({'nas': 'nas.account'});
+    addTearDown(store.dispose);
+    final opened = <UnifiedMediaGroup>[];
+    final item = group('i0').representativeSource.item;
+    await pump(
+      tester,
+      ChangeNotifierProvider.value(
+        value: store,
+        child: Column(
+          children: [
+            MobileMediaRail(hub: hub(count: 1), railIndex: 0, onCardTap: opened.add),
+            MobileMediaRail(
+              hub: hub(count: 1, title: 'Recommended'),
+              railIndex: 1,
+              onCardTap: opened.add,
+              isContinueWatching: true,
+              shape: MobileCardShape.wide,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    WatchStateNotifier()
+      ..notifyWatched(item: item.copyWith(serverId: 'other'))
+      ..notifyWatched(item: item.copyWith(id: 'another-cut'))
+      ..notifyWatched(item: item, cacheServerId: 'nas.otherAccount');
+    await tester.pumpAndSettle();
+    expect(find.byType(WatchedTick), findsNothing);
+    for (final watched in [true, false, true]) {
+      WatchStateNotifier().notifyWatched(item: item, cacheServerId: 'nas.account', isNowWatched: watched);
+      await tester.pumpAndSettle();
+      expect(find.byType(WatchedTick), findsNWidgets(watched ? 2 : 0));
+      await tester.tap(find.byType(MobileMediaCard).last);
+      expect(opened.last.watchState.isWatched, watched);
+    }
+    store.setActiveProfileId('two');
+    await tester.pumpAndSettle();
+    expect(find.byType(WatchedTick), findsNothing);
+
+    WatchStateNotifier().notifyWatched(item: item);
+    await tester.pumpAndSettle();
+    await tester.longPress(find.byType(MobileMediaCard).first);
+    await tester.pumpAndSettle();
+    expect(find.text(t.mediaMenu.markAsUnwatched), findsOneWidget);
+    WatchStateNotifier().notifyWatched(item: item, isNowWatched: false);
+    await tester.pumpAndSettle();
+    expect(find.text(t.mediaMenu.markAsWatched), findsOneWidget);
+    expect(find.text(t.mediaMenu.markAsUnwatched), findsNothing);
+  });
+
+  testWidgets('a quick menu follows the mark while open above its card provider', (tester) async {
+    final store = WatchStateStore();
+    addTearDown(store.dispose);
+    await pump(
+      tester,
+      ChangeNotifierProvider.value(
+        value: store,
+        child: MobileMediaRail(hub: hub(count: 1), railIndex: 0),
+      ),
+    );
+    final context = tester.element(find.byType(MobileMediaCard));
+    final snapshot = group('i0');
+    final opened = showMobileUnifiedQuickMenu(
+      context,
+      anchor: const Rect.fromLTWH(24, 80, 120, 180),
+      group: snapshot,
+      availabilityFor: (_) => SourceAvailability.online,
+      onPlay: () {},
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(t.mediaMenu.markAsWatched), findsOneWidget);
+    WatchStateNotifier().notifyWatched(item: snapshot.representativeSource.item);
+    await tester.pumpAndSettle();
+    expect(find.text(t.mediaMenu.markAsUnwatched), findsOneWidget);
+    expect(find.text(t.mediaMenu.markAsWatched), findsNothing);
+    Navigator.of(context).pop();
+    await tester.pumpAndSettle();
+    await opened;
   });
 
   testWidgets('long-press opens the unified group menu, not the legacy single-source one', (tester) async {

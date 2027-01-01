@@ -21,7 +21,10 @@ import '../utils/watch_state_notifier.dart';
 import 'multi_server_manager.dart';
 import 'plex_client.dart';
 import 'settings_service.dart';
+import 'unified_catalog/watch_mark_order.dart';
 import 'watch_state_resolver.dart';
+
+typedef WatchMarkCleanup = ({Set<String> episodeKeys, AsyncCallback clear});
 
 /// Service for managing offline watch progress and syncing it back to the
 /// owning server. Backend-neutral over [MediaServerClient] — Plex actions
@@ -99,32 +102,46 @@ class OfflineWatchSyncService extends ChangeNotifier {
   /// right now, or the last bind failed.
   bool Function()? isProfileBinding;
 
-  /// What the viewer just marked on [item] says more than a copy waiting for it:
-  /// the row would write the older state back. A season or a series speaks for
-  /// its episodes, which are only looked up when one of them has a row.
-  Future<void> forgetHeldCopy(
+  /// Snapshot before sending. A newer mark or a different account must survive a late success.
+  Future<WatchMarkCleanup?> prepareMarkCleanup(
     MediaServerClient client,
     MediaItem item, {
-    required ServerId serverId,
     required String? profileId,
+    required bool Function() isCurrent,
   }) async {
-    await _database.deleteCopyActions(buildGlobalKey(serverId, item.id), profileId: profileId);
-    if (!item.isSeason && !item.isShow) return;
-    final pending = await _database.getPendingWatchActions(profileId: profileId);
-    final held = {
-      for (final action in pending)
-        if (action.serverId == serverId && _isCopyAction(action)) action.ratingKey,
-    };
-    if (held.isEmpty) return;
-    try {
-      for (final episode in await client.fetchPlayableDescendants(item.id)) {
-        if (held.contains(episode.id)) {
-          await _database.deleteCopyActions(buildGlobalKey(serverId, episode.id), profileId: profileId);
-        }
+    final aggregate = item.isSeason || item.isShow;
+    final scope = client.cacheServerId == client.serverId ? null : client.cacheServerId;
+    final pending = aggregate
+        ? await _database.getPendingWatchActionsForServer(client.serverId, profileId: profileId)
+        : await _database.getWatchActionsForKey(item.globalKey, profileId: profileId, filterProfile: true);
+    if (!isCurrent()) return null;
+    final held = pending.where((row) {
+      if (row.profileId != profileId || row.clientScopeId != scope) return false;
+      if (_isCopyAction(row)) return true;
+      // Local folders and Pleya Share persist only the container itself.
+      if (row.ratingKey != item.id && client.backend == MediaBackend.local) return false;
+      return item.isVideoContent &&
+          (row.actionType == OfflineActionType.watched.id || row.actionType == OfflineActionType.unwatched.id);
+    }).toList();
+    if (held.isEmpty) return null;
+    final episodeKeys = <String>{};
+    if (aggregate && held.any((row) => row.ratingKey != item.id)) {
+      try {
+        final episodes = await client.fetchPlayableDescendants(item.id);
+        episodeKeys.addAll(episodes.map((episode) => buildGlobalKey(client.serverId, episode.id)));
+        held.removeWhere((row) => row.ratingKey != item.id && !episodeKeys.contains(row.globalKey));
+      } catch (e) {
+        appLogger.d('Could not read the episodes of ${item.globalKey}', error: e);
+        held.removeWhere((row) => row.ratingKey != item.id);
       }
-    } catch (e) {
-      appLogger.d('Could not read the episodes of ${item.globalKey}', error: e);
     }
+    Future<void> clear() async {
+      for (final row in held) {
+        await _database.deleteReplayedWatchAction(row);
+      }
+    }
+
+    return (episodeKeys: episodeKeys, clear: clear);
   }
 
   /// Hears a play that ran offline, once its own server took it: no player is
@@ -403,7 +420,8 @@ class OfflineWatchSyncService extends ChangeNotifier {
         : await _database.getPendingWatchActions(profileId: profileId);
     return {
       for (final action in actions)
-        if (action.actionType == OfflineActionType.removedFromContinueWatching.id) action.globalKey,
+        if (action.profileId == profileId && action.actionType == OfflineActionType.removedFromContinueWatching.id)
+          action.globalKey,
     };
   }
 
@@ -412,9 +430,10 @@ class OfflineWatchSyncService extends ChangeNotifier {
     required String itemId,
     required String actionType,
   }) async {
+    final profileId = _activeProfileId;
     final clientScopeId = await _clientScopeIdForItem(ServerId(serverId), itemId);
     await _database.insertWatchAction(
-      profileId: _activeProfileId,
+      profileId: profileId,
       serverId: serverId,
       clientScopeId: clientScopeId,
       ratingKey: itemId,
@@ -547,6 +566,9 @@ class OfflineWatchSyncService extends ChangeNotifier {
         : _database.getPendingSyncCount(profileId: profileId);
   }
 
+  // Keep the first snapshot boundary for each row version across retries.
+  final _replayIntents = <({int id, int updatedAt, String? profileId, String? scope}), int>{};
+
   /// Sync all pending items to their respective servers.
   ///
   /// Called automatically when connectivity is restored, or manually.
@@ -568,9 +590,17 @@ class OfflineWatchSyncService extends ChangeNotifier {
       await _adoptLegacyWatchActionsForActiveProfile();
       await _giveExhaustedRowsAnotherRound();
       final profileId = _activeProfileId;
+      // A replay is not a new viewer choice. Keep one boundary across the
+      // snapshot, including rows waiting behind an earlier response.
+      final boundary = WatchMarkOrder.lastIntent;
       final pendingActions = profileId == null || profileId.isEmpty
           ? await _database.getPendingWatchActions()
           : await _database.getPendingWatchActions(profileId: profileId);
+
+      ({int id, int updatedAt, String? profileId, String? scope}) version(OfflineWatchProgressItem row) =>
+          (id: row.id, updatedAt: row.updatedAt, profileId: row.profileId, scope: row.clientScopeId);
+      final versions = pendingActions.map(version).toSet();
+      _replayIntents.removeWhere((key, _) => key.profileId == profileId && !versions.contains(key));
 
       if (pendingActions.isEmpty) {
         appLogger.d('No pending watch actions to sync');
@@ -580,6 +610,7 @@ class OfflineWatchSyncService extends ChangeNotifier {
       appLogger.i('Syncing ${pendingActions.length} pending watch actions');
 
       for (final action in pendingActions) {
+        if (action.profileId != profileId) continue;
         // These rows belong to the profile that read them. The clients below
         // are looked up per row: after a switch they are the next profile's.
         if (profileId != _activeProfileId) {
@@ -594,7 +625,7 @@ class OfflineWatchSyncService extends ChangeNotifier {
         }
         // A row can date from before this client knew whose server it is.
         if (_isCopyAction(action) && _serverManager.isSomeoneElsesServer(ServerId(action.serverId))) {
-          await _database.deleteWatchAction(action.id);
+          await _database.deleteReplayedWatchAction(action);
           continue;
         }
         if (action.syncAttempts >= maxSyncAttempts) {
@@ -606,14 +637,51 @@ class OfflineWatchSyncService extends ChangeNotifier {
         }
 
         bool isCurrent() => profileId == _activeProfileId && isProfileBinding?.call() != true;
+        final replayIntent = _replayIntents.putIfAbsent(version(action), () => boundary);
         final synced = await _withOnlineClientForAction(action, (client) async {
           try {
-            final landed = await replayOfflineWatchAction(client, action, isCurrent: isCurrent);
+            ({bool? overlap, Future<void>? pending}) check(MediaItem item) => WatchMarkOrder.replayOverlap(
+              item,
+              replayIntent,
+              client.backend,
+              profileId,
+              action.clientScopeId ?? action.serverId,
+            );
+
+            Future<bool> isPending([MediaItem? completing]) async {
+              // Restarting a half-sent play can mistake its own Started for a newer viewing.
+              while (await _database.isWatchActionPending(action)) {
+                if (completing == null || !isCurrent()) return true;
+                final pending = check(completing).pending;
+                if (pending == null) return true;
+                await pending;
+              }
+              return false;
+            }
+
+            if (!await isPending()) return;
+            bool isLatest(MediaItem item, {bool beforeSend = false}) {
+              if (!isCurrent()) return false;
+              final overlap = check(item).overlap;
+              // A pending write or missing metadata can defer an unsent row.
+              // After success, uncertainty only suppresses publication.
+              if (beforeSend && overlap == null) throw const ReplayInterrupted();
+              return overlap == false;
+            }
+
+            final landed = await replayOfflineWatchAction(
+              client,
+              action,
+              isCurrent: isCurrent,
+              isPending: isPending,
+              isLatest: isLatest,
+            );
             await _database.deleteReplayedWatchAction(action);
+            _replayIntents.remove(version(action));
             appLogger.d('Successfully synced action ${action.id}: ${action.actionType} for ${action.ratingKey}');
-            if (landed) _announceOwnPlay(client, action, isCurrent);
+            if (landed) _announceOwnPlay(client, action, isCurrent, isLatest);
           } on ReplayInterrupted {
-            appLogger.d('Profile changed or binding during the replay of ${action.id}; it stays queued');
+            appLogger.d('Profile, binding or pending action changed during the replay of ${action.id}');
           } catch (e) {
             appLogger.w('Failed to sync action ${action.id}: $e');
             if (_isCopyAction(action) && !copyWriteStaysQueued(client, e)) {
@@ -648,7 +716,12 @@ class OfflineWatchSyncService extends ChangeNotifier {
   /// [isCurrent] says the profile of this row is still the active one and settled.
   /// The copies get a row under whoever is active, so a viewing of the profile
   /// before a switch or a bind stays with that profile.
-  void _announceOwnPlay(MediaServerClient client, OfflineWatchProgressItem action, bool Function() isCurrent) {
+  void _announceOwnPlay(
+    MediaServerClient client,
+    OfflineWatchProgressItem action,
+    bool Function() isCurrent,
+    bool Function(MediaItem) isLatest,
+  ) {
     final listener = onOwnPlayReplayed;
     final position = action.viewOffset;
     final duration = action.duration;
@@ -659,9 +732,10 @@ class OfflineWatchSyncService extends ChangeNotifier {
       client
           .fetchItem(action.ratingKey)
           .then((item) {
-            if (item == null || !isCurrent()) return;
+            final played = item?.copyWith(serverId: action.serverId);
+            if (played == null || !isLatest(played)) return;
             listener(
-              item.copyWith(serverId: action.serverId),
+              played,
               Duration(milliseconds: position),
               Duration(milliseconds: duration),
               watched: action.shouldMarkWatched,
@@ -700,6 +774,7 @@ class OfflineWatchSyncService extends ChangeNotifier {
   /// title the server has meanwhile dropped costs one set entry that the next
   /// on-deck apply removes again.
   Future<void> _reannouncePendingContinueWatchingRemovals() async {
+    final profileId = _activeProfileId;
     final Set<String> keys;
     try {
       keys = await pendingContinueWatchingRemovalKeys();
@@ -707,6 +782,7 @@ class OfflineWatchSyncService extends ChangeNotifier {
       appLogger.d('Could not read pending Continue Watching removals', error: e);
       return;
     }
+    if (profileId != _activeProfileId || isProfileBinding?.call() == true) return;
     for (final globalKey in keys) {
       final parsed = parseGlobalKey(globalKey);
       if (parsed == null) continue;

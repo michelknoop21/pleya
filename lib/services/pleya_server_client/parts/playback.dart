@@ -712,20 +712,22 @@ mixin _PleyaServerPlaybackMethods on _PleyaServerRequests, _PleyaServerStreamSes
         duration.inMilliseconds > 0 &&
         position.inMilliseconds >= _watchedFraction * duration.inMilliseconds;
 
-    await _releaseTranscodeSession(itemId);
+    // A queued viewing can arrive while a newer viewing of this item is live.
+    final backlog = report.isOfflineReplay;
+    if (!backlog) await _releaseTranscodeSession(itemId);
     final state = await _applyWatchState(
       itemId: itemId,
-      sessionId: replaySession ?? _watchLedger.sessionFor(itemId, _mintSessionId),
+      sessionId: backlog ? (replaySession ?? _mintSessionId()) : _watchLedger.sessionFor(itemId, _mintSessionId),
       position: position,
       duration: duration,
       completed: completed,
       // An offline replay is a backlog, and the server treats a backlog as
       // history: it never acquires ownership and never moves a newer canonical
       // state. Reporting it as live would be a lie the server cannot detect.
-      backlog: report.isOfflineReplay,
-      occurredAt: report.isOfflineReplay ? report.recordedAt : null,
+      backlog: backlog,
+      occurredAt: backlog ? report.recordedAt : null,
     );
-    if (replaySession == null) _watchLedger.closeSession(itemId);
+    if (!backlog) _watchLedger.closeSession(itemId);
     return state;
   }
 
