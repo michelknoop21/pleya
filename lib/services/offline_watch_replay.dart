@@ -22,7 +22,7 @@ import 'trackers/tracker_coordinator.dart';
 bool copyWriteStaysQueued(MediaServerClient client, Object error) =>
     (client is PleyaServerClient && error is MediaServerAuthException) || isRetryableServerWriteFailure(error);
 
-/// The profile, binding or queued action changed before the write.
+/// The profile, binding or queued action changed during replay.
 class ReplayInterrupted implements Exception {
   const ReplayInterrupted();
 }
@@ -35,8 +35,9 @@ void _requireCurrent(bool Function() isCurrent) {
 /// [isLatest] checks the profile and overlapping marks since the queue read.
 ///
 /// [isCurrent] says the profile of this row is still the active one and settled.
-/// A switch before a write leaves the row queued. After success it only
-/// suppresses the event and trackers: replaying would count the write twice.
+/// A switch before a write leaves the row queued. After success, suppress
+/// publication without repeating the write, except for a finished Pleya
+/// viewing whose row keeps the same session across attempts.
 ///
 /// Uses the neutral [MediaServerClient] surface so Jellyfin's
 /// `/UserPlayedItems/{id}` and `/Sessions/Playing*` endpoints receive
@@ -268,7 +269,7 @@ Future<bool> _replayOwnPleyaViewing(
     // A failed first read left a bare item, and a tracker cannot place that.
     if (viewed.kind == MediaKind.unknown) viewed = copy;
   }
-  if (!isCurrent()) return true;
+  _requireCurrent(isCurrent);
   return finishPlayback(viewed);
 }
 

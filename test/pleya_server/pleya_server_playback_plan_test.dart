@@ -9,6 +9,7 @@ import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_version.dart';
 import 'package:pleya/media/media_part.dart';
 import 'package:pleya/media/media_stream.dart';
+import 'package:pleya/media/playback_report_metadata.dart';
 import 'package:pleya/models/transcode_quality_preset.dart';
 import 'package:pleya/services/playback_initialization_types.dart';
 import 'package:pleya/services/pleya_server_client.dart';
@@ -376,6 +377,47 @@ void main() {
 
       await client.reportPlaybackStopped(itemId: 'movie-1', position: const Duration(minutes: 3));
       expect(server.sessionCalls, hasLength(2), reason: 'held again, so it has a heartbeat and a stop');
+    });
+
+    test('offline reports leave the same title playing until its live stop', () {
+      fakeAsync((time) {
+        server = PleyaFakeServer(watchState: true, watchStateOwnership: true)
+          ..playbackPlanCapability = true
+          ..planDeliveryMode = 'transcode';
+        final item = twoVersions(server);
+        connected(server).then((c) => client = c);
+        time.flushMicrotasks();
+        unawaited(play(item));
+        time.flushMicrotasks();
+        unawaited(client.reportPlaybackStarted(itemId: item.id, position: Duration.zero));
+        time.flushMicrotasks();
+        final live = server.watchEvents.single['session_id'];
+        const heartbeat = 'POST /playback/sessions/sess-1/heartbeat';
+        time.elapse(const Duration(seconds: 16));
+        expect(server.sessionCalls, [heartbeat]);
+
+        final at = DateTime.utc(2026, 8, 20);
+        const position = Duration(minutes: 40);
+        unawaited(client.reportOfflineViewing(itemId: item.id, position: position, recordedAt: at, rowKey: '1'));
+        time.flushMicrotasks();
+        unawaited(
+          client.reportPlaybackStopped(
+            itemId: item.id,
+            position: position,
+            report: PlaybackReportMetadata.offlineReplay(recordedAt: at),
+          ),
+        );
+        time.elapse(const Duration(seconds: 16));
+        expect(server.watchEvents.skip(1).map((e) => e['backlog']), [true, true]);
+        expect(server.watchEvents.skip(1).map((e) => e['session_id']), isNot(contains(live)));
+        expect(server.sessionCalls, [heartbeat, heartbeat]);
+
+        unawaited(client.reportPlaybackStopped(itemId: item.id, position: const Duration(minutes: 3)));
+        time.elapse(const Duration(seconds: 16));
+        expect(server.watchEvents, hasLength(4));
+        expect(server.watchEvents.last['session_id'], live);
+        expect(server.sessionCalls, [heartbeat, heartbeat, 'DELETE /playback/sessions/sess-1']);
+      });
     });
 
     test('reporting the playback stopped stops the session', () async {

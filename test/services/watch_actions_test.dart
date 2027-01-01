@@ -2806,26 +2806,36 @@ void main() {
       expect(held?.actionType, 'mirroredWatched');
     });
 
-    testWidgets('with nothing reachable the first held row carries the report', (tester) async {
-      serverManager
-        ..debugRegisterClientForTesting(_HealthyClient('a'), online: false)
-        ..debugRegisterClientForTesting(_HealthyClient('b'), online: false);
-      final ctx = await pumpTree(tester);
+    for (final (action, primary, copy) in [
+      (UnifiedGroupAction.markWatched, 'watched', 'mirroredWatched'),
+      (UnifiedGroupAction.markUnwatched, 'unwatched', 'mirroredUnwatched'),
+    ]) {
+      testWidgets('DEC-071: with nothing reachable the first held row carries the $primary report', (tester) async {
+        final a = _HealthyClient('a');
+        final b = _HealthyClient('b');
+        serverManager
+          ..debugRegisterClientForTesting(a, online: false)
+          ..debugRegisterClientForTesting(b, online: false);
+        final ctx = await pumpTree(tester);
 
-      await tester.runAsync(
-        () => runUnifiedGroupAction(
-          ctx,
-          action: UnifiedGroupAction.markWatched,
-          group: groupOf([_itemOn('a', 'dune'), _itemOn('b', 'dune')]),
-          availabilityFor: (_) => SourceAvailability.offline,
-        ),
-      );
+        await tester.runAsync(() async {
+          await runUnifiedGroupAction(
+            ctx,
+            action: action,
+            group: groupOf([_itemOn('a', 'dune'), _itemOn('b', 'dune')]),
+            availabilityFor: (_) => SourceAvailability.offline,
+          );
+          final rows = await db.getPendingWatchActions();
+          expect(
+            rows.map((row) => (row.globalKey, row.actionType)),
+            unorderedEquals([('a:dune', primary), ('b:dune', copy)]),
+          );
+        });
 
-      final first = await tester.runAsync(() => db.getLatestWatchAction('a:dune'));
-      final second = await tester.runAsync(() => db.getLatestWatchAction('b:dune'));
-      expect(first?.actionType, 'watched');
-      expect(second?.actionType, 'mirroredWatched');
-    });
+        expect(a.writes, isEmpty);
+        expect(b.writes, isEmpty);
+      });
+    }
   });
 
   group('a mark on an unreachable server stays durable', () {
